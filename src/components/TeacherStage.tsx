@@ -140,11 +140,11 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({ decks, onBack }) => 
               className="hero-word-card"
               onClick={() => playVoiceKey(card.audioKey, { text: card.word, lang: selectedDeck.lang })}
             >
-              {card.swatch ? (
-                <div className="color-tablet" style={{ background: card.swatch }} />
-              ) : card.icon ? (
-                <div className="hero-icon-big">{card.icon}</div>
-              ) : null}
+              {card.swatch && (
+                <div className="color-tablet-frame">
+                  <div className="color-tablet" style={{ background: card.swatch }} />
+                </div>
+              )}
 
               <div className={selectedDeck.lang === 'en' ? 'hero-word-en' : 'hero-word-zh'}>{card.word}</div>
               {card.sub && <div style={{ color: 'var(--ink-secondary)', fontWeight: 700 }}>{card.sub}</div>}

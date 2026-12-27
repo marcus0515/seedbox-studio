@@ -15,9 +15,9 @@ import { SpeakerIcon } from './MontessoriIcons';
 export interface ZhWordEntry {
   word: string;
   explain?: string;
-  icon?: string;
   swatch?: string;
   audioKey?: string;
+  charAudioKeys?: string[];
   explainAudioKey?: string;
 }
 
@@ -89,8 +89,9 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
   const [pickedWord, setPickedWord] = useState<string | null>(null);
   const [wrongWords, setWrongWords] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
+  const [showExplain, setShowExplain] = useState(true);
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
-    text: '撳喇叭聽讀音，慢慢睇清楚個字',
+    text: '逐個中文字木牌點一下可以單字聽讀音，再成個詞讀一次！',
   });
   const [rightCount, setRightCount] = useState(0);
 
@@ -104,7 +105,9 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     setCompleted(0);
     setDone(false);
     setRightCount(0);
-    preloadAudioKeys(nextQ.flatMap((t) => [t.entry.audioKey, t.entry.explainAudioKey]));
+    preloadAudioKeys(
+      nextQ.flatMap((t) => [t.entry.audioKey, t.entry.explainAudioKey, ...(t.entry.charAudioKeys ?? [])])
+    );
   }, [seed, items, mode, roundSize]);
 
   useEffect(() => {
@@ -114,7 +117,12 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     setShowHint(false);
     setHeardOnce(task.kind === 'card');
     setWhisper({
-      text: task.kind === 'listen' ? '先細心聽廣東話讀音，再拍出正確木牌！' : '聽一聽讀音，大聲跟住讀一次！',
+      text:
+        task.kind === 'listen'
+          ? '先細心聽廣東話讀音，再拍出正確中文字木牌！'
+          : task.entry.word.length >= 2
+          ? '點每個木牌可以拆字聽單字讀音，再合埋成個詞讀一次！'
+          : '細心睇清楚字形，聽真人廣東話跟住讀一次！',
     });
 
     const t = setTimeout(() => {
@@ -135,6 +143,12 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
       setSpeaking(false);
       setHeardOnce(true);
     });
+  };
+
+  const speakSingleChar = (ch: string, idx: number) => {
+    playWoodTap();
+    const key = task?.entry.charAudioKeys?.[idx];
+    playVoiceKey(key, { text: ch, lang: 'yue' });
   };
 
   const speakExplain = () => {
@@ -163,7 +177,6 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
 
     let nextQueue = queue;
     if (requeue && queue.length < totalBeads + 2) {
-      // Spaced repetition inside the same short sprint: bring it back as a listening card!
       const distractors = items
         .filter((x) => x.word !== task.entry.word)
         .sort(() => Math.random() - 0.5)
@@ -185,7 +198,7 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     if (index + 1 >= nextQueue.length || nextCompleted >= totalBeads) {
       setCompleted(totalBeads);
       setDone(true);
-      awardRoundStamp('chinese', deckTitle, '🏮');
+      awardRoundStamp('chinese', deckTitle, '字');
       onRoundFinished?.();
     } else {
       setIndex(index + 1);
@@ -228,6 +241,8 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     }
   };
 
+  const chars = task ? Array.from(task.entry.word) : [];
+
   return (
     <FocusStage
       title={deckTitle}
@@ -237,8 +252,8 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
       totalBeads={totalBeads}
       completedBeads={completed}
       done={done}
-      stampIcon="🏮"
-      summaryText={`完成 ${deckTitle}，專心認讀咗 ${rightCount} 個詞語！`}
+      stampIcon="字"
+      summaryText={`完成 ${deckTitle}，專心認讀咗 ${rightCount} 個字詞！`}
       showBreathingBreak={showBreathingBreak}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
@@ -247,42 +262,61 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
         <>
           <div className="stage-prompt-row">
             <span className="whisper-bar">{whisper.text}</span>
-          </div>
-
-          <div className="hero-word-card" onClick={speakWord} role="button" tabIndex={0}>
-            {task.entry.swatch ? (
-              <div className="color-tablet" style={{ background: task.entry.swatch }} />
-            ) : task.entry.icon ? (
-              <div className="hero-icon-big">{task.entry.icon}</div>
-            ) : null}
-
-            <div className="hero-word-zh">{task.entry.word}</div>
-
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {task.entry.explain && (
               <button
-                className={`speaker-btn${speaking ? ' speaking' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  speakWord();
+                className="wood-btn sm"
+                onClick={() => {
+                  playWoodTap();
+                  setShowExplain((v) => !v);
                 }}
               >
-                <SpeakerIcon /> 廣東話讀音
+                {showExplain ? '收起例句（純字認讀）' : '顯示例句'}
+              </button>
+            )}
+          </div>
+
+          <div className="hero-word-card">
+            {/* Authentic Montessori Color Tablet ONLY for Colour decks */}
+            {task.entry.swatch && (
+              <div className="color-tablet-frame">
+                <div className="color-tablet" style={{ background: task.entry.swatch }} />
+              </div>
+            )}
+
+            {/* Sandpaper Wooden Character Tiles: tap individual characters in compound words! */}
+            {chars.length >= 2 && chars.length <= 4 ? (
+              <div className="char-tile-row">
+                {chars.map((ch, ci) => (
+                  <button
+                    key={ci}
+                    type="button"
+                    className="char-wood-tile"
+                    onClick={() => speakSingleChar(ch, ci)}
+                    title={`點一下單獨聽「${ch}」`}
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <button type="button" className="char-wood-tile" style={{ minWidth: 148, height: 148 }} onClick={speakWord}>
+                {task.entry.word}
+              </button>
+            )}
+
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakWord}>
+                <SpeakerIcon /> 廣東話成個詞讀
               </button>
               {task.entry.explain && (
-                <button
-                  className="wood-btn soft sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    speakExplain();
-                  }}
-                >
-                  💡 聽解釋
+                <button className="wood-btn soft sm" onClick={speakExplain}>
+                  聽生活解釋
                 </button>
               )}
             </div>
 
-            {task.entry.explain && (
-              <p style={{ margin: '4px 0 0', fontSize: '0.94rem', color: 'var(--ink-secondary)' }}>
+            {showExplain && task.entry.explain && (
+              <p style={{ margin: '4px 0 0', fontSize: '0.95rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
                 {task.entry.explain}
               </p>
             )}
@@ -290,10 +324,10 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
 
           <div className="stage-actions">
             <button className="wood-btn lg" onClick={() => handleCardRating(false)}>
-              🔄 再見一次
+              未熟，再見一次
             </button>
             <button className="wood-btn primary lg" onClick={() => handleCardRating(true)}>
-              🌟 我識讀喇！
+              我識讀喇
             </button>
           </div>
         </>
@@ -302,17 +336,12 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
       {task && task.kind === 'listen' && (
         <>
           <div className="stage-prompt-row">
-            <button
-              className={`speaker-btn${speaking ? ' speaking' : ''}`}
-              onClick={speakWord}
-            >
-              <SpeakerIcon /> 再聽一次讀音
+            <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakWord}>
+              <SpeakerIcon /> 再聽一次廣東話
             </button>
           </div>
 
-          <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>
-            {whisper.text}
-          </div>
+          <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
 
           <div className={`choice-grid${(task.choices?.length ?? 0) === 3 ? ' cols-3' : ''}`}>
             {(task.choices ?? []).map((opt) => {
@@ -328,20 +357,17 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
                   }${isHint ? ' hint-glow' : ''}`}
                   onClick={() => handleListenPick(opt.word)}
                 >
-                  {opt.swatch ? (
+                  {opt.swatch && (
                     <span
                       style={{
-                        width: 44,
-                        height: 22,
-                        borderRadius: 8,
+                        width: 48,
+                        height: 18,
+                        borderRadius: 6,
                         background: opt.swatch,
-                        border: '2px solid #fff',
-                        boxShadow: '0 1px 4px rgba(0,0,0,0.18)',
+                        border: '2px solid #d5c3a4',
                       }}
                     />
-                  ) : opt.icon ? (
-                    <span style={{ fontSize: '1.6rem', lineHeight: 1 }}>{opt.icon}</span>
-                  ) : null}
+                  )}
                   <span>{opt.word}</span>
                 </button>
               );

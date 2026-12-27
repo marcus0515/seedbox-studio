@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { CambridgeWord, P1SpeakingPrompt } from '../types';
+import cambridgeRaw from '../data/cambridge.json';
+import type { CambridgeWord, P1SpeakingPrompt, PhonicsChunk } from '../types';
 import {
   playChimeGood,
   playGentleRetry,
-  playLetterSound,
   playRandomPraise,
   playSoftThud,
   playVoiceKey,
@@ -19,12 +19,101 @@ import {
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
 
+const phonemeAudio = (cambridgeRaw as unknown as { phonemeAudio?: Record<string, string> }).phonemeAudio ?? {};
+
+function playChunkSound(chunk: PhonicsChunk) {
+  if (chunk.k === 'magic_e') {
+    playWoodTap();
+    return;
+  }
+  const soundId = (chunk.sound || chunk.t).toLowerCase();
+  const key = phonemeAudio[soundId];
+  playVoiceKey(key, { text: soundId, lang: 'en' });
+}
+
+interface PhonicsWordBarProps {
+  word: CambridgeWord;
+  blended: boolean;
+  activeIdx: number | null;
+  colorPhonics: boolean;
+  onTapChunk: (chunk: PhonicsChunk, idx: number) => void;
+}
+
+const PhonicsWordBar: React.FC<PhonicsWordBarProps> = ({
+  word,
+  blended,
+  activeIdx,
+  colorPhonics,
+  onTapChunk,
+}) => {
+  const hasMagicE = word.chunks.some((c) => c.k === 'magic_e');
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+      <div className={`phonics-row${blended ? ' blended' : ''}`}>
+        {word.chunks.map((c, idx) => {
+          if (c.k === 'space') {
+            return <span key={idx} className="phonics-space-gap" />;
+          }
+          if (c.k === 'punct') {
+            return (
+              <span key={idx} className="font-en" style={{ fontSize: '2rem', fontWeight: 700, padding: '0 2px' }}>
+                {c.t}
+              </span>
+            );
+          }
+          const kindClass = colorPhonics ? `k-${c.k}` : '';
+          return (
+            <button
+              key={idx}
+              type="button"
+              className={`phonics-tile ${kindClass}${activeIdx === idx ? ' active-sound' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onTapChunk(c, idx);
+              }}
+              aria-label={`發音拆解 ${c.t}`}
+            >
+              {colorPhonics && c.k === 'magic_e' && <span className="phonics-tile-tag">不發音</span>}
+              {colorPhonics && c.k === 'magic_v' && <span className="phonics-tile-tag">長音</span>}
+              {c.t}
+            </button>
+          );
+        })}
+      </div>
+
+      {colorPhonics && (
+        <div className="phonics-legend">
+          <span>
+            <i className="legend-dot" style={{ background: '#a83c28' }} /> 子音
+          </span>
+          <span>
+            <i className="legend-dot" style={{ background: '#1f4f7a' }} /> 元音
+          </span>
+          <span>
+            <i className="legend-dot" style={{ background: '#b87618' }} /> 組合子音
+          </span>
+          <span>
+            <i className="legend-dot" style={{ background: '#1e593c' }} /> 元音組合
+          </span>
+          {hasMagicE && (
+            <span>
+              <i className="legend-dot" style={{ border: '1.5px dashed #6b7c8c' }} /> Magic-e
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 interface CambridgeStageProps {
   deckId: string;
   deckTitle: string;
   words: CambridgeWord[];
   mode: 'memory' | 'listen' | 'spell';
   roundSize: number;
+  defaultHideHints?: boolean;
   showBreathingBreak?: boolean;
   onRoundFinished?: () => void;
   onExit: () => void;
@@ -36,15 +125,17 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
   words,
   mode,
   roundSize,
+  defaultHideHints = false,
   showBreathingBreak = false,
   onRoundFinished,
   onExit,
 }) => {
   const [seed, setSeed] = useState(0);
-  const eligible = useMemo(
-    () => (mode === 'spell' ? words.filter((w) => w.spellable) : words),
-    [words, mode]
-  );
+  const eligible = useMemo(() => {
+    if (mode !== 'spell') return words;
+    const filtered = words.filter((w) => w.spellable && w.chunks.filter((c) => c.k !== 'space' && c.k !== 'punct').length <= 6);
+    return filtered.length > 0 ? filtered : words.filter((w) => w.spellable);
+  }, [words, mode]);
 
   const [queue, setQueue] = useState<CambridgeWord[]>(() =>
     pickAdaptiveItems(eligible, (w) => `en:${w.word.toLowerCase()}`, roundSize, true)
@@ -52,29 +143,45 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
   const [index, setIndex] = useState(0);
   const [completed, setCompleted] = useState(0);
   const [done, setDone] = useState(false);
-  const [showZh, setShowZh] = useState(true);
+
+  // User requested: ability to hide ALL pictures & Chinese hints for genuine reading memory!
+  const [pureReading, setPureReading] = useState(defaultHideHints);
+  const [colorPhonics, setColorPhonics] = useState(true);
+  const [blended, setBlended] = useState(false);
+  const [activeChunkIdx, setActiveChunkIdx] = useState<number | null>(null);
+
   const [speaking, setSpeaking] = useState(false);
   const [heardOnce, setHeardOnce] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [wrongPicks, setWrongPicks] = useState<string[]>([]);
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
-    text: '聽一聽英式發音，跟住讀一次！',
+    text: '逐塊撳木牌聽拆音，再合埋讀一次！',
   });
 
-  // Letter tile spelling state
-  const [tiles, setTiles] = useState<{ ch: string; id: number; used: boolean }[]>([]);
-  const [typed, setTyped] = useState<{ ch: string; tileId: number }[]>([]);
+  // Phonics-chunk spelling builder state (builds using REAL phonics chunks like [sh][ee][p]!)
+  const [spellTiles, setSpellTiles] = useState<{ chunk: PhonicsChunk; id: number; used: boolean }[]>([]);
+  const [typedChunks, setTypedChunks] = useState<{ chunk: PhonicsChunk; tileId: number }[]>([]);
 
   const totalBeads = Math.min(roundSize, eligible.length || 1);
   const word = queue[index];
 
+  const spellTargetChunks = useMemo(
+    () => (word ? word.chunks.filter((c) => c.k !== 'space' && c.k !== 'punct') : []),
+    [word]
+  );
+
   const choices = useMemo(() => {
     if (!word || mode !== 'listen') return [];
-    const distractors = words
-      .filter((w) => w.word !== word.word)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3);
-    return [word, ...distractors].sort(() => Math.random() - 0.5);
+    // Smart distractors: prefer words of similar length/starting letter when available
+    const others = words.filter((w) => w.word !== word.word);
+    const sameStart = others.filter((w) => w.word[0].toLowerCase() === word.word[0].toLowerCase());
+    const pool = [...sameStart.sort(() => Math.random() - 0.5).slice(0, 1), ...others.sort(() => Math.random() - 0.5)];
+    const unique: CambridgeWord[] = [];
+    for (const o of pool) {
+      if (!unique.some((u) => u.word === o.word)) unique.push(o);
+      if (unique.length === 3) break;
+    }
+    return [word, ...unique].sort(() => Math.random() - 0.5);
   }, [word, words, mode]);
 
   useEffect(() => {
@@ -83,7 +190,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     setIndex(0);
     setCompleted(0);
     setDone(false);
-    preloadAudioKeys(nextQ.flatMap((w) => [w.audioKey, w.zhAudioKey, w.exampleAudioKey]));
+    preloadAudioKeys(nextQ.flatMap((w) => [w.audioKey, w.zhAudioKey]));
   }, [seed, eligible, roundSize]);
 
   useEffect(() => {
@@ -91,19 +198,21 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     setPicked(null);
     setWrongPicks([]);
     setHeardOnce(mode !== 'listen');
-    setTyped([]);
+    setBlended(false);
+    setActiveChunkIdx(null);
+    setTypedChunks([]);
 
     if (mode === 'spell') {
-      const letters = word.word.toLowerCase().split('');
-      const shuffled = letters
-        .map((ch, i) => ({ ch, id: i, used: false }))
+      const target = word.chunks.filter((c) => c.k !== 'space' && c.k !== 'punct');
+      const shuffled = target
+        .map((chunk, i) => ({ chunk, id: i, used: false }))
         .sort(() => Math.random() - 0.5);
-      setTiles(shuffled);
-      setWhisper({ text: `跟住圖案同發音，用木字母積木拼出「${word.meaningZh}」！` });
+      setSpellTiles(shuffled);
+      setWhisper({ text: '聽一聽發音，用拆音木塊由左至右拼出整個生字！' });
     } else if (mode === 'listen') {
-      setWhisper({ text: '先細心聽英國老師讀音，再拍出正確木牌！' });
+      setWhisper({ text: '先細心聽英國老師讀音，再拍出正確英文木牌！' });
     } else {
-      setWhisper({ text: '聽英式發音，記住佢嘅樣同意思！' });
+      setWhisper({ text: '點每一塊拆音木牌聽發音，再撳「合埋讀」記憶字形！' });
     }
 
     const t = setTimeout(() => {
@@ -126,6 +235,34 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
       setSpeaking(false);
       setHeardOnce(true);
     });
+  };
+
+  // Animated left-to-right phonics blend sweep + full word playback
+  const handleBlendPlay = () => {
+    if (!word) return;
+    setBlended(false);
+    const playableIndices = word.chunks
+      .map((c, idx) => ({ c, idx }))
+      .filter((x) => x.c.k !== 'space' && x.c.k !== 'punct' && x.c.k !== 'magic_e');
+
+    let step = 0;
+    const playNext = () => {
+      if (step < playableIndices.length) {
+        const cur = playableIndices[step];
+        setActiveChunkIdx(cur.idx);
+        playChunkSound(cur.c);
+        step++;
+        setTimeout(playNext, 340);
+      } else {
+        setActiveChunkIdx(null);
+        setBlended(true);
+        setTimeout(() => {
+          setSpeaking(true);
+          playVoiceKey(word.audioKey, { text: word.word, lang: 'en' }, () => setSpeaking(false));
+        }, 180);
+      }
+    };
+    playNext();
   };
 
   const advance = (remembered: boolean, requeue = false) => {
@@ -152,7 +289,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     if (index + 1 >= nextQ.length || nextDone >= totalBeads) {
       setCompleted(totalBeads);
       setDone(true);
-      awardRoundStamp('cambridge', deckTitle, '📘');
+      awardRoundStamp('cambridge', deckTitle, '英');
       onRoundFinished?.();
     } else {
       setIndex(index + 1);
@@ -164,44 +301,43 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     if (w.word === word.word) {
       setPicked(w.word);
       playChimeGood();
-      setWhisper({ text: `Well done! ${w.word} (${w.meaningZh})`, tone: 'good' });
+      setWhisper({ text: `答啱喇！${w.word}（${w.meaningZh}）`, tone: 'good' });
       playRandomPraise('en');
       setTimeout(() => advance(wrongPicks.length === 0, wrongPicks.length > 0), 950);
     } else {
       playSoftThud();
       setWrongPicks((prev) => [...prev, w.word]);
-      setWhisper({ text: '再聽一次英式讀音，睇下邊個圖案啱？', tone: 'retry' });
+      setWhisper({ text: '再聽多次拆音同全字讀音，睇清楚開頭同尾音！', tone: 'retry' });
       playGentleRetry('en').then(() => {
         setTimeout(() => playVoiceKey(word.audioKey, { text: word.word, lang: 'en' }), 240);
       });
     }
   };
 
-  const handleTapTile = (tileId: number) => {
+  const handleTapSpellChunk = (tileId: number) => {
     if (!word) return;
-    const tile = tiles.find((t) => t.id === tileId);
+    const tile = spellTiles.find((t) => t.id === tileId);
     if (!tile || tile.used) return;
+    const nextPos = typedChunks.length;
+    const expected = spellTargetChunks[nextPos];
+    if (!expected) return;
 
-    const targetLetters = word.word.toLowerCase().split('');
-    const nextPos = typed.length;
-    if (tile.ch === targetLetters[nextPos]) {
+    if (tile.chunk.t === expected.t) {
       playWoodTap();
-      playLetterSound(tile.ch);
-      const nextTyped = [...typed, { ch: tile.ch, tileId: tile.id }];
-      setTyped(nextTyped);
-      setTiles((prev) => prev.map((t) => (t.id === tileId ? { ...t, used: true } : t)));
-      if (nextTyped.length === targetLetters.length) {
+      playChunkSound(tile.chunk);
+      const nextTyped = [...typedChunks, { chunk: tile.chunk, tileId: tile.id }];
+      setTypedChunks(nextTyped);
+      setSpellTiles((prev) => prev.map((t) => (t.id === tileId ? { ...t, used: true } : t)));
+      if (nextTyped.length === spellTargetChunks.length) {
         playChimeGood();
-        setWhisper({ text: `拼啱咗！${word.word} (${word.meaningZh})`, tone: 'good' });
-        setTimeout(() => {
-          playVoiceKey(word.audioKey, { text: word.word, lang: 'en' });
-        }, 280);
+        setWhisper({ text: `拼啱咗！${word.word}（${word.meaningZh}）`, tone: 'good' });
+        setTimeout(() => playVoiceKey(word.audioKey, { text: word.word, lang: 'en' }), 280);
         setTimeout(() => advance(true, false), 1150);
       }
     } else {
       playSoftThud();
       setWhisper({
-        text: `提示：下一個字母係「${targetLetters[nextPos]}」，再試試！`,
+        text: `提示：下一塊發音積木係「${expected.t}」，再試試！`,
         tone: 'retry',
       });
     }
@@ -216,8 +352,8 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
       totalBeads={totalBeads}
       completedBeads={completed}
       done={done}
-      stampIcon="📘"
-      summaryText={`完成 Cambridge ${deckTitle} 記憶訓練！未記熟嘅字會自動留喺第 1 格下次重溫。`}
+      stampIcon="英"
+      summaryText={`完成 Cambridge ${deckTitle} 拆音記憶訓練！未記熟嘅字會留喺第 1 格下次重溫。`}
       showBreathingBreak={showBreathingBreak}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
@@ -226,61 +362,84 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
         <>
           <div className="stage-prompt-row">
             <span className="wood-chip" style={{ background: 'var(--wood-en-soft)', color: 'var(--wood-en-lip)' }}>
-              📦 記憶盒第 {memBox} 格 {memBox === 3 ? '（已牢記）' : memBox === 2 ? '（記得少少）' : '（重點重溫）'}
+              記憶盒第 {memBox} 格 · {word.level === 'starters' ? 'Starters' : 'Movers'}
             </span>
             <button
-              className="wood-btn sm"
+              className={`wood-btn sm${pureReading ? ' primary' : ''}`}
               onClick={() => {
                 playWoodTap();
-                setShowZh((v) => !v);
+                setPureReading((v) => !v);
               }}
             >
-              {showZh ? '🙈 收起中文提示' : '👀 顯示中文意思'}
+              {pureReading ? '純文字模式（已收起圖與中文）' : '收起圖片與中文'}
+            </button>
+            <button
+              className={`wood-btn sm${colorPhonics ? ' soft' : ''}`}
+              onClick={() => {
+                playWoodTap();
+                setColorPhonics((v) => !v);
+              }}
+            >
+              {colorPhonics ? '拆音分色：開' : '拆音分色：關'}
             </button>
           </div>
 
-          <div className="hero-word-card" onClick={speakEn} role="button" tabIndex={0}>
-            <div className="hero-icon-big">{word.icon}</div>
-            <div className="hero-word-en">{word.word}</div>
-            {showZh && (
-              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--wood-en)' }}>
+          <div className="phonics-stage-card">
+            {/* Show genuine matching drawn picture ONLY when pureReading is OFF AND word has a real drawn illustration */}
+            {!pureReading && word.photo && (
+              <img
+                src={word.photo}
+                alt={word.word}
+                style={{
+                  width: 'clamp(76px, 13vh, 112px)',
+                  height: 'clamp(76px, 13vh, 112px)',
+                  objectFit: 'contain',
+                  background: '#fff',
+                  borderRadius: 14,
+                  padding: 6,
+                  border: '1.5px solid var(--card-edge)',
+                }}
+              />
+            )}
+
+            <PhonicsWordBar
+              word={word}
+              blended={blended}
+              activeIdx={activeChunkIdx}
+              colorPhonics={colorPhonics}
+              onTapChunk={(c, idx) => {
+                setBlended(false);
+                setActiveChunkIdx(idx);
+                playChunkSound(c);
+                setTimeout(() => setActiveChunkIdx((cur) => (cur === idx ? null : cur)), 380);
+              }}
+            />
+
+            {!pureReading && (
+              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--wood-en)' }}>
                 {word.meaningZh}
               </div>
             )}
+
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button
-                className={`speaker-btn${speaking ? ' speaking' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  speakEn();
-                }}
-              >
+              <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakEn}>
                 <SpeakerIcon /> 英式讀音
               </button>
-              <button
-                className="wood-btn soft sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  playWoodTap();
-                  playVoiceKey(word.exampleAudioKey, { text: word.exampleEn, lang: 'en' });
-                }}
-              >
-                💬 聽例句
+              <button className="wood-btn soft sm" onClick={handleBlendPlay}>
+                逐音拆讀 → 合埋讀
               </button>
-              <button
-                className="wood-btn sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  playWoodTap();
-                  playVoiceKey(word.zhAudioKey, { text: word.meaningZh, lang: 'yue' });
-                }}
-              >
-                粵 聽意思
-              </button>
+              {!pureReading && (
+                <button
+                  className="wood-btn sm"
+                  onClick={() => {
+                    playWoodTap();
+                    playVoiceKey(word.zhAudioKey, { text: word.meaningZh, lang: 'yue' });
+                  }}
+                >
+                  聽廣東話意思
+                </button>
+              )}
             </div>
-            <p className="font-en" style={{ margin: '4px 0 0', fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
-              {word.exampleEn}
-            </p>
           </div>
 
           <div className="stage-actions">
@@ -291,7 +450,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
                 advance(false, true);
               }}
             >
-              🔄 未記熟（留箱 1）
+              未記熟（留第 1 格）
             </button>
             <button
               className="wood-btn primary lg"
@@ -301,7 +460,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
                 setTimeout(() => advance(true, false), 550);
               }}
             >
-              🌟 我記住喇！
+              記住咗，下一字
             </button>
           </div>
         </>
@@ -311,7 +470,16 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
         <>
           <div className="stage-prompt-row">
             <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakEn}>
-              <SpeakerIcon /> Listen Again 聽英式讀音
+              <SpeakerIcon /> 再聽英式讀音
+            </button>
+            <button
+              className={`wood-btn sm${colorPhonics ? ' soft' : ''}`}
+              onClick={() => {
+                playWoodTap();
+                setColorPhonics((v) => !v);
+              }}
+            >
+              {colorPhonics ? '顯示拆音分色' : '純黑字體'}
             </button>
           </div>
 
@@ -331,8 +499,32 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
                   }${isHint ? ' hint-glow' : ''}`}
                   onClick={() => handleListenPick(opt)}
                 >
-                  <span style={{ fontSize: '2.2rem', lineHeight: 1 }}>{opt.icon}</span>
-                  <span className="font-en">{opt.word}</span>
+                  <span className="font-en" style={{ display: 'inline-flex', gap: colorPhonics ? 3 : 0, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    {opt.chunks.map((c, ci) =>
+                      c.k === 'space' ? (
+                        <span key={ci} style={{ width: 10 }} />
+                      ) : (
+                        <span
+                          key={ci}
+                          style={{
+                            color: !colorPhonics
+                              ? 'inherit'
+                              : c.k === 'cons'
+                              ? '#a83c28'
+                              : c.k === 'vowel' || c.k === 'magic_v'
+                              ? '#1f4f7a'
+                              : c.k === 'digraph'
+                              ? '#8f5708'
+                              : c.k === 'vowel_team'
+                              ? '#1e593c'
+                              : '#6b7c8c',
+                          }}
+                        >
+                          {c.t}
+                        </span>
+                      )
+                    )}
+                  </span>
                 </button>
               );
             })}
@@ -343,37 +535,41 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
       {word && mode === 'spell' && (
         <>
           <div className="stage-prompt-row">
-            <span style={{ fontSize: '2.6rem' }}>{word.icon}</span>
-            <div style={{ textAlign: 'left' }}>
-              <div style={{ fontSize: '1.25rem', fontWeight: 900 }}>{word.meaningZh}</div>
-              <button className="wood-btn soft sm" style={{ marginTop: 4 }} onClick={speakEn}>
-                <SpeakerIcon size={18} /> 聽英式發音
-              </button>
-            </div>
+            <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakEn}>
+              <SpeakerIcon /> 聽英式發音
+            </button>
+            <button
+              className={`wood-btn sm${pureReading ? ' primary' : ''}`}
+              onClick={() => {
+                playWoodTap();
+                setPureReading((v) => !v);
+              }}
+            >
+              {pureReading ? '已收起中文提示' : `中文：${word.meaningZh}（點收起）`}
+            </button>
           </div>
 
           <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
 
           <div className="spell-slots">
-            {word.word
-              .toLowerCase()
-              .split('')
-              .map((ch, idx) => (
-                <div key={idx} className={`spell-slot${typed[idx] ? ' filled' : ''}`}>
-                  {typed[idx]?.ch ?? (idx === 0 && typed.length === 0 ? <span style={{ opacity: 0.25 }}>{ch}</span> : '')}
-                </div>
-              ))}
+            {spellTargetChunks.map((ch, idx) => (
+              <div key={idx} className={`spell-slot${typedChunks[idx] ? ' filled' : ''}`}>
+                {typedChunks[idx]?.chunk.t ??
+                  (idx === 0 && typedChunks.length === 0 ? <span style={{ opacity: 0.28 }}>{ch.t}</span> : '')}
+              </div>
+            ))}
           </div>
 
           <div className="letter-bank">
-            {tiles.map((t) => (
+            {spellTiles.map((t) => (
               <button
                 key={t.id}
                 disabled={t.used}
-                className="letter-tile"
-                onClick={() => handleTapTile(t.id)}
+                className={`phonics-tile k-${t.chunk.k}`}
+                style={{ opacity: t.used ? 0.22 : 1, transform: t.used ? 'translateY(4px)' : undefined }}
+                onClick={() => handleTapSpellChunk(t.id)}
               >
-                {t.ch}
+                {t.chunk.t}
               </button>
             ))}
           </div>
@@ -443,7 +639,7 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
       mr.start();
       setRecording(true);
     } catch {
-      // Mic permission unavailable — parent can still score verbally
+      // Mic permission unavailable
     }
   };
 
@@ -470,7 +666,7 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
     setTimeout(() => {
       if (index + 1 >= roundPrompts.length) {
         setDone(true);
-        awardRoundStamp('speaking', title, '🎤');
+        awardRoundStamp('speaking', title, '講');
         onRoundFinished?.();
       } else {
         setIndex(index + 1);
@@ -487,7 +683,7 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
       totalBeads={roundPrompts.length}
       completedBeads={completed}
       done={done}
-      stampIcon="🎤"
+      stampIcon="講"
       summaryText="升小一英文面試口語熱身完成！越講越有自信！"
       onExit={onExit}
       onPlayAgain={() => {
@@ -498,13 +694,10 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
     >
       {item && (
         <>
-          <div className="hero-word-card" style={{ width: 'min(100%, 620px)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: '2.4rem' }}>{item.icon}</span>
-              <span className="wood-chip" style={{ background: 'var(--wood-p1-soft)', color: 'var(--wood-p1-lip)' }}>
-                升小一面試主題 · {item.topicZh}
-              </span>
-            </div>
+          <div className="hero-word-card" style={{ width: 'min(100%, 640px)' }}>
+            <span className="wood-chip" style={{ background: 'var(--wood-p1-soft)', color: 'var(--wood-p1-lip)' }}>
+              升小一面試主題 · {item.topicZh}
+            </span>
             <div
               className="font-en"
               style={{ fontSize: 'clamp(1.35rem, 3.2vh, 1.95rem)', fontWeight: 700, lineHeight: 1.3 }}
@@ -526,13 +719,13 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
                   if (!showSample) playVoiceKey(item.sampleAudioKey, { text: item.sampleEn, lang: 'en' });
                 }}
               >
-                💬 {showSample ? '收起參考句' : '聽參考答法'}
+                {showSample ? '收起參考句' : '聽參考答法'}
               </button>
               <button
                 className={`wood-btn sm${recording ? ' primary' : ''}`}
                 onClick={toggleRecord}
               >
-                {recording ? '⏹ 停止錄音' : '🎙️ 錄低自己把聲'}
+                {recording ? '停止錄音' : '錄低自己把聲'}
               </button>
               {recUrl && (
                 <button
@@ -541,7 +734,7 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
                     new Audio(recUrl).play().catch(() => {});
                   }}
                 >
-                  ▶️ 聽返自己講
+                  聽返自己講
                 </button>
               )}
             </div>
@@ -551,16 +744,16 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
               </p>
             )}
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-              💡 家長貼士：{item.tipZh}
+              家長貼士：{item.tipZh}
             </p>
           </div>
 
           <div className="stage-actions">
             <button className="wood-btn lg" onClick={() => nextPrompt(false)}>
-              🔄 提一提講到
+              提一提講到
             </button>
             <button className="wood-btn primary lg" onClick={() => nextPrompt(true)}>
-              🌟 自己大聲講到！
+              自己大聲講到
             </button>
           </div>
         </>

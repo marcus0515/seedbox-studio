@@ -29,7 +29,7 @@ interface PhonicsStageProps {
 interface PhonicsTask {
   item: CurriculumItem;
   kind: 'picture' | 'word' | 'beginning';
-  options: { key: string; label: string; photo?: string; audioKey?: string }[];
+  options: { key: string; label: string; photo?: string | null; audioKey?: string }[];
   answerKey: string;
 }
 

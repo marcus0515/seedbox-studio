@@ -1,5 +1,11 @@
 export type Grade = 'K2' | 'K1';
 
+export interface PhonicsChunk {
+  t: string;
+  k: 'cons' | 'vowel' | 'digraph' | 'vowel_team' | 'magic_v' | 'magic_e' | 'space' | 'punct';
+  sound?: string;
+}
+
 export interface CurriculumItem {
   word: string;
   jyut?: string;
@@ -7,14 +13,15 @@ export interface CurriculumItem {
   explain?: string;
   example?: string;
   group?: string;
-  icon?: string;
   swatch?: string;
-  photo?: string;
+  photo?: string | null;
   beginning?: string;
   lessons?: string[];
   soundGroup?: string;
   paths?: string[];
+  chunks?: PhonicsChunk[];
   audioKey?: string;
+  charAudioKeys?: string[];
   explainAudioKey?: string;
   meaningAudioKey?: string;
 }
@@ -61,12 +68,11 @@ export interface CambridgeWord {
   id: string;
   word: string;
   meaningZh: string;
-  exampleEn: string;
-  icon: string;
   level: 'starters' | 'movers';
+  photo?: string | null;
+  chunks: PhonicsChunk[];
   spellable: boolean;
   audioKey: string;
-  exampleAudioKey: string;
   zhAudioKey: string;
 }
 
@@ -75,14 +81,12 @@ export interface CambridgeDeck {
   level: 'starters' | 'movers';
   titleEn: string;
   titleZh: string;
-  icon: string;
   items: CambridgeWord[];
 }
 
 export interface P1SpeakingPrompt {
   id: string;
   topicZh: string;
-  icon: string;
   questionEn: string;
   sampleEn: string;
   tipZh: string;
@@ -95,12 +99,11 @@ export interface P1ChineseDeck {
   id: string;
   title: string;
   subtitle: string;
-  icon: string;
   items: {
     word: string;
     explain: string;
-    icon: string;
     audioKey: string;
+    charAudioKeys?: string[];
     explainAudioKey: string;
   }[];
 }

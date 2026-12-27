@@ -80,5 +80,9 @@
   "letter_w": "en/b9bda32f3cec.mp3",
   "letter_x": "en/d70e8a0a8f89.mp3",
   "letter_y": "en/48ba676213d4.mp3",
-  "letter_z": "en/7751ce7bcc6a.mp3"
+  "letter_z": "en/7751ce7bcc6a.mp3",
+  "math_rods": "yue/769210169495.mp3",
+  "math_tenframe": "yue/7d1c335343bc.mp3",
+  "math_geoboard": "yue/59366082069b.mp3",
+  "phonics_blend": "yue/bad94533191e.mp3"
 }

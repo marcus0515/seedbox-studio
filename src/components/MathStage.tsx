@@ -12,7 +12,7 @@ import {
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 
-export type MathActivityMode = 'mix' | 'count' | 'bond' | 'compare' | 'sequence';
+export type MathActivityMode = 'mix' | 'rods' | 'tenframe' | 'scale' | 'geoboard';
 
 interface MathStageProps {
   deckId: string;
@@ -25,88 +25,91 @@ interface MathStageProps {
   onExit: () => void;
 }
 
-const TOKENS = ['🍎', '🥕', '🍊', '🍓', '🪵', '🌰'];
-
 type MathTask =
-  | { kind: 'count'; target: number; token: string; choices: number[] }
-  | { kind: 'bond'; total: number; left: number; missing: number; token: string }
-  | {
-      kind: 'compare';
-      subtype: 'weight' | 'size' | 'length' | 'quantity';
-      askMore: boolean;
-      leftVal: number;
-      rightVal: number;
-      promptZh: string;
-      audioPrompt: string;
-      token: string;
-    }
-  | { kind: 'sequence'; direction: 'forward' | 'backward'; ordered: number[]; shuffled: number[] };
+  | { kind: 'rods'; total: number; left: number; missing: number; choices: number[] }
+  | { kind: 'tenframe_count'; target: number; choices: number[] }
+  | { kind: 'tenframe_bond'; total: number; given: number; missing: number }
+  | { kind: 'scale'; askHeavy: boolean; leftW: number; rightW: number }
+  | { kind: 'geoboard'; direction: 'forward' | 'backward'; ordered: number[]; pegs: { num: number; x: number; y: number }[] };
 
 function randInt(lo: number, hi: number): number {
   return lo + Math.floor(Math.random() * (hi - lo + 1));
 }
 
+function renderRodSegments(length: number, unitPx = 28) {
+  return (
+    <div className="rod-bar" style={{ width: length * unitPx }}>
+      {Array.from({ length }).map((_, i) => (
+        <span key={i} className={`rod-seg ${i % 2 === 0 ? 'red' : 'blue'}`} style={{ width: unitPx }} />
+      ))}
+    </div>
+  );
+}
+
 function generateMathRound(config: MathConfig | undefined, mode: MathActivityMode, roundSize: number): MathTask[] {
-  const maxCount = Math.min(config?.countMax ?? config?.maxNumber ?? 12, 16);
-  const bonds = config?.bonds && config.bonds.length > 0 ? config.bonds : [config?.bond ?? 5];
-  const concepts = config?.concepts && config.concepts.length > 0 ? config.concepts : ['weight', 'size', 'length', 'quantity'];
+  const bonds = config?.bonds && config.bonds.length > 0 ? config.bonds : [config?.bond ?? 6];
   const dir = config?.direction === 'backward' ? 'backward' : 'forward';
+  const maxNum = Math.min(config?.countMax ?? config?.maxNumber ?? 20, 30);
 
-  const kinds: ('count' | 'bond' | 'compare' | 'sequence')[] =
-    mode !== 'mix'
-      ? Array.from({ length: roundSize }, () => mode)
-      : Array.from({ length: roundSize }, (_, i) => {
-          const cycle: ('count' | 'bond' | 'compare' | 'sequence')[] = ['count', 'bond', 'compare', 'sequence'];
-          return cycle[i % cycle.length];
-        });
+  const cycle: MathTask['kind'][] =
+    mode === 'rods'
+      ? ['rods']
+      : mode === 'tenframe'
+      ? ['tenframe_bond', 'tenframe_count']
+      : mode === 'scale'
+      ? ['scale']
+      : mode === 'geoboard'
+      ? ['geoboard']
+      : ['rods', 'tenframe_bond', 'scale', 'geoboard', 'tenframe_count'];
 
-  return kinds.map((k) => {
-    const token = TOKENS[Math.floor(Math.random() * TOKENS.length)];
-    if (k === 'count') {
-      const target = randInt(3, Math.min(12, Math.max(6, maxCount)));
-      const set = new Set<number>([target]);
-      while (set.size < 4) {
-        set.add(Math.max(1, target + randInt(-3, 3)));
-      }
-      return { kind: 'count', target, token, choices: [...set].sort(() => Math.random() - 0.5) };
-    }
-    if (k === 'bond') {
-      const total = Math.max(3, bonds[Math.floor(Math.random() * bonds.length)] || 5);
+  return Array.from({ length: roundSize }, (_, i) => {
+    const kind = cycle[i % cycle.length];
+
+    if (kind === 'rods') {
+      const total = Math.max(4, Math.min(10, bonds[i % bonds.length] || randInt(5, 9)));
       const left = randInt(1, total - 1);
-      return { kind: 'bond', total, left, missing: total - left, token };
+      const missing = total - left;
+      const set = new Set<number>([missing]);
+      while (set.size < 4) {
+        set.add(randInt(1, Math.min(9, total)));
+      }
+      return { kind: 'rods', total, left, missing, choices: [...set].sort(() => Math.random() - 0.5) };
     }
-    if (k === 'compare') {
-      const raw = concepts[Math.floor(Math.random() * concepts.length)];
-      const subtype: 'weight' | 'size' | 'length' | 'quantity' =
-        raw === 'weight' || raw === 'size' || raw === 'length' || raw === 'quantity' ? raw : 'weight';
-      const askMore = Math.random() < 0.55;
-      let a = randInt(1, 5);
-      let b = randInt(1, 5);
-      while (a === b) b = randInt(1, 5);
-      const prompts = {
-        weight: askMore ? ['邊一邊比較重？直接拍落秤盤！', 'math_heavy'] : ['邊一邊比較輕？直接拍落秤盤！', 'math_light'],
-        size: askMore ? ['邊一個比較大？直接拍落去！', 'math_big'] : ['邊一個比較細？直接拍落去！', 'math_small'],
-        length: askMore ? ['邊一條木條比較長？拍落去！', 'math_long'] : ['邊一條木條比較短？拍落去！', 'math_short'],
-        quantity: askMore ? ['邊一籃比較多？拍落去！', 'math_more'] : ['邊一籃比較少？拍落去！', 'math_less'],
-      };
-      return {
-        kind: 'compare',
-        subtype,
-        askMore,
-        leftVal: a,
-        rightVal: b,
-        promptZh: prompts[subtype][0],
-        audioPrompt: prompts[subtype][1],
-        token,
-      };
+
+    if (kind === 'tenframe_count') {
+      const target = randInt(4, 10);
+      const set = new Set<number>([target]);
+      while (set.size < 4) set.add(randInt(2, 10));
+      return { kind: 'tenframe_count', target, choices: [...set].sort(() => Math.random() - 0.5) };
     }
-    // sequence connect (4 consecutive numbers, forward or backward)
-    const start = randInt(1, Math.min(15, Math.max(5, maxCount - 4)));
-    const asc = [start, start + 1, start + 2, start + 3];
+
+    if (kind === 'tenframe_bond') {
+      const total = Math.max(4, Math.min(10, bonds[i % bonds.length] || randInt(5, 10)));
+      const given = randInt(1, total - 1);
+      return { kind: 'tenframe_bond', total, given, missing: total - given };
+    }
+
+    if (kind === 'scale') {
+      let leftW = randInt(1, 5);
+      let rightW = randInt(1, 5);
+      while (leftW === rightW) rightW = randInt(1, 5);
+      return { kind: 'scale', askHeavy: Math.random() < 0.6, leftW, rightW };
+    }
+
+    // Geoboard 5-peg sequence
+    const start = randInt(1, Math.max(6, Math.min(18, maxNum - 4)));
+    const asc = [start, start + 1, start + 2, start + 3, start + 4];
     const ordered = dir === 'backward' ? [...asc].reverse() : asc;
-    let shuffled = [...ordered].sort(() => Math.random() - 0.5);
-    if (shuffled.every((v, i) => v === ordered[i])) shuffled = [...ordered].reverse();
-    return { kind: 'sequence', direction: dir, ordered, shuffled };
+    const slots = [
+      { x: 14, y: 28 },
+      { x: 32, y: 72 },
+      { x: 50, y: 25 },
+      { x: 69, y: 70 },
+      { x: 86, y: 30 },
+    ];
+    const shuffledNums = [...ordered].sort(() => Math.random() - 0.5);
+    const pegs = shuffledNums.map((num, idx) => ({ num, x: slots[idx].x, y: slots[idx].y }));
+    return { kind: 'geoboard', direction: dir, ordered, pegs };
   });
 }
 
@@ -126,14 +129,14 @@ export const MathStage: React.FC<MathStageProps> = ({
   const [completed, setCompleted] = useState(0);
   const [done, setDone] = useState(false);
 
-  // Per-task interactive manipulative state
-  const [countedOrder, setCountedOrder] = useState<number[]>([]);
-  const [bondBasketCount, setBondBasketCount] = useState(0);
-  const [seqPicked, setSeqPicked] = useState<number[]>([]);
   const [solved, setSolved] = useState(false);
-  const [retrySide, setRetrySide] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState<string | null>(null);
+  const [placedRod, setPlacedRod] = useState<number | null>(null);
+  const [countedWells, setCountedWells] = useState<number[]>([]);
+  const [addedWells, setAddedWells] = useState<number[]>([]);
+  const [pegChain, setPegChain] = useState<number[]>([]);
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
-    text: '動手點一點、放一放！',
+    text: '動手操作蒙特梭利數學教具！',
   });
 
   const task = tasks[index];
@@ -146,36 +149,47 @@ export const MathStage: React.FC<MathStageProps> = ({
 
   useEffect(() => {
     if (!task || done) return;
-    setCountedOrder([]);
-    setBondBasketCount(0);
-    setSeqPicked([]);
     setSolved(false);
-    setRetrySide(null);
+    setRetryKey(null);
+    setPlacedRod(null);
+    setCountedWells([]);
+    setAddedWells([]);
+    setPegChain([]);
 
-    if (task.kind === 'count') {
-      setWhisper({ text: '逐個點住實物數一數，再拍出正確數字！' });
+    if (task.kind === 'rods') {
+      setWhisper({ text: `紅藍數棒：已經放咗長度 ${task.left}，揀一條數棒拼成總長度 ${task.total}！` });
+      playSystemPrompt('math_rods');
+    } else if (task.kind === 'tenframe_count') {
+      setWhisper({ text: '十格木盤：逐粒點金色木珠報數，再拍出正確數字！' });
       playSystemPrompt('math_count');
-    } else if (task.kind === 'bond') {
-      setWhisper({ text: `左邊有 ${task.left} 個，點右邊木籃放入實物，一齊合成 ${task.total}！` });
-      playSystemPrompt('math_bond');
-    } else if (task.kind === 'compare') {
-      setWhisper({ text: task.promptZh });
-      playSystemPrompt(task.audioPrompt);
-    } else if (task.kind === 'sequence') {
+    } else if (task.kind === 'tenframe_bond') {
+      setWhisper({ text: `十格木盤分與合：已有 ${task.given} 粒紅珠，點空格放入金珠合成 ${task.total}！` });
+      playSystemPrompt('math_tenframe');
+    } else if (task.kind === 'scale') {
       setWhisper({
-        text: task.direction === 'backward' ? '倒數連連看：由大至細逐粒拍！' : '順數連連看：由細至大逐粒拍！',
+        text: task.askHeavy
+          ? '黃銅木天平：直接拍落比較重嗰邊個銅秤盤！'
+          : '黃銅木天平：直接拍落比較輕嗰邊個銅秤盤！',
       });
-      playSystemPrompt('math_seq');
+      playSystemPrompt(task.askHeavy ? 'math_heavy' : 'math_light');
+    } else if (task.kind === 'geoboard') {
+      setWhisper({
+        text:
+          task.direction === 'backward'
+            ? '木釘連線板（倒數）：由大至細逐粒點木釘拉線！'
+            : '木釘連線板（順數）：由細至大逐粒點木釘拉線！',
+      });
+      playSystemPrompt('math_geoboard');
     }
   }, [index, task, done]);
 
-  const finishTask = (label: string) => {
+  const completeTask = (label: string) => {
     if (solved) return;
     setSolved(true);
     playChimeGood();
     playRandomPraise('yue');
     recordPracticeAttempt({
-      mode: `math_${task?.kind ?? 'mix'}`,
+      mode: `math_${task?.kind}`,
       deckId,
       deckTitle,
       domain: 'chinese',
@@ -189,98 +203,112 @@ export const MathStage: React.FC<MathStageProps> = ({
     setTimeout(() => {
       if (index + 1 >= tasks.length) {
         setDone(true);
-        awardRoundStamp('math', deckTitle, '🧮');
+        awardRoundStamp('math', deckTitle, '數');
         onRoundFinished?.();
       } else {
         setIndex(index + 1);
       }
-    }, 1000);
+    }, 1050);
   };
 
-  const handleCountTap = (idx: number) => {
-    if (countedOrder.includes(idx) || solved) return;
-    const next = [...countedOrder, idx];
-    setCountedOrder(next);
+  // 1. Montessori Number Rods handler
+  const handlePickRod = (len: number) => {
+    if (!task || task.kind !== 'rods' || solved) return;
+    if (len === task.missing) {
+      setPlacedRod(len);
+      setWhisper({ text: `拼得好準！${task.left} ＋ ${len} ＝ ${task.total}！`, tone: 'good' });
+      completeTask(`數棒 ${task.left}+${len}=${task.total}`);
+    } else {
+      playSoftThud();
+      setRetryKey(`rod-${len}`);
+      setWhisper({ text: `呢條係長度 ${len}，數下仲差幾多格先夠 ${task.total}！`, tone: 'retry' });
+      playGentleRetry('yue');
+      setTimeout(() => setRetryKey(null), 500);
+    }
+  };
+
+  // 2a. Ten-Frame Tap-to-Count handler
+  const handleTenFrameCountWell = (wellIdx: number) => {
+    if (!task || task.kind !== 'tenframe_count' || solved || wellIdx >= task.target) return;
+    if (countedWells.includes(wellIdx)) return;
+    const next = [...countedWells, wellIdx];
+    setCountedWells(next);
     playWoodTap();
     playCantoneseNumber(next.length);
   };
 
-  const handleCountChoice = (num: number) => {
-    if (!task || task.kind !== 'count' || solved) return;
-    if (num === task.target) {
-      setWhisper({ text: `數得好準！總共有 ${task.target} 個！`, tone: 'good' });
-      finishTask(`數數 ${task.target}`);
+  const handleTenFrameCountAnswer = (n: number) => {
+    if (!task || task.kind !== 'tenframe_count' || solved) return;
+    if (n === task.target) {
+      setWhisper({ text: `數得好準！十格木盤入面有 ${task.target} 粒金珠！`, tone: 'good' });
+      completeTask(`十格盤數數 ${task.target}`);
     } else {
       playSoftThud();
-      setRetrySide(String(num));
-      setWhisper({ text: '再點住實物慢慢數多次呀！', tone: 'retry' });
+      setRetryKey(`cnt-${n}`);
+      setWhisper({ text: '再點金色木珠慢慢數多次，上面一排係 5 粒呀！', tone: 'retry' });
       playGentleRetry('yue');
+      setTimeout(() => setRetryKey(null), 500);
     }
   };
 
-  const handleBondAdd = () => {
-    if (!task || task.kind !== 'bond' || solved) return;
-    const next = bondBasketCount + 1;
-    if (next > task.total) {
-      playSoftThud();
-      setBondBasketCount(0);
-      setWhisper({ text: '放多咗少少，清空右籃再放一次啦！', tone: 'retry' });
-      return;
-    }
-    setBondBasketCount(next);
-    playWoodTap();
-    playCantoneseNumber(next);
-  };
-
-  const handleBondCheck = () => {
-    if (!task || task.kind !== 'bond' || solved) return;
-    if (task.left + bondBasketCount === task.total) {
-      setWhisper({ text: `啱晒！${task.left} 和 ${bondBasketCount} 合成 ${task.total}！`, tone: 'good' });
-      finishTask(`${task.total}的分與合`);
+  // 2b. Ten-Frame Number Bond Drop Beads handler
+  const handleToggleBondWell = (wellIdx: number) => {
+    if (!task || task.kind !== 'tenframe_bond' || solved || wellIdx < task.given) return;
+    let next: number[];
+    if (addedWells.includes(wellIdx)) {
+      next = addedWells.filter((x) => x !== wellIdx);
+      playWoodTap();
     } else {
-      playSoftThud();
+      next = [...addedWells, wellIdx];
+      playWoodTap();
+      playCantoneseNumber(task.given + next.length);
+    }
+    setAddedWells(next);
+    if (task.given + next.length === task.total) {
       setWhisper({
-        text: `而家加埋係 ${task.left + bondBasketCount}，要合成 ${task.total}，調整右邊木籃試多次！`,
-        tone: 'retry',
+        text: `啱晒！${task.given} 粒紅珠 ＋ ${next.length} 粒金珠 ＝ ${task.total}！`,
+        tone: 'good',
       });
-      playGentleRetry('yue');
+      completeTask(`十格盤分與合 ${task.total}`);
     }
   };
 
-  const handleCompareTap = (side: 'left' | 'right') => {
-    if (!task || task.kind !== 'compare' || solved) return;
-    const leftWins = task.askMore ? task.leftVal > task.rightVal : task.leftVal < task.rightVal;
+  // 3. Brass & Oak Balance Scale direct pan click
+  const handlePanClick = (side: 'left' | 'right') => {
+    if (!task || task.kind !== 'scale' || solved) return;
+    const leftWins = task.askHeavy ? task.leftW > task.rightW : task.leftW < task.rightW;
     const isRight = (side === 'left' && leftWins) || (side === 'right' && !leftWins);
     if (isRight) {
-      setWhisper({ text: '觀察力好強！答啱喇！', tone: 'good' });
-      finishTask(`概念比較 ${task.subtype}`);
+      setWhisper({
+        text: `觀察得好好！左邊 ${task.leftW} 塊，右邊 ${task.rightW} 塊！`,
+        tone: 'good',
+      });
+      completeTask('黃銅天平輕重');
     } else {
       playSoftThud();
-      setRetrySide(side);
-      setWhisper({ text: '睇清楚兩邊再拍一次呀！', tone: 'retry' });
+      setRetryKey(side);
+      setWhisper({ text: '望下天平邊一邊壓低咗落去，再拍秤盤試一次！', tone: 'retry' });
       playGentleRetry('yue');
-      setTimeout(() => setRetrySide(null), 500);
+      setTimeout(() => setRetryKey(null), 500);
     }
   };
 
-  const handleSeqTap = (num: number) => {
-    if (!task || task.kind !== 'sequence' || solved || seqPicked.includes(num)) return;
-    const expected = task.ordered[seqPicked.length];
+  // 4. Geoboard Peg Sequence handler
+  const handlePegTap = (num: number) => {
+    if (!task || task.kind !== 'geoboard' || solved || pegChain.includes(num)) return;
+    const expected = task.ordered[pegChain.length];
     if (num === expected) {
-      const next = [...seqPicked, num];
-      setSeqPicked(next);
+      const next = [...pegChain, num];
+      setPegChain(next);
       playWoodTap();
       playCantoneseNumber(num);
       if (next.length === task.ordered.length) {
-        setWhisper({ text: `好叻！${task.ordered.join(' → ')} 連完喇！`, tone: 'good' });
-        finishTask(`數列 ${task.ordered[0]}-${task.ordered[task.ordered.length - 1]}`);
+        setWhisper({ text: `靚呀！完成連線：${task.ordered.join(' → ')}`, tone: 'good' });
+        completeTask(`木釘板數列 ${task.ordered[0]}-${task.ordered[task.ordered.length - 1]}`);
       }
     } else {
       playSoftThud();
-      setWhisper({
-        text: `下一個應該係 ${expected} 呀，拍落 ${expected} 試下！`,
-        tone: 'retry',
-      });
+      setWhisper({ text: `下一粒木釘應該係 ${expected}，搵下 ${expected} 喺邊！`, tone: 'retry' });
     }
   };
 
@@ -293,8 +321,8 @@ export const MathStage: React.FC<MathStageProps> = ({
       totalBeads={tasks.length}
       completedBeads={completed}
       done={done}
-      stampIcon="🧮"
-      summaryText={`完成了 ${deckTitle} 蒙特梭利數學操作盤！`}
+      stampIcon="數"
+      summaryText={`完成 ${deckTitle} 蒙特梭利實物數學操作！`}
       showBreathingBreak={showBreathingBreak}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
@@ -303,26 +331,79 @@ export const MathStage: React.FC<MathStageProps> = ({
         <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
       )}
 
-      {/* 1. Tap-to-Count Glowing Tokens */}
-      {task?.kind === 'count' && (
+      {/* 1. MONTESSORI RED & BLUE NUMBER RODS */}
+      {task?.kind === 'rods' && (
         <>
-          <div className="manipulative-tray">
-            <div className="count-field">
-              {Array.from({ length: task.target }).map((_, i) => {
-                const pos = countedOrder.indexOf(i);
-                const isCounted = pos !== -1;
-                return (
-                  <button
-                    key={i}
-                    className={`count-token${isCounted ? ' counted' : ''}`}
-                    onClick={() => handleCountTap(i)}
-                  >
-                    <span>{task.token}</span>
-                    {isCounted && <span className="count-badge-num font-en">{pos + 1}</span>}
-                  </button>
-                );
-              })}
+          <div className="rod-track-board">
+            <div className="rod-row-label">
+              <span>目標數棒（長度 {task.total}）</span>
+              <span className="font-en">{task.total}</span>
             </div>
+            <div className="rod-groove" style={{ width: 'fit-content', maxWidth: '100%' }}>
+              {renderRodSegments(task.total, 26)}
+            </div>
+
+            <div className="rod-row-label">
+              <span>
+                你嘅拼合軌道（{task.left} ＋ {placedRod ?? '?'} ＝ {task.total}）
+              </span>
+            </div>
+            <div className="rod-groove" style={{ width: 'fit-content', maxWidth: '100%' }}>
+              {renderRodSegments(task.left, 26)}
+              {placedRod ? (
+                renderRodSegments(placedRod, 26)
+              ) : (
+                <div className="rod-missing-slot" style={{ width: task.missing * 26 }}>
+                  ?
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="rod-choice-rack">
+            {task.choices.map((len) => (
+              <button
+                key={len}
+                className={`rod-choice-btn${solved && len === task.missing ? ' correct' : ''}${
+                  retryKey === `rod-${len}` ? ' retry' : ''
+                }`}
+                onClick={() => handlePickRod(len)}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '0.86rem', fontWeight: 800, color: 'var(--ink-secondary)' }}>
+                  <span>紅藍數棒</span>
+                  <span className="font-en">長度 {len}</span>
+                </div>
+                <div style={{ height: 32, display: 'flex', alignItems: 'center' }}>
+                  {renderRodSegments(len, 22)}
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* 2a. TEN-FRAME TAP-TO-COUNT GOLDEN BEADS */}
+      {task?.kind === 'tenframe_count' && (
+        <>
+          <div className="tenframe-wood">
+            {Array.from({ length: 10 }).map((_, idx) => {
+              const hasBead = idx < task.target;
+              const order = countedWells.indexOf(idx);
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`tenframe-well${hasBead ? ' clickable' : ''}`}
+                  onClick={() => handleTenFrameCountWell(idx)}
+                >
+                  {hasBead && (
+                    <span className={`montessori-bead gold${order !== -1 ? ' counted' : ''}`}>
+                      {order !== -1 ? order + 1 : ''}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <div className="choice-grid cols-4">
@@ -330,9 +411,9 @@ export const MathStage: React.FC<MathStageProps> = ({
               <button
                 key={n}
                 className={`choice-tile font-en${solved && n === task.target ? ' correct' : ''}${
-                  retrySide === String(n) ? ' retry' : ''
+                  retryKey === `cnt-${n}` ? ' retry' : ''
                 }`}
-                onClick={() => handleCountChoice(n)}
+                onClick={() => handleTenFrameCountAnswer(n)}
               >
                 {n}
               </button>
@@ -341,182 +422,233 @@ export const MathStage: React.FC<MathStageProps> = ({
         </>
       )}
 
-      {/* 2. Hands-On Number Bonds Baskets */}
-      {task?.kind === 'bond' && (
+      {/* 2b. TEN-FRAME INTERACTIVE NUMBER BOND BEAD DROP */}
+      {task?.kind === 'tenframe_bond' && (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div
-              className="deck-badge font-en"
-              style={{
-                width: 66,
-                height: 66,
-                fontSize: '2rem',
-                background: 'var(--wood-math)',
-                color: '#fff',
-                borderRadius: 20,
-              }}
-            >
-              {task.total}
-            </div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>
-              目標合成 <span className="font-en">{task.total}</span>（左籃 {task.left} ＋ 右籃 {bondBasketCount}）
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <span className="wood-chip" style={{ fontSize: '1.05rem', padding: '7px 16px' }}>
+              目標合成 <strong className="font-en" style={{ fontSize: '1.35rem', marginLeft: 4 }}>{task.total}</strong>
+            </span>
+            <span style={{ fontWeight: 800, color: 'var(--ink-secondary)' }}>
+              紅珠 <span className="font-en">{task.given}</span> ＋ 金珠{' '}
+              <span className="font-en" style={{ color: 'var(--wood-gold-lip)' }}>{addedWells.length}</span> ＝{' '}
+              <span className="font-en">{task.given + addedWells.length}</span>
+            </span>
           </div>
 
-          <div className="manipulative-tray">
-            <div className="bond-baskets">
-              <div className="wood-basket">
-                <div className="basket-items">
-                  {Array.from({ length: task.left }).map((_, i) => (
-                    <span key={i}>{task.token}</span>
-                  ))}
-                </div>
-                <strong className="font-en" style={{ fontSize: '1.2rem' }}>{task.left}</strong>
-              </div>
-
-              <span className="font-en" style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--wood-math)' }}>
-                ＋
-              </span>
-
-              <button className="wood-basket interactive" onClick={handleBondAdd}>
-                <div className="basket-items">
-                  {bondBasketCount === 0 ? (
-                    <span style={{ fontSize: '0.95rem', color: 'var(--wood-math)', fontWeight: 700 }}>
-                      點呢度放入 {task.token}
-                    </span>
-                  ) : (
-                    Array.from({ length: bondBasketCount }).map((_, i) => <span key={i}>{task.token}</span>)
-                  )}
-                </div>
-                <strong className="font-en" style={{ fontSize: '1.2rem', color: 'var(--wood-math)' }}>
-                  {bondBasketCount}（＋1）
-                </strong>
-              </button>
-            </div>
-          </div>
-
-          <div className="stage-actions">
-            <button
-              className="wood-btn"
-              disabled={bondBasketCount === 0 || solved}
-              onClick={() => {
-                playWoodTap();
-                setBondBasketCount((c) => Math.max(0, c - 1));
-              }}
-            >
-              ➖ 拎走一個
-            </button>
-            <button
-              className="wood-btn primary lg"
-              disabled={bondBasketCount === 0 || solved}
-              onClick={handleBondCheck}
-            >
-              🌟 檢查合成 {task.total}！
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* 3. Direct-Touch Balance Scale / Visual Comparison */}
-      {task?.kind === 'compare' && (
-        <>
-          {task.subtype === 'weight' && (
-            <svg viewBox="0 0 360 110" style={{ width: 'min(100%, 340px)', height: 'auto', flexShrink: 0 }}>
-              <polygon points="180,32 152,104 208,104" fill="#C9B390" stroke="#9B825D" strokeWidth="2.5" />
-              <g
-                transform={`rotate(${
-                  task.leftVal > task.rightVal ? -11 : 11
-                } 180 34)`}
-              >
-                <line x1="56" y1="34" x2="304" y2="34" stroke="#6B5335" strokeWidth="8" strokeLinecap="round" />
-                <circle cx="180" cy="34" r="9" fill="#357554" />
-                <rect x="34" y="54" width="64" height="10" rx="5" fill="#357554" />
-                <line x1="66" y1="34" x2="46" y2="54" stroke="#9B825D" strokeWidth="2.5" />
-                <line x1="66" y1="34" x2="86" y2="54" stroke="#9B825D" strokeWidth="2.5" />
-                <rect x="262" y="54" width="64" height="10" rx="5" fill="#357554" />
-                <line x1="294" y1="34" x2="274" y2="54" stroke="#9B825D" strokeWidth="2.5" />
-                <line x1="294" y1="34" x2="314" y2="54" stroke="#9B825D" strokeWidth="2.5" />
-              </g>
-            </svg>
-          )}
-
-          <div className="compare-stage">
-            {(['left', 'right'] as const).map((side) => {
-              const val = side === 'left' ? task.leftVal : task.rightVal;
-              const isCorrectWinner =
-                solved &&
-                ((task.askMore && val === Math.max(task.leftVal, task.rightVal)) ||
-                  (!task.askMore && val === Math.min(task.leftVal, task.rightVal)));
-
+          <div className="tenframe-wood">
+            {Array.from({ length: 10 }).map((_, idx) => {
+              const isGiven = idx < task.given;
+              const isAdded = addedWells.includes(idx);
               return (
                 <button
-                  key={side}
-                  className={`compare-pan-btn${isCorrectWinner ? ' correct' : ''}${
-                    retrySide === side ? ' retry' : ''
-                  }`}
-                  onClick={() => handleCompareTap(side)}
+                  key={idx}
+                  type="button"
+                  className={`tenframe-well${!isGiven ? ' clickable' : ''}`}
+                  onClick={() => handleToggleBondWell(idx)}
+                  aria-label={isGiven ? '已有紅珠' : isAdded ? '拎走金珠' : '放入金珠'}
                 >
-                  {task.subtype === 'size' ? (
-                    <span style={{ fontSize: `${2.2 + val * 0.72}rem`, lineHeight: 1 }}>{task.token}</span>
-                  ) : task.subtype === 'length' ? (
-                    <div
-                      style={{
-                        width: `${34 + val * 13}%`,
-                        height: 28,
-                        borderRadius: 12,
-                        background: 'var(--wood-math)',
-                        boxShadow: '0 4px 0 var(--wood-math-lip)',
-                      }}
-                    />
-                  ) : (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, fontSize: '2.1rem' }}>
-                      {Array.from({ length: val }).map((_, i) => (
-                        <span key={i}>{task.subtype === 'weight' ? '🧱' : task.token}</span>
-                      ))}
-                    </div>
-                  )}
-                  <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--ink-secondary)' }}>
-                    {side === 'left' ? '拍左邊' : '拍右邊'}
-                  </span>
+                  {isGiven && <span className="montessori-bead terracotta" />}
+                  {isAdded && <span className="montessori-bead gold counted" />}
                 </button>
               );
             })}
           </div>
+
+          <div className="stage-actions">
+            <button
+              className="wood-btn sm"
+              disabled={addedWells.length === 0 || solved}
+              onClick={() => {
+                playWoodTap();
+                setAddedWells([]);
+              }}
+            >
+              清空金珠重擺
+            </button>
+          </div>
         </>
       )}
 
-      {/* 4. Interactive Sequence Tap-to-Connect */}
-      {task?.kind === 'sequence' && (
+      {/* 3. BRASS & OAK DIRECT-TOUCH BALANCE SCALE (weights sit ON the actual pans!) */}
+      {task?.kind === 'scale' && (
+        <div style={{ width: 'min(100%, 660px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          <svg viewBox="0 0 520 310" style={{ width: '100%', maxHeight: '50vh', overflow: 'visible' }}>
+            {/* Oak base & vertical pillar */}
+            <rect x="176" y="274" width="168" height="22" rx="8" fill="#C4A578" stroke="#8C6E44" strokeWidth="2.5" />
+            <rect x="248" y="84" width="24" height="192" rx="6" fill="#D5BA90" stroke="#8C6E44" strokeWidth="2.5" />
+
+            {/* Tilted Brass Beam + Hanging Pans */}
+            <g
+              style={{
+                transformOrigin: '260px 92px',
+                transform: `rotate(${task.leftW > task.rightW ? -12 : 12}deg)`,
+                transition: 'transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              }}
+            >
+              <rect x="78" y="86" width="364" height="12" rx="6" fill="#B58932" stroke="#7E5D1A" strokeWidth="2" />
+              <circle cx="260" cy="92" r="13" fill="#D6A94A" stroke="#7E5D1A" strokeWidth="2.5" />
+
+              {/* LEFT HANGING PAN (Direct clickable!) */}
+              <g
+                onClick={() => handlePanClick('left')}
+                style={{ cursor: 'pointer' }}
+                role="button"
+                aria-label="拍左邊秤盤"
+              >
+                <line x1="108" y1="98" x2="62" y2="194" stroke="#9C7A3C" strokeWidth="2.5" />
+                <line x1="108" y1="98" x2="154" y2="194" stroke="#9C7A3C" strokeWidth="2.5" />
+                {/* Brass weights sitting physically ON the pan */}
+                {Array.from({ length: task.leftW }).map((_, wi) => {
+                  const col = wi % 3;
+                  const row = Math.floor(wi / 3);
+                  const wx = 72 + col * 26 + (row > 0 ? 12 : 0);
+                  const wy = 166 - row * 28;
+                  return (
+                    <g key={wi}>
+                      <rect x={wx} y={wy} width="22" height="26" rx="4" fill="#B84630" stroke="#7E2A1A" strokeWidth="2" />
+                      <rect x={wx + 5} y={wy - 5} width="12" height="6" rx="2" fill="#D8A748" />
+                    </g>
+                  );
+                })}
+                {/* Brass Pan Dish */}
+                <path
+                  d="M 48 194 Q 108 224 168 194 Z"
+                  fill={retryKey === 'left' ? '#E49B54' : '#D8A748'}
+                  stroke="#7E5D1A"
+                  strokeWidth="3"
+                />
+                <rect x="46" y="190" width="124" height="8" rx="4" fill="#E6BC65" stroke="#7E5D1A" strokeWidth="2" />
+                <text x="108" y="242" textAnchor="middle" fill="#4A3A28" fontSize="16" fontWeight="800">
+                  點拍左盤
+                </text>
+              </g>
+
+              {/* RIGHT HANGING PAN (Direct clickable!) */}
+              <g
+                onClick={() => handlePanClick('right')}
+                style={{ cursor: 'pointer' }}
+                role="button"
+                aria-label="拍右邊秤盤"
+              >
+                <line x1="412" y1="98" x2="366" y2="194" stroke="#9C7A3C" strokeWidth="2.5" />
+                <line x1="412" y1="98" x2="458" y2="194" stroke="#9C7A3C" strokeWidth="2.5" />
+                {Array.from({ length: task.rightW }).map((_, wi) => {
+                  const col = wi % 3;
+                  const row = Math.floor(wi / 3);
+                  const wx = 376 + col * 26 + (row > 0 ? 12 : 0);
+                  const wy = 166 - row * 28;
+                  return (
+                    <g key={wi}>
+                      <rect x={wx} y={wy} width="22" height="26" rx="4" fill="#255582" stroke="#163756" strokeWidth="2" />
+                      <rect x={wx + 5} y={wy - 5} width="12" height="6" rx="2" fill="#D8A748" />
+                    </g>
+                  );
+                })}
+                <path
+                  d="M 352 194 Q 412 224 472 194 Z"
+                  fill={retryKey === 'right' ? '#E49B54' : '#D8A748'}
+                  stroke="#7E5D1A"
+                  strokeWidth="3"
+                />
+                <rect x="350" y="190" width="124" height="8" rx="4" fill="#E6BC65" stroke="#7E5D1A" strokeWidth="2" />
+                <text x="412" y="242" textAnchor="middle" fill="#4A3A28" fontSize="16" fontWeight="800">
+                  點拍右盤
+                </text>
+              </g>
+            </g>
+          </svg>
+        </div>
+      )}
+
+      {/* 4. WOODEN PEGBOARD / GEOBOARD STRING CONNECT */}
+      {task?.kind === 'geoboard' && (
         <>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
             {task.ordered.map((num, idx) => (
               <React.Fragment key={num}>
-                <div className={`spell-slot font-en${seqPicked[idx] !== undefined ? ' filled' : ''}`} style={{ borderColor: 'var(--wood-math)', color: 'var(--wood-math-lip)', background: seqPicked[idx] !== undefined ? 'var(--wood-math-soft)' : undefined }}>
-                  {seqPicked[idx] ?? '?'}
+                <div
+                  className={`spell-slot font-en${pegChain[idx] !== undefined ? ' filled' : ''}`}
+                  style={{
+                    minWidth: 46,
+                    height: 46,
+                    fontSize: '1.3rem',
+                    borderColor: 'var(--wood-math)',
+                    color: 'var(--wood-math-lip)',
+                    background: pegChain[idx] !== undefined ? 'var(--wood-math-soft)' : undefined,
+                  }}
+                >
+                  {pegChain[idx] ?? '?'}
                 </div>
-                {idx < task.ordered.length - 1 && (
-                  <span style={{ color: 'var(--ink-muted)', fontWeight: 900 }}>→</span>
-                )}
+                {idx < task.ordered.length - 1 && <span style={{ color: 'var(--ink-muted)', fontWeight: 900 }}>→</span>}
               </React.Fragment>
             ))}
           </div>
 
-          <div className="manipulative-tray">
-            <div className="seq-nodes">
-              {task.shuffled.map((num) => {
-                const picked = seqPicked.includes(num);
+          <div className="geoboard-frame">
+            <svg viewBox="0 0 100 54" style={{ width: '100%', height: '100%', display: 'block' }}>
+              {/* Subtle recessed peg grid holes */}
+              {[18, 36].map((gy) =>
+                [10, 22, 34, 46, 58, 70, 82, 92].map((gx) => (
+                  <circle key={`${gx}-${gy}`} cx={gx} cy={gy} r="0.8" fill="rgba(90,64,32,0.22)" />
+                ))
+              )}
+
+              {/* Taut terracotta rubber band connecting picked pegs */}
+              {pegChain.length >= 2 &&
+                pegChain.slice(1).map((num, i) => {
+                  const p1 = task.pegs.find((p) => p.num === pegChain[i])!;
+                  const p2 = task.pegs.find((p) => p.num === num)!;
+                  return (
+                    <line
+                      key={`${p1.num}-${p2.num}`}
+                      x1={p1.x}
+                      y1={(p1.y / 100) * 54}
+                      x2={p2.x}
+                      y2={(p2.y / 100) * 54}
+                      stroke="#B84630"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
+
+              {/* Turned wooden pegs */}
+              {task.pegs.map((peg) => {
+                const isPicked = pegChain.includes(peg.num);
+                const cy = (peg.y / 100) * 54;
                 return (
-                  <button
-                    key={num}
-                    disabled={picked || solved}
-                    className={`seq-node${picked ? ' picked' : ''}`}
-                    onClick={() => handleSeqTap(num)}
+                  <g
+                    key={peg.num}
+                    onClick={() => handlePegTap(peg.num)}
+                    style={{ cursor: 'pointer' }}
+                    role="button"
+                    aria-label={`木釘 ${peg.num}`}
                   >
-                    {num}
-                  </button>
+                    <circle cx={peg.x} cy={cy + 0.9} r="6.8" fill="rgba(54,36,14,0.2)" />
+                    <circle
+                      cx={peg.x}
+                      cy={cy}
+                      r="6.5"
+                      fill={isPicked ? '#2E6D4D' : '#FFFDF8'}
+                      stroke={isPicked ? '#1D4B33' : '#A98E66'}
+                      strokeWidth="1.2"
+                    />
+                    <text
+                      x={peg.x}
+                      y={cy + 2.1}
+                      textAnchor="middle"
+                      fontSize="5.8"
+                      fontWeight="700"
+                      fontFamily="Andika, sans-serif"
+                      fill={isPicked ? '#FFFDF8' : '#2A2017'}
+                    >
+                      {peg.num}
+                    </text>
+                  </g>
                 );
               })}
-            </div>
+            </svg>
           </div>
         </>
       )}

@@ -20,15 +20,7 @@ import {
   saveSettings,
   todayIsoDate,
 } from './lib/storage';
-import {
-  SeedboxEmblem,
-  TrayIconCambridge,
-  TrayIconChinese,
-  TrayIconMath,
-  TrayIconP1,
-  TrayIconPhonics,
-  TrayIconTeacher,
-} from './components/MontessoriIcons';
+import { SeedboxEmblem } from './components/MontessoriIcons';
 import { ChineseReadingStage, type ZhWordEntry } from './components/ChineseReadingStage';
 import { ChineseWritingStage } from './components/ChineseWritingStage';
 import { CambridgeStage, SpeakingStage } from './components/CambridgeStage';
@@ -38,10 +30,21 @@ import { TeacherStage, type TeacherDeckOption } from './components/TeacherStage'
 import { AdultZone } from './components/AdultZone';
 
 const curriculum = curriculumRaw as unknown as CourseDeck[];
-const cambridgeData = cambridgeRaw as unknown as { decks: CambridgeDeck[]; p1Speaking: P1SpeakingPrompt[] };
+const cambridgeData = cambridgeRaw as unknown as {
+  decks: CambridgeDeck[];
+  p1Speaking: P1SpeakingPrompt[];
+};
 const p1Chinese = p1ChineseRaw as unknown as P1ChineseDeck[];
 
-type ShelfRouteName = 'home' | 'chinese' | 'cambridge' | 'english_phonics' | 'math' | 'tutoring_p1' | 'teacher' | 'adult';
+type ShelfRouteName =
+  | 'home'
+  | 'chinese'
+  | 'cambridge'
+  | 'english_phonics'
+  | 'math'
+  | 'tutoring_p1'
+  | 'teacher'
+  | 'adult';
 
 type ViewRoute =
   | { name: 'home' }
@@ -76,6 +79,7 @@ type ViewRoute =
       deckTitle: string;
       words: CambridgeWord[];
       mode: 'memory' | 'listen' | 'spell';
+      defaultHideHints?: boolean;
       returnTo: 'home' | 'cambridge' | 'adult';
     }
   | {
@@ -117,17 +121,18 @@ export const App: React.FC = () => {
   const [roundsThisSession, setRoundsThisSession] = useState(0);
   const [stampRefresh, setStampRefresh] = useState(0);
 
-  // Sub-page interactive filters
+  // Sub-page controls
   const [zhTab, setZhTab] = useState<'reading' | 'writing' | 'p1' | 'custom'>('reading');
   const [zhPlayMode, setZhPlayMode] = useState<'mix' | 'cards' | 'listen'>('mix');
   const [camLevel, setCamLevel] = useState<'starters' | 'movers' | 'speaking'>('starters');
   const [camPlayMode, setCamPlayMode] = useState<'memory' | 'listen' | 'spell'>('memory');
+  const [camPureReading, setCamPureReading] = useState(false);
   const [phonicsLesson, setPhonicsLesson] = useState<string>('all');
   const [phonicsMode, setPhonicsMode] = useState<PhonicsMode>('mix');
   const [mathMode, setMathMode] = useState<MathActivityMode>('mix');
   const [tutorTab, setTutorTab] = useState<'tutoring' | 'p1'>('tutoring');
 
-  // Long-press 2s adult lock state
+  // Adult 1.2s long-press lock
   const [holdPct, setHoldPct] = useState(0);
   const holdTimerRef = useRef<number | null>(null);
 
@@ -152,7 +157,6 @@ export const App: React.FC = () => {
   const showBreathingBreak =
     roundsThisSession > 0 && roundsThisSession % settings.calmBreakAfterRounds === 0;
 
-  // Derived datasets for current grade
   const grade = settings.grade;
   const schoolZhReading = useMemo(
     () =>
@@ -179,10 +183,7 @@ export const App: React.FC = () => {
         .sort((a, b) => (a.week ?? 99) - (b.week ?? 99)),
     [grade]
   );
-  const phonicsCourse = useMemo(
-    () => curriculum.find((c) => c.id === 'k2-school-phonics-fun-1')!,
-    []
-  );
+  const phonicsCourse = useMemo(() => curriculum.find((c) => c.id === 'k2-school-phonics-fun-1')!, []);
   const schoolMath = useMemo(
     () =>
       curriculum
@@ -191,10 +192,11 @@ export const App: React.FC = () => {
     [grade]
   );
 
-  const allCambridgeWords = useMemo(
-    () => cambridgeData.decks.flatMap((d) => d.items),
-    []
-  );
+  const startersDecks = useMemo(() => cambridgeData.decks.filter((d) => d.level === 'starters'), []);
+  const moversDecks = useMemo(() => cambridgeData.decks.filter((d) => d.level === 'movers'), []);
+  const startersWords = useMemo(() => startersDecks.flatMap((d) => d.items), [startersDecks]);
+  const moversWords = useMemo(() => moversDecks.flatMap((d) => d.items), [moversDecks]);
+  const allCambridgeWords = useMemo(() => [...startersWords, ...moversWords], [startersWords, moversWords]);
 
   const todayStamps = useMemo(() => {
     const t = todayIsoDate();
@@ -210,7 +212,6 @@ export const App: React.FC = () => {
     };
   }, [stampRefresh]);
 
-  // Teacher mode selectable decks (all Chinese + Tutoring + P1 + Cambridge!)
   const teacherDecks: TeacherDeckOption[] = useMemo(() => {
     const list: TeacherDeckOption[] = [];
     for (const d of p1Chinese) {
@@ -218,7 +219,7 @@ export const App: React.FC = () => {
         id: d.id,
         label: `【升小一】${d.title}`,
         lang: 'yue',
-        items: d.items.map((it) => ({ word: it.word, sub: it.explain, icon: it.icon, audioKey: it.audioKey })),
+        items: d.items.map((it) => ({ word: it.word, sub: it.explain, audioKey: it.audioKey })),
       });
     }
     for (const c of tutoringZh) {
@@ -226,7 +227,7 @@ export const App: React.FC = () => {
         id: c.id,
         label: `【${grade} 補習】${c.title}`,
         lang: 'yue',
-        items: c.items.map((it) => ({ word: it.word, icon: it.icon, swatch: it.swatch, audioKey: it.audioKey })),
+        items: c.items.map((it) => ({ word: it.word, swatch: it.swatch, audioKey: it.audioKey })),
       });
     }
     for (const c of schoolZhReading) {
@@ -234,7 +235,7 @@ export const App: React.FC = () => {
         id: c.id,
         label: `【${grade} 學校】${c.title}`,
         lang: 'yue',
-        items: c.items.map((it) => ({ word: it.word, sub: it.explain, icon: it.icon, audioKey: it.audioKey })),
+        items: c.items.map((it) => ({ word: it.word, sub: it.explain, audioKey: it.audioKey })),
       });
     }
     for (const d of cambridgeData.decks) {
@@ -242,13 +243,12 @@ export const App: React.FC = () => {
         id: d.id,
         label: `【Cambridge ${d.level === 'starters' ? 'Starters' : 'Movers'}】${d.titleZh} (${d.titleEn})`,
         lang: 'en',
-        items: d.items.map((it) => ({ word: it.word, sub: it.meaningZh, icon: it.icon, audioKey: it.audioKey })),
+        items: d.items.map((it) => ({ word: it.word, sub: it.meaningZh, audioKey: it.audioKey })),
       });
     }
     return list;
   }, [grade, tutoringZh, schoolZhReading]);
 
-  // Adult long-press handlers (1.5s hold to open Adult Zone cleanly on touch & mouse)
   const startAdultHold = () => {
     if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
     const start = Date.now();
@@ -274,17 +274,15 @@ export const App: React.FC = () => {
     setHoldPct(0);
   };
 
-  // Start 1-Tap Daily P1 Focus Warmup (5-bead sprint rotating P1 Chinese / Cambridge Starters / Maths!)
   const startDailyWarmup = () => {
     playWoodTap();
     const cycle = todayStamps.length % 3;
     if (cycle === 0) {
-      const pool = p1Chinese.flatMap((d) => d.items);
       setRoute({
         name: 'play_zh_read',
         deckId: 'warmup-p1-zh',
         deckTitle: '今日熱身・升小一認字',
-        items: pool,
+        items: p1Chinese.flatMap((d) => d.items),
         mode: 'mix',
         accent: 'var(--wood-zh)',
         accentLip: 'var(--wood-zh-lip)',
@@ -292,23 +290,21 @@ export const App: React.FC = () => {
         returnTo: 'home',
       });
     } else if (cycle === 1) {
-      const startersPool = cambridgeData.decks
-        .filter((d) => d.level === 'starters')
-        .flatMap((d) => d.items);
       setRoute({
         name: 'play_cambridge',
         deckId: 'warmup-cambridge',
-        deckTitle: '今日熱身・Cambridge 記憶',
-        words: startersPool,
-        mode: 'listen',
+        deckTitle: '今日熱身・Cambridge 拆音記憶',
+        words: startersWords,
+        mode: 'memory',
+        defaultHideHints: false,
         returnTo: 'home',
       });
     } else {
       setRoute({
         name: 'play_math',
         deckId: 'warmup-math',
-        deckTitle: '今日熱身・數學操作盤',
-        config: { countMax: 15, bonds: [4, 5, 6], concepts: ['weight', 'size', 'length', 'quantity'] },
+        deckTitle: '今日熱身・蒙特梭利數學教具',
+        config: { countMax: 15, bonds: [5, 6, 8, 10] },
         mode: 'mix',
         returnTo: 'home',
       });
@@ -320,7 +316,7 @@ export const App: React.FC = () => {
   };
 
   // =========================================================================
-  // FULL-SCREEN ZERO-SCROLL EXERCISE STAGES
+  // FULL-SCREEN WOVEN WORK MAT EXERCISE STAGES (100dvh ZERO SCROLL)
   // =========================================================================
   if (route.name === 'play_zh_read') {
     return (
@@ -361,6 +357,7 @@ export const App: React.FC = () => {
         words={route.words}
         mode={route.mode}
         roundSize={settings.roundSize}
+        defaultHideHints={route.defaultHideHints}
         showBreathingBreak={showBreathingBreak}
         onRoundFinished={onRoundFinished}
         onExit={() => goShelf(route.returnTo)}
@@ -454,7 +451,7 @@ export const App: React.FC = () => {
   }
 
   // =========================================================================
-  // SUBJECT SHELVES
+  // SUBJECT WORKBENCHES
   // =========================================================================
   if (route.name === 'chinese') {
     const customZhDecks = loadCustomDecks().filter((d) => d.subject === 'chinese');
@@ -474,36 +471,34 @@ export const App: React.FC = () => {
             <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
               ← 返回教具架
             </button>
-            <h1>中文認讀 & 筆順寫字（{grade}）</h1>
+            <h1>中文砂紙字卡 & 筆順寫字（{grade}）</h1>
           </div>
         </div>
 
         <div className="filter-tabs">
           <button className={`filter-tab${zhTab === 'reading' ? ' active' : ''}`} onClick={() => setZhTab('reading')}>
-            📖 學校認讀字卡（{schoolZhReading.length}）
+            學校認讀（{schoolZhReading.length}）
           </button>
           <button className={`filter-tab${zhTab === 'writing' ? ' active' : ''}`} onClick={() => setZhTab('writing')}>
-            ✍️ 逐筆互動寫字（{schoolZhWriting.length}）
+            逐筆互動寫字（{schoolZhWriting.length}）
           </button>
           <button className={`filter-tab${zhTab === 'p1' ? ' active' : ''}`} onClick={() => setZhTab('p1')}>
-            ⭐ 升小一面試必認（{p1Chinese.length}）
+            升小一面試必認（{p1Chinese.length}）
           </button>
           {customZhDecks.length > 0 && (
             <button className={`filter-tab${zhTab === 'custom' ? ' active' : ''}`} onClick={() => setZhTab('custom')}>
-              🏷️ 自訂字卡（{customZhDecks.length}）
+              自訂字卡（{customZhDecks.length}）
             </button>
           )}
         </div>
 
         {zhTab !== 'writing' && (
           <div className="mode-picker-row">
-            <span style={{ alignSelf: 'center', fontWeight: 800, fontSize: '0.9rem', color: 'var(--ink-secondary)' }}>
-              練習玩法：
-            </span>
+            <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>練習方式：</span>
             {([
-              ['mix', '🎯 綜合交替（最護專注力）'],
-              ['cards', '🪵 真人廣東話認字卡'],
-              ['listen', '👂 聽聲拍木牌'],
+              ['mix', '綜合交替（護專注力）'],
+              ['cards', '砂紙字卡・逐字拆讀'],
+              ['listen', '純聽廣東話拍木牌'],
             ] as const).map(([m, lbl]) => (
               <button
                 key={m}
@@ -542,7 +537,7 @@ export const App: React.FC = () => {
                   <span className="wood-chip">{c.items.length} 字</span>
                 </div>
                 <h3>{c.topic || c.title}</h3>
-                <p>{c.items.slice(0, 5).map((i) => i.word).join(' · ')}</p>
+                <p>{c.items.slice(0, 6).map((i) => i.word).join(' · ')}</p>
               </button>
             ))}
 
@@ -589,11 +584,11 @@ export const App: React.FC = () => {
                 }}
               >
                 <div className="deck-block-top">
-                  <span className="deck-badge" style={{ fontSize: '1.25rem' }}>{d.icon}</span>
-                  <span className="wood-chip">{d.items.length} 個必認詞</span>
+                  <span className="deck-badge">升小一</span>
+                  <span className="wood-chip">{d.items.length} 詞</span>
                 </div>
                 <h3>{d.title}</h3>
-                <p>{d.subtitle}</p>
+                <p>{d.items.slice(0, 5).map((i) => i.word).join(' · ')}</p>
               </button>
             ))}
 
@@ -615,7 +610,7 @@ export const App: React.FC = () => {
                 }}
               >
                 <div className="deck-block-top">
-                  <span className="deck-badge">🏷️</span>
+                  <span className="deck-badge">自訂</span>
                   <span className="wood-chip">{d.items.length} 字</span>
                 </div>
                 <h3>{d.title}</h3>
@@ -628,7 +623,9 @@ export const App: React.FC = () => {
   }
 
   if (route.name === 'cambridge') {
-    const decks = cambridgeData.decks.filter((d) => d.level === camLevel);
+    const activeDecks = camLevel === 'starters' ? startersDecks : moversDecks;
+    const levelAllWords = camLevel === 'starters' ? startersWords : moversWords;
+
     return (
       <div
         className="shelf-page"
@@ -645,10 +642,10 @@ export const App: React.FC = () => {
             <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
               ← 返回教具架
             </button>
-            <h1>Cambridge 英文記憶盒</h1>
+            <h1>Cambridge 2025 官方字庫 · 拆音記憶盒</h1>
           </div>
           <span className="wood-chip">
-            已牢記 {memoryStats.camMastered} 字 · 待重溫 {memoryStats.camReview} 字
+            官方共 {allCambridgeWords.length} 字 · 已牢記 {memoryStats.camMastered} 字
           </span>
         </div>
 
@@ -657,32 +654,32 @@ export const App: React.FC = () => {
             className={`filter-tab${camLevel === 'starters' ? ' active' : ''}`}
             onClick={() => setCamLevel('starters')}
           >
-            🌱 Pre A1 Starters（9 主題）
+            Pre A1 Starters（{startersDecks.length} 主題 · {startersWords.length} 字）
           </button>
           <button
             className={`filter-tab${camLevel === 'movers' ? ' active' : ''}`}
             onClick={() => setCamLevel('movers')}
           >
-            🚀 A1 Movers（6 主題）
+            A1 Movers（{moversDecks.length} 主題 · {moversWords.length} 字）
           </button>
           <button
             className={`filter-tab${camLevel === 'speaking' ? ' active' : ''}`}
             onClick={() => setCamLevel('speaking')}
           >
-            🎤 升小一面試：睇圖講英文
+            升小一面試：英文口語錄音
           </button>
         </div>
 
         {camLevel !== 'speaking' ? (
           <>
             <div className="mode-picker-row">
-              <span style={{ alignSelf: 'center', fontWeight: 800, fontSize: '0.9rem', color: 'var(--ink-secondary)' }}>
-                記憶訓練模式：
+              <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+                訓練模式：
               </span>
               {([
-                ['memory', '📦 記憶盒翻卡（間隔重複）'],
-                ['listen', '👂 聽英式讀音拍木牌'],
-                ['spell', '🧱 木字母積木拼字'],
+                ['memory', 'Phonics 拆音記憶盒'],
+                ['listen', '聽英式讀音認純字'],
+                ['spell', '拆音木塊拼字'],
               ] as const).map(([m, lbl]) => (
                 <button
                   key={m}
@@ -695,10 +692,39 @@ export const App: React.FC = () => {
                   {lbl}
                 </button>
               ))}
+
+              <button
+                className={`wood-btn sm${camPureReading ? ' primary' : ''}`}
+                onClick={() => {
+                  playWoodTap();
+                  setCamPureReading((v) => !v);
+                }}
+              >
+                {camPureReading ? '純文字記字：開（已收圖與中文）' : '預設收起圖片與中文：關'}
+              </button>
+
+              <button
+                className="wood-btn soft sm"
+                style={{ marginLeft: 'auto' }}
+                onClick={() => {
+                  playWoodTap();
+                  setRoute({
+                    name: 'play_cambridge',
+                    deckId: `all-${camLevel}`,
+                    deckTitle: camLevel === 'starters' ? '全部 Starters 隨機抽題' : '全部 Movers 隨機抽題',
+                    words: levelAllWords,
+                    mode: camPlayMode,
+                    defaultHideHints: camPureReading,
+                    returnTo: 'cambridge',
+                  });
+                }}
+              >
+                全級 {levelAllWords.length} 字隨機 {settings.roundSize} 珠 →
+              </button>
             </div>
 
             <div className="deck-shelf">
-              {decks.map((d) => (
+              {activeDecks.map((d) => (
                 <button
                   key={d.id}
                   className="deck-block"
@@ -710,28 +736,33 @@ export const App: React.FC = () => {
                       deckTitle: `${d.titleZh} · ${d.titleEn}`,
                       words: d.items,
                       mode: camPlayMode,
+                      defaultHideHints: camPureReading,
                       returnTo: 'cambridge',
                     });
                   }}
                 >
                   <div className="deck-block-top">
-                    <span className="deck-badge" style={{ fontSize: '1.35rem' }}>{d.icon}</span>
+                    <span className="deck-badge font-en">{d.level === 'starters' ? 'Starters' : 'Movers'}</span>
                     <span className="wood-chip font-en">{d.items.length} words</span>
                   </div>
                   <h3>
-                    {d.titleZh} <span className="font-en" style={{ color: 'var(--wood-en)' }}>{d.titleEn}</span>
+                    {d.titleZh}{' '}
+                    <span className="font-en" style={{ color: 'var(--wood-en)', fontSize: '0.96rem' }}>
+                      {d.titleEn}
+                    </span>
                   </h3>
-                  <p className="font-en">{d.items.slice(0, 5).map((i) => i.word).join(', ')}</p>
+                  <p className="font-en">{d.items.slice(0, 6).map((i) => i.word).join(', ')}</p>
                 </button>
               ))}
             </div>
           </>
         ) : (
           <div className="wood-panel" style={{ textAlign: 'center', padding: 28 }}>
-            <div style={{ fontSize: '3.2rem', marginBottom: 8 }}>🎤</div>
-            <h2 style={{ margin: '0 0 8px' }}>升小一英文面試：實景口語熱身（10 題）</h2>
+            <h2 className="font-serif" style={{ margin: '0 0 8px' }}>
+              升小一英文面試：實景口語熱身（10 題）
+            </h2>
             <p style={{ margin: '0 auto 18px', maxWidth: 520, color: 'var(--ink-secondary)' }}>
-              結合自我介紹、屋企人、動物、書包、公園、幫忙做家務等升小一面試必問英文題，支援真實錄音播返俾小朋友聽！
+              涵蓋自我介紹、屋企人、動物、書包、公園、幫忙做家務等必問英文題，支援真實錄音回放。
             </p>
             <button
               className="wood-btn primary lg"
@@ -745,7 +776,7 @@ export const App: React.FC = () => {
                 });
               }}
             >
-              ▶️ 開始 5 題面試口語熱身
+              開始 5 題面試口語熱身
             </button>
           </div>
         )}
@@ -779,10 +810,9 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Phonics Fun 1 Featured Workbench */}
         <div className="wood-panel">
-          <h2 style={{ margin: '0 0 10px', fontSize: '1.2rem' }}>
-            🔤 Phonics Fun 1 拼讀工坊（先聽英式讀音，再解鎖選項）
+          <h2 className="font-serif" style={{ margin: '0 0 10px', fontSize: '1.2rem' }}>
+            Phonics Fun 1 聽音筒工坊（先聽英式讀音，再解鎖選項）
           </h2>
           <div className="filter-tabs" style={{ marginBottom: 12 }}>
             {PHONICS_SECTIONS.map((s) => (
@@ -798,12 +828,12 @@ export const App: React.FC = () => {
               </button>
             ))}
           </div>
-          <div className="mode-picker-row">
+          <div className="mode-picker-row" style={{ marginBottom: 0 }}>
             {([
-              ['mix', '🎯 混合挑戰'],
-              ['picture', '🖼️ 聽音揀圖'],
-              ['word', '🔤 聽音揀字'],
-              ['beginning', '🅰️ 搵起首字母'],
+              ['mix', '混合挑戰'],
+              ['picture', '聽音揀圖'],
+              ['word', '聽音揀字'],
+              ['beginning', '搵起首字母'],
             ] as const).map(([m, lbl]) => (
               <button
                 key={m}
@@ -830,13 +860,14 @@ export const App: React.FC = () => {
                 });
               }}
             >
-              ▶️ 開始 {settings.roundSize} 粒珠拼讀（{phonicsItems.length} 字庫）
+              開始 {settings.roundSize} 粒珠拼讀（{phonicsItems.length} 字）
             </button>
           </div>
         </div>
 
-        <div className="shelf-section-label">
-          <span>學校每週英文教材（{grade} · {schoolEnglish.length} 週）</span>
+        <div className="tier-heading" style={{ marginTop: 18 }}>
+          <h2>學校每週英文教材（{grade} · {schoolEnglish.length} 週）</h2>
+          <span>點擊進入 Phonics 拆音記憶盒</span>
         </div>
         <div className="deck-shelf">
           {schoolEnglish.map((c) => (
@@ -849,12 +880,11 @@ export const App: React.FC = () => {
                   id: `${c.id}-${idx}`,
                   word: it.word,
                   meaningZh: it.meaning || it.explain || '',
-                  exampleEn: it.explain || it.word,
-                  icon: '📘',
                   level: 'starters',
-                  spellable: !it.word.includes(' ') && it.word.length >= 3 && it.word.length <= 7,
+                  photo: null,
+                  chunks: it.chunks && it.chunks.length > 0 ? it.chunks : [{ t: it.word, k: 'cons' }],
+                  spellable: !it.word.includes(' ') && it.word.length >= 2 && it.word.length <= 8,
                   audioKey: it.audioKey || '',
-                  exampleAudioKey: it.audioKey || '',
                   zhAudioKey: it.meaningAudioKey || '',
                 }));
                 setRoute({
@@ -897,20 +927,20 @@ export const App: React.FC = () => {
             <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
               ← 返回教具架
             </button>
-            <h1>蒙特梭利數學操作盤（{grade}）</h1>
+            <h1>蒙特梭利實物數學教具（{grade}）</h1>
           </div>
         </div>
 
         <div className="mode-picker-row">
-          <span style={{ alignSelf: 'center', fontWeight: 800, fontSize: '0.9rem', color: 'var(--ink-secondary)' }}>
-            選擇操作教具：
+          <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+            選擇實物教具：
           </span>
           {([
-            ['mix', '🎯 綜合四合一'],
-            ['count', '🍎 點住發光數數'],
-            ['bond', '🧺 互動木籃分與合'],
-            ['compare', '⚖️ 實物天平／大小比較'],
-            ['sequence', '🔗 順倒數連連看'],
+            ['mix', '四合一教具輪換'],
+            ['rods', '紅藍數棒拼長'],
+            ['tenframe', '十格木盤金色珠'],
+            ['scale', '黃銅木天平輕重'],
+            ['geoboard', '木釘板順倒數連線'],
           ] as const).map(([m, lbl]) => (
             <button
               key={m}
@@ -943,8 +973,8 @@ export const App: React.FC = () => {
               }}
             >
               <div className="deck-block-top">
-                <span className="deck-badge">{c.week ? `第 ${c.week} 週` : '🧮'}</span>
-                <span className="wood-chip">動手操作</span>
+                <span className="deck-badge">{c.week ? `第 ${c.week} 週` : '數學教具'}</span>
+                <span className="wood-chip">實物操作</span>
               </div>
               <h3>{c.topic || c.title}</h3>
               <p>{c.math?.description || c.title}</p>
@@ -972,7 +1002,7 @@ export const App: React.FC = () => {
             <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
               ← 返回教具架
             </button>
-            <h1>補習字卡 & 升小一衝刺箱（{grade}）</h1>
+            <h1>補習字卡 & 升小一面試衝刺（{grade}）</h1>
           </div>
         </div>
 
@@ -981,21 +1011,21 @@ export const App: React.FC = () => {
             className={`filter-tab${tutorTab === 'tutoring' ? ' active' : ''}`}
             onClick={() => setTutorTab('tutoring')}
           >
-            📚 補習中文主題字卡（{tutoringZh.length} 組）
+            補習中文主題字卡（{tutoringZh.length} 組）
           </button>
           <button
             className={`filter-tab${tutorTab === 'p1' ? ' active' : ''}`}
             onClick={() => setTutorTab('p1')}
           >
-            ⭐ 升小一面試必認詞彙（{p1Chinese.length} 組）
+            升小一面試必認詞彙（{p1Chinese.length} 組）
           </button>
         </div>
 
         <div className="mode-picker-row">
           {([
-            ['mix', '🎯 綜合交替'],
-            ['cards', '🪵 真人廣東話認字卡'],
-            ['listen', '👂 聽聲拍木牌'],
+            ['mix', '綜合交替'],
+            ['cards', '砂紙字卡・逐字拆讀'],
+            ['listen', '純聽廣東話拍木牌'],
           ] as const).map(([m, lbl]) => (
             <button
               key={m}
@@ -1032,7 +1062,7 @@ export const App: React.FC = () => {
                   }}
                 >
                   <div className="deck-block-top">
-                    <span className="deck-badge">補習</span>
+                    <span className="deck-badge">補習字卡</span>
                     <span className="wood-chip">{c.items.length} 字</span>
                   </div>
                   <h3>{c.title}</h3>
@@ -1059,11 +1089,11 @@ export const App: React.FC = () => {
                   }}
                 >
                   <div className="deck-block-top">
-                    <span className="deck-badge" style={{ fontSize: '1.3rem' }}>{d.icon}</span>
+                    <span className="deck-badge">升小一</span>
                     <span className="wood-chip">{d.items.length} 詞</span>
                   </div>
                   <h3>{d.title}</h3>
-                  <p>{d.subtitle}</p>
+                  <p>{d.items.slice(0, 5).map((i) => i.word).join(' · ')}</p>
                 </button>
               ))}
         </div>
@@ -1072,7 +1102,7 @@ export const App: React.FC = () => {
   }
 
   // =========================================================================
-  // HOME: MONTESSORI WOODEN LEARNING SHELF
+  // HOME: ARCHITECTURAL BIRCHWOOD MONTESSORI SHELF CABINET
   // =========================================================================
   return (
     <div className="shelf-page">
@@ -1083,7 +1113,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">木籽學堂</h1>
-            <div className="brand-sub">SEEDBOX STUDIO · 蒙特梭利教具室</div>
+            <div className="brand-sub">SEEDBOX STUDIO · MONTESSORI CABINET</div>
           </div>
         </div>
 
@@ -1108,7 +1138,7 @@ export const App: React.FC = () => {
             aria-label="聲音開關"
             onClick={() => updateSettings({ ...settings, soundEnabled: !settings.soundEnabled })}
           >
-            {settings.soundEnabled ? '🔊 真人語音' : '🔇 靜音'}
+            {settings.soundEnabled ? '真人語音：開' : '靜音模式'}
           </button>
 
           <button
@@ -1120,216 +1150,197 @@ export const App: React.FC = () => {
             title="長按 1.2 秒進入大人專區（防小朋友誤觸）"
           >
             <span className="adult-gate-fill" style={{ width: `${holdPct}%` }} />
-            <span style={{ position: 'relative', zIndex: 1 }}>🔒 大人專區（長按）</span>
+            <span style={{ position: 'relative', zIndex: 1 }}>大人專區（長按）</span>
           </button>
         </div>
       </header>
 
-      {/* Focus-First Daily 5-Bead Warmup Wooden Tray */}
-      <section className="warmup-tray">
+      {/* Woven Sage Montessori Work Mat: Daily 5-Bead Warmup */}
+      <section className="workmat-hero">
         <div>
           <div className="warmup-kicker">
-            <span>🌱 升小一專注力微節奏</span>
-            <span>·</span>
-            <span>每次只需 {settings.roundSize} 粒木珠（約 2 分鐘）</span>
+            升小一專注力工作毯 · 每回合 {settings.roundSize} 粒木珠（約 2 分鐘）
           </div>
-          <h2 className="warmup-title">今日拎一粒木籽印仔！</h2>
+          <h2 className="warmup-title">鋪開工作毯，今日儲一粒木印仔</h2>
           <p className="warmup-desc">
-            真人廣東話與英國英語發音，一屏專心動手玩，無須捲頁、無雜亂干擾。
+            2,898 條真人香港廣東話與英國英語發音，零雜圖干擾，一屏專心操作。
           </p>
           <div className="stamp-strip" aria-label="今日印仔進度">
             {[0, 1, 2, 3, 4].map((slot) => {
               const st = todayStamps[slot];
               return (
-                <div key={slot} className={`stamp-slot${st ? ' earned' : ''}`} title={st?.deckTitle || '待收集印仔'}>
+                <div key={slot} className={`stamp-slot${st ? ' earned' : ''}`} title={st?.deckTitle || '待收集'}>
                   {st ? st.stampIcon : '·'}
                 </div>
               );
             })}
-            <span style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)', fontWeight: 700, marginLeft: 4 }}>
-              今日已儲 {todayStamps.length} 粒印仔
+            <span style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', fontWeight: 700, marginLeft: 4 }}>
+              今日已儲 {todayStamps.length} 粒木印仔
             </span>
           </div>
         </div>
 
         <button className="wood-btn primary lg" onClick={startDailyWarmup}>
-          ▶️ 開始今日熱身（{settings.roundSize} 粒珠）
+          開始今日熱身（{settings.roundSize} 粒珠）
         </button>
       </section>
 
-      <div className="shelf-section-label">
-        <span>揀一個蒙特梭利教具箱</span>
-        <span>{grade} 教材 · 已牢記中英 {memoryStats.zhMastered + memoryStats.camMastered} 字</span>
-      </div>
+      {/* SHELF TIER 1: Core Language & Memory Cabinet */}
+      <section className="cabinet-tier">
+        <div className="tier-heading">
+          <h2>第一層教具架 · 中英認讀與記憶盒</h2>
+          <span>已牢記中英 {memoryStats.zhMastered + memoryStats.camMastered} 字</span>
+        </div>
 
-      <main className="tray-grid">
-        {/* 1. Chinese Reading & Writing */}
-        <button
-          className="activity-tray featured"
-          style={
-            {
-              '--accent': 'var(--wood-zh)',
-              '--accent-lip': 'var(--wood-zh-lip)',
-              '--accent-soft': 'var(--wood-zh-soft)',
-            } as React.CSSProperties
-          }
-          onClick={() => {
-            playWoodTap();
-            setRoute({ name: 'chinese' });
-          }}
-        >
-          <div className="tray-well">
-            <TrayIconChinese />
-          </div>
-          <div className="tray-meta">
-            <h2>中文認讀 & 筆順寫字</h2>
-            <p>真人廣東話語音認字、聽聲拍木牌、26 字逐筆發光寫字板。</p>
-            <div className="tray-chips">
-              <span className="wood-chip">{schoolZhReading.length} 週認讀</span>
-              <span className="wood-chip">{schoolZhWriting.length} 週寫字</span>
-              <span className="wood-chip">升小一必認</span>
+        <div className="shelf-row cols-2">
+          <button
+            className="studio-tray"
+            style={{ '--accent': 'var(--wood-zh)' } as React.CSSProperties}
+            onClick={() => {
+              playWoodTap();
+              setRoute({ name: 'chinese' });
+            }}
+          >
+            <div className="tray-photo-frame">
+              <img src="/assets/trays/tray_chinese_wood.webp" alt="蒙特梭利中文木刻字卡與筆順教具盤" />
+              <span className="tray-count-stamp">
+                {schoolZhReading.length} 週認讀 · 26 字寫字
+              </span>
             </div>
-          </div>
-        </button>
-
-        {/* 2. Cambridge Starters & Movers Memory Studio */}
-        <button
-          className="activity-tray featured"
-          style={
-            {
-              '--accent': 'var(--wood-en)',
-              '--accent-lip': 'var(--wood-en-lip)',
-              '--accent-soft': 'var(--wood-en-soft)',
-            } as React.CSSProperties
-          }
-          onClick={() => {
-            playWoodTap();
-            setRoute({ name: 'cambridge' });
-          }}
-        >
-          <div className="tray-well">
-            <TrayIconCambridge />
-          </div>
-          <div className="tray-meta">
-            <h2>Cambridge 英文記憶盒</h2>
-            <p>Pre A1 Starters & A1 Movers 214 個生字，間隔記憶盒＋積木拼字＋面試錄音。</p>
-            <div className="tray-chips">
-              <span className="wood-chip font-en">Starters</span>
-              <span className="wood-chip font-en">Movers</span>
-              <span className="wood-chip">睇圖講英文</span>
+            <div className="tray-caption">
+              <span className="tray-caption-kicker">CHINESE LITERACY · 砂紙字卡與筆順</span>
+              <h3>中文認讀 & 逐筆互動寫字</h3>
+              <p>純字卡逐字廣東話拆讀、聽音拍木牌、米字格 26 字發光筆順軌道。</p>
             </div>
-          </div>
-        </button>
+          </button>
 
-        {/* 3. Phonics Fun 1 & School English */}
-        <button
-          className="activity-tray wide"
-          style={
-            {
-              '--accent': 'var(--wood-phonics)',
-              '--accent-lip': 'var(--wood-phonics-lip)',
-              '--accent-soft': 'var(--wood-phonics-soft)',
-            } as React.CSSProperties
-          }
-          onClick={() => {
-            playWoodTap();
-            setRoute({ name: 'english_phonics' });
-          }}
-        >
-          <div className="tray-well">
-            <TrayIconPhonics />
-          </div>
-          <div className="tray-meta">
-            <h2>Phonics & 學校英文</h2>
-            <p>Phonics Fun 1 先聽音後揀、配實繪插畫與學校每週英文。</p>
-            <div className="tray-chips">
-              <span className="wood-chip">94 Phonics 字</span>
-              <span className="wood-chip">{schoolEnglish.length} 週英文</span>
+          <button
+            className="studio-tray"
+            style={{ '--accent': 'var(--wood-en)' } as React.CSSProperties}
+            onClick={() => {
+              playWoodTap();
+              setRoute({ name: 'cambridge' });
+            }}
+          >
+            <div className="tray-photo-frame">
+              <img src="/assets/trays/tray_cambridge_alphabet.webp" alt="蒙特梭利活動字母箱 Cambridge 英文記憶盒" />
+              <span className="tray-count-stamp font-en">
+                {allCambridgeWords.length} Official Words
+              </span>
             </div>
-          </div>
-        </button>
-
-        {/* 4. Montessori Math Manipulatives */}
-        <button
-          className="activity-tray wide"
-          style={
-            {
-              '--accent': 'var(--wood-math)',
-              '--accent-lip': 'var(--wood-math-lip)',
-              '--accent-soft': 'var(--wood-math-soft)',
-            } as React.CSSProperties
-          }
-          onClick={() => {
-            playWoodTap();
-            setRoute({ name: 'math' });
-          }}
-        >
-          <div className="tray-well">
-            <TrayIconMath />
-          </div>
-          <div className="tray-meta">
-            <h2>蒙特梭利數學盤</h2>
-            <p>點數發光報數、互動木籃分與合、實物天平輕重、連連看。</p>
-            <div className="tray-chips">
-              <span className="wood-chip">{schoolMath.length} 週概念</span>
-              <span className="wood-chip">動手操作</span>
+            <div className="tray-caption">
+              <span className="tray-caption-kicker">CAMBRIDGE 2025 · STARTERS & MOVERS</span>
+              <h3>Cambridge 拆音記憶盒</h3>
+              <p>
+                官方 Starters {startersWords.length} 字 ＋ Movers {moversWords.length} 字：Phonics 分色拆音合讀、一鍵收起圖與中文純記字。
+              </p>
             </div>
-          </div>
-        </button>
+          </button>
+        </div>
+        <div className="wood-shelf-plank" aria-hidden="true" />
+      </section>
 
-        {/* 5. Tutoring + P1 Sprint */}
-        <button
-          className="activity-tray wide"
-          style={
-            {
-              '--accent': 'var(--wood-p1)',
-              '--accent-lip': 'var(--wood-p1-lip)',
-              '--accent-soft': 'var(--wood-p1-soft)',
-            } as React.CSSProperties
-          }
-          onClick={() => {
-            playWoodTap();
-            setRoute({ name: 'tutoring_p1' });
-          }}
-        >
-          <div className="tray-well">
-            <TrayIconP1 />
-          </div>
-          <div className="tray-meta">
-            <h2>補習內容 & 升小一</h2>
-            <p>完整保留全部 {tutoringZh.length} 組補習主題字卡（含顏色色板）與面試詞彙。</p>
-            <div className="tray-chips">
-              <span className="wood-chip">{tutoringZh.length} 組補習</span>
-              <span className="wood-chip">50 面試詞</span>
+      {/* SHELF TIER 2: Phonics, Montessori Math Apparatus, Tutoring & P1 */}
+      <section className="cabinet-tier">
+        <div className="tier-heading">
+          <h2>第二層教具架 · 聽音筒、數棒與升小一衝刺</h2>
+          <span>{grade} 學校課程完整同步</span>
+        </div>
+
+        <div className="shelf-row">
+          <button
+            className="studio-tray"
+            style={{ '--accent': 'var(--wood-phonics)' } as React.CSSProperties}
+            onClick={() => {
+              playWoodTap();
+              setRoute({ name: 'english_phonics' });
+            }}
+          >
+            <div className="tray-photo-frame">
+              <img src="/assets/trays/tray_phonics_cylinders.webp" alt="蒙特梭利聽音筒 Phonics 拼讀教具" />
+              <span className="tray-count-stamp">94 Phonics 字</span>
             </div>
-          </div>
-        </button>
+            <div className="tray-caption">
+              <span className="tray-caption-kicker">SOUND CYLINDERS</span>
+              <h3>Phonics & 學校英文</h3>
+              <p>Phonics Fun 1 先聽英式讀音後解鎖，連同全部 {schoolEnglish.length} 週學校英文。</p>
+            </div>
+          </button>
 
-        {/* 6. Teacher Turn-Based Studio (Full-width cedar workbench strip) */}
-        <button
-          className="activity-tray"
-          style={
-            {
-              gridColumn: 'span 12',
-              '--accent': 'var(--wood-teacher)',
-              '--accent-lip': 'var(--wood-teacher-lip)',
-              '--accent-soft': 'var(--wood-teacher-soft)',
-            } as React.CSSProperties
-          }
-          onClick={() => {
-            playWoodTap();
-            setRoute({ name: 'teacher' });
-          }}
-        >
-          <div className="tray-well">
-            <TrayIconTeacher />
-          </div>
-          <div className="tray-meta">
-            <h2>老師輪流模式（1–4 位小朋友 · 免登入即開）</h2>
-            <p>老師或家長帶領多位小朋友輪流認讀中文、補習字卡或 Cambridge 英文生字，即時記星同自動儲存紀錄。</p>
-          </div>
-        </button>
-      </main>
+          <button
+            className="studio-tray"
+            style={{ '--accent': 'var(--wood-math)' } as React.CSSProperties}
+            onClick={() => {
+              playWoodTap();
+              setRoute({ name: 'math' });
+            }}
+          >
+            <div className="tray-photo-frame">
+              <img src="/assets/trays/tray_math_rods.webp" alt="蒙特梭利紅藍數棒、金色珠與黃銅天平" />
+              <span className="tray-count-stamp">4 款實物教具</span>
+            </div>
+            <div className="tray-caption">
+              <span className="tray-caption-kicker">MONTESSORI MATH</span>
+              <h3>紅藍數棒 & 數學操作盤</h3>
+              <p>紅藍數棒拼長、十格木盤放金珠、黃銅天平輕重、木釘板拉線連連看。</p>
+            </div>
+          </button>
+
+          <button
+            className="studio-tray"
+            style={{ '--accent': 'var(--wood-p1)' } as React.CSSProperties}
+            onClick={() => {
+              playWoodTap();
+              setRoute({ name: 'tutoring_p1' });
+            }}
+          >
+            <div className="tray-photo-frame">
+              <img src="/assets/trays/tray_p1_stamps.webp" alt="蒙特梭利木印仔與補習升小一字卡" />
+              <span className="tray-count-stamp">
+                {tutoringZh.length} 補習 · 50 面試詞
+              </span>
+            </div>
+            <div className="tray-caption">
+              <span className="tray-caption-kicker">TUTORING & P1 PREP</span>
+              <h3>補習內容 & 升小一字卡</h3>
+              <p>保留全部補習中文主題（顏色篇配蒙特梭利色板）＋ 升小一必認詞。</p>
+            </div>
+          </button>
+        </div>
+        <div className="wood-shelf-plank" aria-hidden="true" />
+      </section>
+
+      {/* SHELF TIER 3: Classroom Teacher Mode */}
+      <section className="cabinet-tier">
+        <div className="tier-heading">
+          <h2>第三層教具架 · 課堂輪流木棋盤</h2>
+          <span>免登入即開 · 自動同步紀錄</span>
+        </div>
+
+        <div className="shelf-row cols-1">
+          <button
+            className="studio-tray horizontal"
+            style={{ '--accent': 'var(--wood-teacher)' } as React.CSSProperties}
+            onClick={() => {
+              playWoodTap();
+              setRoute({ name: 'teacher' });
+            }}
+          >
+            <div className="tray-photo-frame">
+              <img src="/assets/trays/tray_teacher_pegs.webp" alt="蒙特梭利課堂木人棋與星星木牌" />
+              <span className="tray-count-stamp">1–4 位學生</span>
+            </div>
+            <div className="tray-caption">
+              <span className="tray-caption-kicker">CLASSROOM TURN-BASED STUDIO</span>
+              <h3>老師輪流模式（免登入即用）</h3>
+              <p>
+                老師或家長帶領 1–4 位小朋友輪流練習學校中文、補習字卡、升小一必認詞或 Cambridge 770 官方生字，即時記星同步雲端。
+              </p>
+            </div>
+          </button>
+        </div>
+        <div className="wood-shelf-plank" aria-hidden="true" />
+      </section>
     </div>
   );
 };

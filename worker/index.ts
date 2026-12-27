@@ -83,7 +83,7 @@ export default {
         return handleR2WriteThrough(request, env, ctx, key, `${AUDIO_ORIGIN_BASE}${key}`, 'audio/mpeg');
       }
 
-      // Phonics Fun 1 drawn illustrations
+      // Phonics Fun 1 drawn illustrations & bespoke Montessori tray studio photos
       if (pathname.startsWith('/assets/phonics/')) {
         const fname = pathname.slice('/assets/phonics/'.length);
         if (!/^[a-z0-9_-]+\.webp$/i.test(fname)) {
@@ -95,6 +95,21 @@ export default {
           ctx,
           `phonics/${fname}`,
           `${PHONICS_ORIGIN_BASE}${fname}`,
+          'image/webp'
+        );
+      }
+
+      if (pathname.startsWith('/assets/trays/')) {
+        const fname = pathname.slice('/assets/trays/'.length);
+        if (!/^[a-z0-9_-]+\.webp$/i.test(fname)) {
+          return new Response('Invalid tray image', { status: 400 });
+        }
+        return handleR2WriteThrough(
+          request,
+          env,
+          ctx,
+          `trays/${fname}`,
+          `https://raw.githubusercontent.com/marcus0515/seedbox-studio/main/public/assets/trays/${fname}`,
           'image/webp'
         );
       }

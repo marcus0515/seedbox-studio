@@ -12,7 +12,7 @@ import edge_tts
 
 ROOT = "/home/antigravity/seedbox-studio"
 MANIFEST = os.path.join(ROOT, "scripts/audio_manifest.json")
-OUT_DIR = os.path.join(ROOT, "public/audio")
+OUT_DIR = os.path.join(ROOT, "audio-library")
 
 
 async def synth_one(sem: asyncio.Semaphore, item: dict, stats: dict):
