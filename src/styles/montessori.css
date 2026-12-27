@@ -1327,10 +1327,24 @@ button {
 
 @media (max-width: 520px) {
   .shelf-header {
-    padding: 10px 12px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .header-tools {
+    justify-content: space-between;
   }
   .brand-title {
-    font-size: 1.12rem;
+    font-size: 1.2rem;
+    white-space: nowrap;
+  }
+  .shelf-section-label {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .shelf-section-label span {
+    white-space: nowrap;
   }
   .tray-well {
     width: 64px;
