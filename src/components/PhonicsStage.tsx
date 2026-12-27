@@ -1,0 +1,271 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import type { CurriculumItem } from '../types';
+import {
+  playChimeGood,
+  playGentleRetry,
+  playLetterSound,
+  playRandomPraise,
+  playSoftThud,
+  playVoiceKey,
+  playWoodTap,
+  preloadAudioKeys,
+} from '../lib/audio';
+import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
+import { FocusStage } from './FocusStage';
+import { SpeakerIcon } from './MontessoriIcons';
+
+export type PhonicsMode = 'mix' | 'picture' | 'word' | 'beginning';
+
+interface PhonicsStageProps {
+  deckTitle: string;
+  items: CurriculumItem[];
+  mode: PhonicsMode;
+  roundSize: number;
+  showBreathingBreak?: boolean;
+  onRoundFinished?: () => void;
+  onExit: () => void;
+}
+
+interface PhonicsTask {
+  item: CurriculumItem;
+  kind: 'picture' | 'word' | 'beginning';
+  options: { key: string; label: string; photo?: string; audioKey?: string }[];
+  answerKey: string;
+}
+
+function buildPhonicsTasks(items: CurriculumItem[], mode: PhonicsMode, roundSize: number): PhonicsTask[] {
+  const pool = [...items].sort(() => Math.random() - 0.5).slice(0, Math.min(roundSize, items.length));
+  const allBeginnings = Array.from(new Set(items.map((x) => (x.beginning || x.word[0]).toLowerCase())));
+
+  return pool.map((item, idx) => {
+    const canPicture = Boolean(item.photo) && items.filter((x) => x.photo && x.word !== item.word).length >= 3;
+    const kind: 'picture' | 'word' | 'beginning' =
+      mode === 'picture'
+        ? canPicture
+          ? 'picture'
+          : 'word'
+        : mode === 'word'
+        ? 'word'
+        : mode === 'beginning'
+        ? 'beginning'
+        : idx % 3 === 0 && canPicture
+        ? 'picture'
+        : idx % 3 === 1
+        ? 'beginning'
+        : 'word';
+
+    if (kind === 'beginning') {
+      const ans = (item.beginning || item.word[0]).toLowerCase();
+      const distractors = allBeginnings
+        .filter((l) => l !== ans)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const opts = [ans, ...distractors]
+        .sort(() => Math.random() - 0.5)
+        .map((ch) => ({ key: ch, label: ch }));
+      return { item, kind, options: opts, answerKey: ans };
+    }
+
+    const candidates =
+      kind === 'picture' ? items.filter((x) => x.photo && x.word !== item.word) : items.filter((x) => x.word !== item.word);
+    const distractors = [...candidates].sort(() => Math.random() - 0.5).slice(0, 3);
+    const opts = [item, ...distractors]
+      .sort(() => Math.random() - 0.5)
+      .map((x) => ({
+        key: x.word,
+        label: x.word,
+        photo: x.photo,
+        audioKey: x.audioKey,
+      }));
+    return { item, kind, options: opts, answerKey: item.word };
+  });
+}
+
+export const PhonicsStage: React.FC<PhonicsStageProps> = ({
+  deckTitle,
+  items,
+  mode,
+  roundSize,
+  showBreathingBreak = false,
+  onRoundFinished,
+  onExit,
+}) => {
+  const [seed, setSeed] = useState(0);
+  const tasks = useMemo(() => buildPhonicsTasks(items, mode, roundSize), [items, mode, roundSize, seed]);
+  const [index, setIndex] = useState(0);
+  const [completed, setCompleted] = useState(0);
+  const [done, setDone] = useState(false);
+  const [heard, setHeard] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [wrongs, setWrongs] = useState<string[]>([]);
+  const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
+    text: '先撳喇叭聽英文發音，再拍出答案！',
+  });
+
+  const task = tasks[index];
+
+  useEffect(() => {
+    setIndex(0);
+    setCompleted(0);
+    setDone(false);
+    preloadAudioKeys(tasks.map((t) => t.item.audioKey));
+  }, [seed, tasks]);
+
+  useEffect(() => {
+    if (!task || done) return;
+    setHeard(false);
+    setPicked(null);
+    setWrongs([]);
+    setWhisper({
+      text:
+        task.kind === 'beginning'
+          ? '聽一聽個字嘅起首音，邊個字母係開頭？'
+          : task.kind === 'picture'
+          ? '聽一聽生字，拍出啱嘅圖畫！'
+          : '聽一聽生字，拍出啱嘅英文木牌！',
+    });
+    const t = setTimeout(() => {
+      setSpeaking(true);
+      playVoiceKey(task.item.audioKey, { text: task.item.word, lang: 'en' }, () => {
+        setSpeaking(false);
+        setHeard(true);
+      });
+    }, 220);
+    return () => clearTimeout(t);
+  }, [index, task, done]);
+
+  const speakTarget = () => {
+    if (!task) return;
+    playWoodTap();
+    setSpeaking(true);
+    playVoiceKey(task.item.audioKey, { text: task.item.word, lang: 'en' }, () => {
+      setSpeaking(false);
+      setHeard(true);
+    });
+  };
+
+  const handlePick = (key: string) => {
+    if (!task || !heard || picked) return;
+    if (key === task.answerKey) {
+      setPicked(key);
+      playChimeGood();
+      if (task.kind === 'beginning') {
+        setWhisper({ text: `答啱喇！${task.item.word} → ${task.answerKey}`, tone: 'good' });
+      } else {
+        setWhisper({ text: `Well done! ${task.item.word}`, tone: 'good' });
+      }
+      playRandomPraise('en');
+      recordPracticeAttempt({
+        mode: `phonics_${task.kind}`,
+        deckId: 'phonics-fun-1',
+        deckTitle,
+        domain: 'phonics',
+        itemKey: `ph:${task.item.word.toLowerCase()}`,
+        itemLabel: task.item.word,
+        correct: wrongs.length === 0,
+      });
+
+      const nextDone = completed + 1;
+      setCompleted(nextDone);
+      setTimeout(() => {
+        if (index + 1 >= tasks.length) {
+          setDone(true);
+          awardRoundStamp('phonics', deckTitle, '🔤');
+          onRoundFinished?.();
+        } else {
+          setIndex(index + 1);
+        }
+      }, 920);
+    } else {
+      playSoftThud();
+      setWrongs((prev) => [...prev, key]);
+      setWhisper({ text: '再細心聽多次開頭讀音，一定搵到！', tone: 'retry' });
+      if (task.kind === 'beginning') {
+        playLetterSound(key);
+      } else {
+        playGentleRetry('en').then(() => {
+          setTimeout(() => playVoiceKey(task.item.audioKey, { text: task.item.word, lang: 'en' }), 220);
+        });
+      }
+    }
+  };
+
+  return (
+    <FocusStage
+      title={deckTitle}
+      accent="var(--wood-phonics)"
+      accentLip="var(--wood-phonics-lip)"
+      accentSoft="var(--wood-phonics-soft)"
+      totalBeads={tasks.length}
+      completedBeads={completed}
+      done={done}
+      stampIcon="🔤"
+      summaryText={`Phonics 拼讀完成！聽音辨字越嚟越準！`}
+      showBreathingBreak={showBreathingBreak}
+      onExit={onExit}
+      onPlayAgain={() => setSeed((s) => s + 1)}
+    >
+      {task && (
+        <>
+          <div className="stage-prompt-row">
+            {task.kind === 'beginning' && task.item.photo && (
+              <img
+                src={task.item.photo}
+                alt={task.item.word}
+                style={{
+                  width: 'clamp(76px, 14vh, 118px)',
+                  height: 'clamp(76px, 14vh, 118px)',
+                  objectFit: 'contain',
+                  background: '#FFFDF8',
+                  borderRadius: 18,
+                  padding: 6,
+                  border: '2px solid var(--card-edge)',
+                }}
+              />
+            )}
+            <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakTarget}>
+              <SpeakerIcon /> {heard ? '再聽一次生字' : '撳我聽生字'}
+            </button>
+          </div>
+
+          <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
+
+          <div className={`choice-grid${task.kind === 'beginning' ? ' cols-4' : ''}`}>
+            {task.options.map((opt) => {
+              const isCorrect = picked === opt.key;
+              const isWrong = wrongs.includes(opt.key);
+              const isHint = wrongs.length >= 2 && opt.key === task.answerKey && !isCorrect;
+              return (
+                <button
+                  key={opt.key}
+                  disabled={!heard || Boolean(picked)}
+                  className={`choice-tile${!heard ? ' locked' : ''}${isCorrect ? ' correct' : ''}${
+                    isWrong ? ' retry' : ''
+                  }${isHint ? ' hint-glow' : ''}`}
+                  onClick={() => handlePick(opt.key)}
+                >
+                  {task.kind === 'picture' && opt.photo ? (
+                    <img
+                      src={opt.photo}
+                      alt={opt.label}
+                      style={{
+                        width: 'clamp(64px, 11vh, 96px)',
+                        height: 'clamp(64px, 11vh, 96px)',
+                        objectFit: 'contain',
+                      }}
+                    />
+                  ) : (
+                    <span className="font-en" style={{ fontSize: task.kind === 'beginning' ? '2.5rem' : undefined }}>
+                      {opt.label}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </FocusStage>
+  );
+};

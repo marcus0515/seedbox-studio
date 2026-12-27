@@ -1,0 +1,392 @@
+[
+  {
+    "id": "p1-zh-manners",
+    "title": "升小一・禮貌與品格",
+    "subtitle": "面試常考好習慣字詞",
+    "icon": "💛",
+    "items": [
+      {
+        "word": "早晨",
+        "explain": "朝早見面講早晨，係有禮貌嘅表現。",
+        "icon": "☀️",
+        "audioKey": "yue/189e0388a4c5.mp3",
+        "explainAudioKey": "yue/42eaa2f0fb62.mp3"
+      },
+      {
+        "word": "謝謝",
+        "explain": "收到人哋幫忙或者禮物要講謝謝。",
+        "icon": "🙏",
+        "audioKey": "yue/9abe2a8a09f9.mp3",
+        "explainAudioKey": "yue/45461bed94f5.mp3"
+      },
+      {
+        "word": "對不起",
+        "explain": "唔小心撞到人要講對不起。",
+        "icon": "🤝",
+        "audioKey": "yue/adb806d37ed1.mp3",
+        "explainAudioKey": "yue/da087c3cb7f6.mp3"
+      },
+      {
+        "word": "分享",
+        "explain": "同同學一齊分享玩具最開心。",
+        "icon": "🎁",
+        "audioKey": "yue/686043608b23.mp3",
+        "explainAudioKey": "yue/e399a605658e.mp3"
+      },
+      {
+        "word": "排隊",
+        "explain": "搭車同玩滑梯都要乖乖排隊。",
+        "icon": "👣",
+        "audioKey": "yue/d382764947b9.mp3",
+        "explainAudioKey": "yue/82e501501f46.mp3"
+      },
+      {
+        "word": "安靜",
+        "explain": "喺圖書館睇書要保持安靜。",
+        "icon": "🤫",
+        "audioKey": "yue/36892b5dc769.mp3",
+        "explainAudioKey": "yue/680cb00d0419.mp3"
+      },
+      {
+        "word": "專心",
+        "explain": "聽老師講故事要專心望住老師。",
+        "icon": "👀",
+        "audioKey": "yue/4ac766d33c0e.mp3",
+        "explainAudioKey": "yue/d9929b1be66c.mp3"
+      },
+      {
+        "word": "幫忙",
+        "explain": "我會主動幫忙收拾玩具。",
+        "icon": "🧹",
+        "audioKey": "yue/c7a7e7a29e4b.mp3",
+        "explainAudioKey": "yue/4ae98a7849d8.mp3"
+      },
+      {
+        "word": "整齊",
+        "explain": "將書本同鞋擺得整整齊齊。",
+        "icon": "📚",
+        "audioKey": "yue/7a2fd2b0eefe.mp3",
+        "explainAudioKey": "yue/4d687b787c96.mp3"
+      },
+      {
+        "word": "勇敢",
+        "explain": "面試嗰陣要勇敢大聲回答。",
+        "icon": "🦁",
+        "audioKey": "yue/8b0c0091a14b.mp3",
+        "explainAudioKey": "yue/7476949768ff.mp3"
+      }
+    ]
+  },
+  {
+    "id": "p1-zh-school",
+    "title": "升小一・小學生活",
+    "subtitle": "校園日常必認生字",
+    "icon": "🏫",
+    "items": [
+      {
+        "word": "小學",
+        "explain": "好快我就會升上小學讀一年級。",
+        "icon": "🏫",
+        "audioKey": "yue/ef357e74aa61.mp3",
+        "explainAudioKey": "yue/c6d77f94675f.mp3"
+      },
+      {
+        "word": "課室",
+        "explain": "同學坐喺課室入面一齊上堂。",
+        "icon": "🪑",
+        "audioKey": "yue/4e1446c1717f.mp3",
+        "explainAudioKey": "yue/0d386e15ee40.mp3"
+      },
+      {
+        "word": "黑板",
+        "explain": "老師喺黑板上面寫字。",
+        "icon": "📋",
+        "audioKey": "yue/0903466ed2ae.mp3",
+        "explainAudioKey": "yue/3bc8a278590d.mp3"
+      },
+      {
+        "word": "故事書",
+        "explain": "我最鍾意睇圖畫故事書。",
+        "icon": "📖",
+        "audioKey": "yue/bf4d9a942110.mp3",
+        "explainAudioKey": "yue/6cb50f355ea4.mp3"
+      },
+      {
+        "word": "圖書館",
+        "explain": "圖書館有好多唔同嘅書。",
+        "icon": "📚",
+        "audioKey": "yue/dd72ca4ebf39.mp3",
+        "explainAudioKey": "yue/27ab4358bc98.mp3"
+      },
+      {
+        "word": "功課",
+        "explain": "放學返屋企會先做功課。",
+        "icon": "✏️",
+        "audioKey": "yue/eed5707dcbd5.mp3",
+        "explainAudioKey": "yue/18280bdf26c5.mp3"
+      },
+      {
+        "word": "小息",
+        "explain": "小息時間可以飲水同去洗手間。",
+        "icon": "🔔",
+        "audioKey": "yue/c8e3e7777f9e.mp3",
+        "explainAudioKey": "yue/fe4987d0cdf4.mp3"
+      },
+      {
+        "word": "朋友",
+        "explain": "我鍾意同好朋友一齊玩遊戲。",
+        "icon": "🤝",
+        "audioKey": "yue/4ebda4d511c1.mp3",
+        "explainAudioKey": "yue/7b4687f6212e.mp3"
+      },
+      {
+        "word": "寫字",
+        "explain": "揸穩鉛筆一筆一筆寫字。",
+        "icon": "✍️",
+        "audioKey": "yue/0b2ae26712db.mp3",
+        "explainAudioKey": "yue/c680f96ab385.mp3"
+      },
+      {
+        "word": "回答",
+        "explain": "舉手之後再清晰回答問題。",
+        "icon": "🙋",
+        "audioKey": "yue/331993855ac4.mp3",
+        "explainAudioKey": "yue/24ad844bec94.mp3"
+      }
+    ]
+  },
+  {
+    "id": "p1-zh-nature",
+    "title": "升小一・四季與自然",
+    "subtitle": "睇圖講故事必用詞彙",
+    "icon": "🌿",
+    "items": [
+      {
+        "word": "春天",
+        "explain": "春天百花開，天氣暖笠笠。",
+        "icon": "🌸",
+        "audioKey": "yue/53ce3d611829.mp3",
+        "explainAudioKey": "yue/d35f95295c4c.mp3"
+      },
+      {
+        "word": "夏天",
+        "explain": "夏天好熱，可以去游水食西瓜。",
+        "icon": "🍉",
+        "audioKey": "yue/c0353fe25331.mp3",
+        "explainAudioKey": "yue/9b805ebdee59.mp3"
+      },
+      {
+        "word": "秋天",
+        "explain": "秋天涼爽，樹葉會變黃飄落。",
+        "icon": "🍂",
+        "audioKey": "yue/16d144f9f023.mp3",
+        "explainAudioKey": "yue/93855c18b867.mp3"
+      },
+      {
+        "word": "冬天",
+        "explain": "冬天凍冰冰，要著厚外套。",
+        "icon": "🧥",
+        "audioKey": "yue/9104b50330d2.mp3",
+        "explainAudioKey": "yue/5775676cb71a.mp3"
+      },
+      {
+        "word": "彩虹",
+        "explain": "落完雨出太陽，天空會出現彩虹。",
+        "icon": "🌈",
+        "audioKey": "yue/b13908bb4f16.mp3",
+        "explainAudioKey": "yue/bf69d6fe55c1.mp3"
+      },
+      {
+        "word": "蝴蝶",
+        "explain": "靚靚嘅蝴蝶喺花叢飛嚟飛去。",
+        "icon": "🦋",
+        "audioKey": "yue/08e32986e41b.mp3",
+        "explainAudioKey": "yue/20af67bbe26a.mp3"
+      },
+      {
+        "word": "森林",
+        "explain": "森林入面有好多高大嘅樹木。",
+        "icon": "🌲",
+        "audioKey": "yue/691b262ab10c.mp3",
+        "explainAudioKey": "yue/73fbeb9e1de4.mp3"
+      },
+      {
+        "word": "海洋",
+        "explain": "海洋入面住咗鯨魚同小魚。",
+        "icon": "🌊",
+        "audioKey": "yue/a8bfb06faeb7.mp3",
+        "explainAudioKey": "yue/f5f1e1589fcb.mp3"
+      },
+      {
+        "word": "下雨",
+        "explain": "下雨出街記得帶雨傘。",
+        "icon": "☔",
+        "audioKey": "yue/42043eb2da73.mp3",
+        "explainAudioKey": "yue/bcb1e8dd81e4.mp3"
+      },
+      {
+        "word": "溫暖",
+        "explain": "太陽照落嚟感覺好溫暖。",
+        "icon": "☀️",
+        "audioKey": "yue/357db13a17a4.mp3",
+        "explainAudioKey": "yue/2d197f941bbf.mp3"
+      }
+    ]
+  },
+  {
+    "id": "p1-zh-feelings",
+    "title": "升小一・情緒與動作",
+    "subtitle": "描述圖畫人物必識詞",
+    "icon": "😊",
+    "items": [
+      {
+        "word": "開心",
+        "explain": "同屋企人去公園我覺得好開心。",
+        "icon": "😄",
+        "audioKey": "yue/16bec5950a35.mp3",
+        "explainAudioKey": "yue/b58a3cb65573.mp3"
+      },
+      {
+        "word": "傷心",
+        "explain": "跌倒痛痛或者唔見玩具會傷心。",
+        "icon": "😢",
+        "audioKey": "yue/1b30a7e46a29.mp3",
+        "explainAudioKey": "yue/1c3a10a29c22.mp3"
+      },
+      {
+        "word": "生氣",
+        "explain": "生氣嗰陣深呼吸三次慢慢冷靜。",
+        "icon": "😠",
+        "audioKey": "yue/bd5106503120.mp3",
+        "explainAudioKey": "yue/1961c725da26.mp3"
+      },
+      {
+        "word": "害怕",
+        "explain": "唔好害怕，爸爸媽媽陪住你。",
+        "icon": "🤗",
+        "audioKey": "yue/a66c4531e563.mp3",
+        "explainAudioKey": "yue/32dddd139d9b.mp3"
+      },
+      {
+        "word": "微笑",
+        "explain": "見面保持微笑會令人好舒服。",
+        "icon": "😊",
+        "audioKey": "yue/72bfef14dc35.mp3",
+        "explainAudioKey": "yue/a3800c4bd352.mp3"
+      },
+      {
+        "word": "跑步",
+        "explain": "喺操場跑步身體會更健康。",
+        "icon": "🏃",
+        "audioKey": "yue/782b81ac19a9.mp3",
+        "explainAudioKey": "yue/49ca4713b1b4.mp3"
+      },
+      {
+        "word": "游泳",
+        "explain": "夏天去泳池學游泳。",
+        "icon": "🏊",
+        "audioKey": "yue/a24170e349cd.mp3",
+        "explainAudioKey": "yue/329a1557e924.mp3"
+      },
+      {
+        "word": "畫畫",
+        "explain": "我用顏色筆畫畫送俾媽媽。",
+        "icon": "🎨",
+        "audioKey": "yue/878a3bc25d2a.mp3",
+        "explainAudioKey": "yue/bb684ced0cf1.mp3"
+      },
+      {
+        "word": "唱歌",
+        "explain": "大家拍住手一齊唱歌。",
+        "icon": "🎵",
+        "audioKey": "yue/31562fe9da4a.mp3",
+        "explainAudioKey": "yue/d324fbe140dc.mp3"
+      },
+      {
+        "word": "收拾",
+        "explain": "玩完積木要自己收拾好。",
+        "icon": "🧺",
+        "audioKey": "yue/8d42b6440f8f.mp3",
+        "explainAudioKey": "yue/6cafebeec67c.mp3"
+      }
+    ]
+  },
+  {
+    "id": "p1-zh-daily",
+    "title": "升小一・生活常識",
+    "subtitle": "時間、方向與安全詞",
+    "icon": "🚦",
+    "items": [
+      {
+        "word": "早晨",
+        "explain": "早晨起身刷牙洗面。",
+        "icon": "🌅",
+        "audioKey": "yue/189e0388a4c5.mp3",
+        "explainAudioKey": "yue/a198c32f10df.mp3"
+      },
+      {
+        "word": "晚上",
+        "explain": "晚上早啲瞓覺先會長高。",
+        "icon": "🌙",
+        "audioKey": "yue/1dbe02cad74d.mp3",
+        "explainAudioKey": "yue/91001197608d.mp3"
+      },
+      {
+        "word": "過馬路",
+        "explain": "過馬路要睇清楚紅綠燈。",
+        "icon": "🚦",
+        "audioKey": "yue/2c6f77870614.mp3",
+        "explainAudioKey": "yue/725134bd1ab6.mp3"
+      },
+      {
+        "word": "安全",
+        "explain": "行樓梯扶住扶手最安全。",
+        "icon": "🛡️",
+        "audioKey": "yue/90ba63682908.mp3",
+        "explainAudioKey": "yue/841c71220365.mp3"
+      },
+      {
+        "word": "健康",
+        "explain": "多食蔬菜水果身體更健康。",
+        "icon": "🥦",
+        "audioKey": "yue/24f9aedc20e0.mp3",
+        "explainAudioKey": "yue/f66bf6f609d6.mp3"
+      },
+      {
+        "word": "醫院",
+        "explain": "唔舒服要去醫院或者睇醫生。",
+        "icon": "🏥",
+        "audioKey": "yue/78ac9ff0efb1.mp3",
+        "explainAudioKey": "yue/b7944f3dc92b.mp3"
+      },
+      {
+        "word": "超市",
+        "explain": "同媽媽去超市買新鮮生果。",
+        "icon": "🛒",
+        "audioKey": "yue/26f80b2ed4c8.mp3",
+        "explainAudioKey": "yue/209ca421ea7e.mp3"
+      },
+      {
+        "word": "公園",
+        "explain": "週末一家人去公園散步。",
+        "icon": "🌳",
+        "audioKey": "yue/964560159c3b.mp3",
+        "explainAudioKey": "yue/103558138acc.mp3"
+      },
+      {
+        "word": "左邊",
+        "explain": "伸出左手，呢面係左邊。",
+        "icon": "⬅️",
+        "audioKey": "yue/6d734899dd99.mp3",
+        "explainAudioKey": "yue/b5f179df1e61.mp3"
+      },
+      {
+        "word": "右邊",
+        "explain": "伸出右手，呢面係右邊。",
+        "icon": "➡️",
+        "audioKey": "yue/f6e5ca9dec20.mp3",
+        "explainAudioKey": "yue/95f86c5289cb.mp3"
+      }
+    ]
+  }
+]

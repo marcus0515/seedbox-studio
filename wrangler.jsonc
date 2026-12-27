@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "seedbox-studio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-27",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "seedbox-studio-db",
+      "database_id": "1ba928ec-af59-4abb-a45b-af00f4b03f07"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "AUDIO_BUCKET",
+      "bucket_name": "seedbox-studio-audio"
+    }
+  ]
+}
