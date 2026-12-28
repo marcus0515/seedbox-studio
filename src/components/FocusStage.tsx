@@ -104,6 +104,7 @@ export const FocusStage: React.FC<FocusStageProps> = ({
       <div className="stage-top">
         <button
           className="wood-btn sm"
+          style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
           onClick={() => {
             playWoodTap();
             stopVoice();
@@ -131,14 +132,15 @@ export const FocusStage: React.FC<FocusStageProps> = ({
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <button
             className="wood-btn sm"
             onClick={cycleSpeed}
             title="切換中英文語速（極慢 0.65× / 慢速 0.8× / 標準 1.0× / 較快 1.15×）"
             style={{ whiteSpace: 'nowrap' }}
           >
-            語速：{activeSpeedMeta.label} {activeSpeedMeta.display}
+            <span className="speed-prefix">語速：</span>
+            {activeSpeedMeta.label} {activeSpeedMeta.display}
           </button>
           <span className="stage-title-pill">{title}</span>
         </div>

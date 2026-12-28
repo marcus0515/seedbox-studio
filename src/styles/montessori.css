@@ -1889,12 +1889,88 @@ button {
 }
 
 @media (max-width: 520px) {
+  .speed-prefix {
+    display: none;
+  }
+  .stage-shell {
+    padding: 8px 10px 10px;
+    gap: 8px;
+  }
+  .stage-top {
+    gap: 6px;
+  }
+  .stage-top .wood-btn.sm {
+    padding: 6px 10px;
+    min-height: 36px;
+    font-size: 0.82rem;
+  }
+  .bead-rail {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .bead {
+    width: 16px;
+    height: 16px;
+  }
+  .bead-count {
+    font-size: 0.78rem;
+  }
+  .stage-board {
+    padding: 10px 10px 12px;
+    gap: 8px;
+    border-radius: 20px;
+  }
+  .stage-prompt-row {
+    gap: 6px;
+  }
+  .stage-prompt-row .wood-btn.sm {
+    padding: 5px 10px;
+    min-height: 34px;
+    font-size: 0.8rem;
+  }
+  .phonics-stage-card,
+  .hero-word-card {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 12px 12px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+  .hero-word-en {
+    font-size: clamp(1.65rem, 6.2vw, 2.1rem);
+  }
+  .phonics-tile {
+    min-width: 38px;
+    height: 48px;
+    padding: 0 8px;
+    font-size: 1.4rem;
+  }
+  .speaker-btn {
+    min-height: 42px;
+    padding: 8px 16px;
+    font-size: 0.88rem;
+  }
   .word-pic-artbox {
-    width: clamp(82px, 14vh, 108px);
-    height: clamp(82px, 14vh, 108px);
+    width: clamp(68px, 11vh, 88px);
+    height: clamp(68px, 11vh, 88px);
   }
   .word-pic-reveal {
-    padding: 6px;
+    padding: 5px;
+    border-radius: 14px;
+  }
+  .stage-actions {
+    flex-shrink: 0;
+    gap: 8px;
+    width: 100%;
+  }
+  .stage-actions .wood-btn.lg {
+    flex: 1;
+    min-height: 46px;
+    padding: 9px 10px;
+    font-size: 0.88rem;
+    white-space: nowrap;
   }
 }
 
