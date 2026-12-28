@@ -15,6 +15,7 @@ export interface CurriculumItem {
   group?: string;
   swatch?: string;
   photo?: string | null;
+  picUrl?: string | null;
   beginning?: string;
   lessons?: string[];
   soundGroup?: string;
@@ -70,6 +71,8 @@ export interface CambridgeWord {
   meaningZh: string;
   level: 'starters' | 'movers';
   photo?: string | null;
+  picUrl?: string | null;
+  swatch?: string;
   chunks: PhonicsChunk[];
   spellable: boolean;
   audioKey: string;
@@ -102,6 +105,8 @@ export interface P1ChineseDeck {
   items: {
     word: string;
     explain: string;
+    picUrl?: string | null;
+    swatch?: string;
     audioKey: string;
     charAudioKeys?: string[];
     explainAudioKey: string;

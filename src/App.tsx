@@ -81,7 +81,7 @@ type ViewRoute =
       words: CambridgeWord[];
       mode: 'memory' | 'listen' | 'spell';
       defaultHideHints?: boolean;
-      returnTo: 'home' | 'cambridge' | 'adult';
+      returnTo: 'home' | 'cambridge' | 'english_phonics' | 'adult';
     }
   | {
       name: 'play_speaking';
@@ -222,7 +222,13 @@ export const App: React.FC = () => {
         id: d.id,
         label: `【升小一】${d.title}`,
         lang: 'yue',
-        items: d.items.map((it) => ({ word: it.word, sub: it.explain, audioKey: it.audioKey })),
+        items: d.items.map((it) => ({
+          word: it.word,
+          sub: it.explain,
+          picUrl: it.picUrl,
+          swatch: it.swatch,
+          audioKey: it.audioKey,
+        })),
       });
     }
     for (const c of tutoringZh) {
@@ -230,7 +236,12 @@ export const App: React.FC = () => {
         id: c.id,
         label: `【${grade} 補習】${c.title}`,
         lang: 'yue',
-        items: c.items.map((it) => ({ word: it.word, swatch: it.swatch, audioKey: it.audioKey })),
+        items: c.items.map((it) => ({
+          word: it.word,
+          swatch: it.swatch,
+          picUrl: it.picUrl,
+          audioKey: it.audioKey,
+        })),
       });
     }
     for (const c of schoolZhReading) {
@@ -238,7 +249,13 @@ export const App: React.FC = () => {
         id: c.id,
         label: `【${grade} 學校】${c.title}`,
         lang: 'yue',
-        items: c.items.map((it) => ({ word: it.word, sub: it.explain, audioKey: it.audioKey })),
+        items: c.items.map((it) => ({
+          word: it.word,
+          sub: it.explain,
+          picUrl: it.picUrl,
+          swatch: it.swatch,
+          audioKey: it.audioKey,
+        })),
       });
     }
     for (const d of cambridgeData.decks) {
@@ -246,7 +263,13 @@ export const App: React.FC = () => {
         id: d.id,
         label: `【Cambridge ${d.level === 'starters' ? 'Starters' : 'Movers'}】${d.titleZh} (${d.titleEn})`,
         lang: 'en',
-        items: d.items.map((it) => ({ word: it.word, sub: it.meaningZh, audioKey: it.audioKey })),
+        items: d.items.map((it) => ({
+          word: it.word,
+          sub: it.meaningZh,
+          picUrl: it.picUrl || it.photo,
+          swatch: it.swatch,
+          audioKey: it.audioKey,
+        })),
       });
     }
     return list;
@@ -703,7 +726,7 @@ export const App: React.FC = () => {
                   setCamPureReading((v) => !v);
                 }}
               >
-                {camPureReading ? '純文字記字：開（已收圖與中文）' : '預設收起圖片與中文：關'}
+                {camPureReading ? '純英文模式：開（圖片預設隱藏）' : '同時隱藏中文解釋：關（圖片預設隱藏）'}
               </button>
 
               <button
@@ -884,7 +907,9 @@ export const App: React.FC = () => {
                   word: it.word,
                   meaningZh: it.meaning || it.explain || '',
                   level: 'starters',
-                  photo: null,
+                  photo: it.photo ?? null,
+                  picUrl: it.picUrl ?? null,
+                  swatch: it.swatch,
                   chunks: it.chunks && it.chunks.length > 0 ? it.chunks : [{ t: it.word, k: 'cons' }],
                   spellable: !it.word.includes(' ') && it.word.length >= 2 && it.word.length <= 8,
                   audioKey: it.audioKey || '',
@@ -896,7 +921,7 @@ export const App: React.FC = () => {
                   deckTitle: c.topic || c.title,
                   words,
                   mode: 'memory',
-                  returnTo: 'cambridge',
+                  returnTo: 'english_phonics',
                 });
               }}
             >

@@ -13,6 +13,7 @@ import {
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
+import { PictureFrameIcon, resolvePicUrl, WordPictureCard } from './WordPictureReveal';
 
 export type PhonicsMode = 'mix' | 'picture' | 'word' | 'beginning';
 
@@ -33,12 +34,16 @@ interface PhonicsTask {
   answerKey: string;
 }
 
+function getItemArt(it: CurriculumItem): string | null {
+  return resolvePicUrl(it.picUrl || it.photo || null);
+}
+
 function buildPhonicsTasks(items: CurriculumItem[], mode: PhonicsMode, roundSize: number): PhonicsTask[] {
   const pool = [...items].sort(() => Math.random() - 0.5).slice(0, Math.min(roundSize, items.length));
   const allBeginnings = Array.from(new Set(items.map((x) => (x.beginning || x.word[0]).toLowerCase())));
 
   return pool.map((item, idx) => {
-    const canPicture = Boolean(item.photo) && items.filter((x) => x.photo && x.word !== item.word).length >= 3;
+    const canPicture = Boolean(getItemArt(item)) && items.filter((x) => getItemArt(x) && x.word !== item.word).length >= 3;
     const kind: 'picture' | 'word' | 'beginning' =
       mode === 'picture'
         ? canPicture
@@ -67,14 +72,14 @@ function buildPhonicsTasks(items: CurriculumItem[], mode: PhonicsMode, roundSize
     }
 
     const candidates =
-      kind === 'picture' ? items.filter((x) => x.photo && x.word !== item.word) : items.filter((x) => x.word !== item.word);
+      kind === 'picture' ? items.filter((x) => getItemArt(x) && x.word !== item.word) : items.filter((x) => x.word !== item.word);
     const distractors = [...candidates].sort(() => Math.random() - 0.5).slice(0, 3);
     const opts = [item, ...distractors]
       .sort(() => Math.random() - 0.5)
       .map((x) => ({
         key: x.word,
         label: x.word,
-        photo: x.photo,
+        photo: getItemArt(x),
         audioKey: x.audioKey,
       }));
     return { item, kind, options: opts, answerKey: item.word };
@@ -99,6 +104,7 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
   const [speaking, setSpeaking] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [wrongs, setWrongs] = useState<string[]>([]);
+  const [showPicture, setShowPicture] = useState(false);
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
     text: '先撳喇叭聽英文發音，再拍出答案！',
   });
@@ -109,6 +115,7 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
     setIndex(0);
     setCompleted(0);
     setDone(false);
+    setShowPicture(false);
     preloadAudioKeys(tasks.map((t) => t.item.audioKey));
   }, [seed, tasks]);
 
@@ -117,6 +124,7 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
     setHeard(false);
     setPicked(null);
     setWrongs([]);
+    setShowPicture(false);
     setWhisper({
       text:
         task.kind === 'beginning'
@@ -183,6 +191,8 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
     }
   };
 
+  const taskPic = task ? getItemArt(task.item) : null;
+
   return (
     <FocusStage
       title={deckTitle}
@@ -201,25 +211,35 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
       {task && (
         <>
           <div className="stage-prompt-row">
-            {task.kind === 'beginning' && task.item.photo && (
-              <img
-                src={task.item.photo}
-                alt={task.item.word}
-                style={{
-                  width: 'clamp(76px, 14vh, 118px)',
-                  height: 'clamp(76px, 14vh, 118px)',
-                  objectFit: 'contain',
-                  background: '#FFFDF8',
-                  borderRadius: 18,
-                  padding: 6,
-                  border: '2px solid var(--card-edge)',
-                }}
-              />
-            )}
             <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakTarget}>
               <SpeakerIcon /> {heard ? '再聽一次生字' : '撳我聽生字'}
             </button>
+            {task.kind !== 'picture' && (taskPic || task.item.swatch) && (
+              <button
+                type="button"
+                className={`wood-btn sm${showPicture ? ' primary' : ' soft'}`}
+                onClick={() => {
+                  playWoodTap();
+                  setShowPicture((v) => !v);
+                }}
+              >
+                <PictureFrameIcon size={16} /> {showPicture ? '收起圖片' : '睇圖片解釋'}
+              </button>
+            )}
           </div>
+
+          {task.kind !== 'picture' && showPicture && (
+            <WordPictureCard
+              picUrl={task.item.picUrl || task.item.photo}
+              swatch={task.item.swatch}
+              label={task.item.word}
+              compact
+              onHide={() => {
+                playWoodTap();
+                setShowPicture(false);
+              }}
+            />
+          )}
 
           <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
 

@@ -12,7 +12,8 @@
         "charAudioKeys": [
           "yue/d49e2fe3b4e3.mp3",
           "yue/47f0ddacdacd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6944.png"
       },
       {
         "word": "謝謝",
@@ -22,7 +23,8 @@
         "charAudioKeys": [
           "yue/006690791f9b.mp3",
           "yue/006690791f9b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/8128.png"
       },
       {
         "word": "對不起",
@@ -33,7 +35,8 @@
           "yue/a89ab8c628f3.mp3",
           "yue/6879be6ffbb1.mp3",
           "yue/6841bea46071.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/38360.png"
       },
       {
         "word": "分享",
@@ -43,7 +46,8 @@
         "charAudioKeys": [
           "yue/163d0ac39d7d.mp3",
           "yue/573dc834eb31.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/15361.png"
       },
       {
         "word": "排隊",
@@ -53,7 +57,8 @@
         "charAudioKeys": [
           "yue/961d5ec8f671.mp3",
           "yue/92f0383f4926.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/36391.png"
       },
       {
         "word": "安靜",
@@ -63,7 +68,8 @@
         "charAudioKeys": [
           "yue/4641a3383913.mp3",
           "yue/f3eae05b14b7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/38050.png"
       },
       {
         "word": "專心",
@@ -73,7 +79,8 @@
         "charAudioKeys": [
           "yue/222a4fc9e9ca.mp3",
           "yue/c308eb65bf31.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25355.png"
       },
       {
         "word": "幫忙",
@@ -83,7 +90,8 @@
         "charAudioKeys": [
           "yue/0ea98aebec9b.mp3",
           "yue/5c5327159368.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/4570.png"
       },
       {
         "word": "整齊",
@@ -93,7 +101,8 @@
         "charAudioKeys": [
           "yue/2982a8b52aab.mp3",
           "yue/c75b30661f93.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/8680.png"
       },
       {
         "word": "勇敢",
@@ -103,7 +112,8 @@
         "charAudioKeys": [
           "yue/f99c6ca3f1f2.mp3",
           "yue/a4996ef3dcb2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/36163.png"
       }
     ]
   },
@@ -120,7 +130,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/4aa72c3657af.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3082.png"
       },
       {
         "word": "課室",
@@ -130,7 +141,8 @@
         "charAudioKeys": [
           "yue/82ed11516bba.mp3",
           "yue/4bce48f37e03.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/9814.png"
       },
       {
         "word": "黑板",
@@ -140,7 +152,8 @@
         "charAudioKeys": [
           "yue/5ca824cc38e0.mp3",
           "yue/0a495453346e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2526.png"
       },
       {
         "word": "故事書",
@@ -151,7 +164,8 @@
           "yue/e795f1a66dfa.mp3",
           "yue/24ec03535a37.mp3",
           "yue/cfd8447c9841.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25191.png"
       },
       {
         "word": "圖書館",
@@ -162,7 +176,8 @@
           "yue/522000a9231e.mp3",
           "yue/cfd8447c9841.mp3",
           "yue/c9391c8df438.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3065.png"
       },
       {
         "word": "功課",
@@ -172,7 +187,8 @@
         "charAudioKeys": [
           "yue/5ba79d276166.mp3",
           "yue/82ed11516bba.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11228.png"
       },
       {
         "word": "小息",
@@ -182,7 +198,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/ebc893ceea3b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2859.png"
       },
       {
         "word": "朋友",
@@ -192,7 +209,8 @@
         "charAudioKeys": [
           "yue/770d20948974.mp3",
           "yue/390c883d7bab.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2255.png"
       },
       {
         "word": "寫字",
@@ -202,7 +220,8 @@
         "charAudioKeys": [
           "yue/92736495f986.mp3",
           "yue/fc87a00bccd6.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2380.png"
       },
       {
         "word": "回答",
@@ -212,7 +231,8 @@
         "charAudioKeys": [
           "yue/52feeffc4344.mp3",
           "yue/1b5e62b37bd1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28433.png"
       }
     ]
   },
@@ -229,7 +249,8 @@
         "charAudioKeys": [
           "yue/a48e89c11c42.mp3",
           "yue/e8486ef745d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5553.png"
       },
       {
         "word": "夏天",
@@ -239,7 +260,8 @@
         "charAudioKeys": [
           "yue/91884061ddba.mp3",
           "yue/e8486ef745d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5604.png"
       },
       {
         "word": "秋天",
@@ -249,7 +271,8 @@
         "charAudioKeys": [
           "yue/5e84ef65b0be.mp3",
           "yue/e8486ef745d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5531.png"
       },
       {
         "word": "冬天",
@@ -259,7 +282,8 @@
         "charAudioKeys": [
           "yue/af1e9bb8e5b8.mp3",
           "yue/e8486ef745d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5493.png"
       },
       {
         "word": "彩虹",
@@ -269,7 +293,9 @@
         "charAudioKeys": [
           "yue/d9f374f86a8b.mp3",
           "yue/642c085fe26e.mp3"
-        ]
+        ],
+        "swatch": "linear-gradient(135deg,#D64541,#E88C38,#E9B949,#3E8E5B,#2F6DB5,#7B5CA8)",
+        "picUrl": "/api/pic/2986.png"
       },
       {
         "word": "蝴蝶",
@@ -279,7 +305,8 @@
         "charAudioKeys": [
           "yue/701bc58adc9e.mp3",
           "yue/25b61c8c6255.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2465.png"
       },
       {
         "word": "森林",
@@ -289,7 +316,8 @@
         "charAudioKeys": [
           "yue/3c3de74af163.mp3",
           "yue/ebce27f2364e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2666.png"
       },
       {
         "word": "海洋",
@@ -299,7 +327,8 @@
         "charAudioKeys": [
           "yue/70c669d31e4d.mp3",
           "yue/51c379b5c63d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2925.png"
       },
       {
         "word": "下雨",
@@ -309,7 +338,8 @@
         "charAudioKeys": [
           "yue/fbff2484d7df.mp3",
           "yue/0173b5a751b3.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3123.png"
       },
       {
         "word": "溫暖",
@@ -319,7 +349,8 @@
         "charAudioKeys": [
           "yue/ce0d041911c1.mp3",
           "yue/b0eeb3027394.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2798.png"
       }
     ]
   },
@@ -336,7 +367,8 @@
         "charAudioKeys": [
           "yue/76251154e26d.mp3",
           "yue/c308eb65bf31.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3250.png"
       },
       {
         "word": "傷心",
@@ -346,7 +378,8 @@
         "charAudioKeys": [
           "yue/38b50b4c6921.mp3",
           "yue/c308eb65bf31.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2606.png"
       },
       {
         "word": "生氣",
@@ -356,7 +389,8 @@
         "charAudioKeys": [
           "yue/c8a3ff3835ec.mp3",
           "yue/ebe76ec64dc7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2374.png"
       },
       {
         "word": "害怕",
@@ -366,7 +400,8 @@
         "charAudioKeys": [
           "yue/32888eb2e998.mp3",
           "yue/a6f275145af6.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2261.png"
       },
       {
         "word": "微笑",
@@ -376,7 +411,8 @@
         "charAudioKeys": [
           "yue/9c20673687d8.mp3",
           "yue/d53a6c211678.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/13354.png"
       },
       {
         "word": "跑步",
@@ -386,7 +422,8 @@
         "charAudioKeys": [
           "yue/2bed45f8342d.mp3",
           "yue/7fcbe46b7f05.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2719.png"
       },
       {
         "word": "游泳",
@@ -396,7 +433,8 @@
         "charAudioKeys": [
           "yue/87683f1d8b31.mp3",
           "yue/23c555cb8c2d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/31460.png"
       },
       {
         "word": "畫畫",
@@ -406,7 +444,8 @@
         "charAudioKeys": [
           "yue/ddfcafe9719a.mp3",
           "yue/ddfcafe9719a.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/8088.png"
       },
       {
         "word": "唱歌",
@@ -416,7 +455,8 @@
         "charAudioKeys": [
           "yue/49f74e9bc642.mp3",
           "yue/edb15f5f2f3b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2315.png"
       },
       {
         "word": "收拾",
@@ -426,7 +466,8 @@
         "charAudioKeys": [
           "yue/87d1c231f470.mp3",
           "yue/48229edcdc0a.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/8680.png"
       }
     ]
   },
@@ -443,7 +484,8 @@
         "charAudioKeys": [
           "yue/d49e2fe3b4e3.mp3",
           "yue/47f0ddacdacd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6944.png"
       },
       {
         "word": "晚上",
@@ -453,7 +495,8 @@
         "charAudioKeys": [
           "yue/997560b14e98.mp3",
           "yue/c20ea590b046.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/35789.png"
       },
       {
         "word": "過馬路",
@@ -464,7 +507,8 @@
           "yue/0c5ea1b7a3b5.mp3",
           "yue/8dc0fd5ebbe4.mp3",
           "yue/3803ddf272a7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3430.png"
       },
       {
         "word": "安全",
@@ -474,7 +518,8 @@
         "charAudioKeys": [
           "yue/4641a3383913.mp3",
           "yue/0beb9b7c789f.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5962.png"
       },
       {
         "word": "健康",
@@ -484,7 +529,8 @@
         "charAudioKeys": [
           "yue/596bf58eaffc.mp3",
           "yue/ceeaf64757fd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/12293.png"
       },
       {
         "word": "醫院",
@@ -494,7 +540,8 @@
         "charAudioKeys": [
           "yue/be08a13c74d1.mp3",
           "yue/149c22874c7c.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3116.png"
       },
       {
         "word": "超市",
@@ -504,7 +551,8 @@
         "charAudioKeys": [
           "yue/ff6daabe250b.mp3",
           "yue/bf4ec9beb0c3.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3389.png"
       },
       {
         "word": "公園",
@@ -514,7 +562,8 @@
         "charAudioKeys": [
           "yue/d7ceb28ac328.mp3",
           "yue/f702b7c0678e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2859.png"
       },
       {
         "word": "左邊",
@@ -524,7 +573,8 @@
         "charAudioKeys": [
           "yue/ef481fdf5357.mp3",
           "yue/1c50bddd79bd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/4672.png"
       },
       {
         "word": "右邊",
@@ -534,7 +584,8 @@
         "charAudioKeys": [
           "yue/c019dca4550e.mp3",
           "yue/1c50bddd79bd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/4624.png"
       }
     ]
   }

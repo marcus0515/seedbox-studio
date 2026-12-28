@@ -9,12 +9,15 @@ import {
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
+import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
 
 export interface WritingCharEntry {
   word: string;
   jyut?: string;
   meaning?: string;
   example?: string;
+  picUrl?: string | null;
+  swatch?: string;
   paths?: string[];
   audioKey?: string;
   explainAudioKey?: string;
@@ -84,6 +87,7 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
   const [activePts, setActivePts] = useState<Pt[]>([]);
   const [freeStrokes, setFreeStrokes] = useState<Pt[][]>([]);
   const [demoStep, setDemoStep] = useState<number | null>(null);
+  const [showPicture, setShowPicture] = useState(false);
   const [whisper, setWhisper] = useState('跟住發光嘅紅線，由圓點開始一筆一筆劃！');
   const drawingRef = useRef(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -98,6 +102,7 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
     setActivePts([]);
     setFreeStrokes([]);
     setDemoStep(null);
+    setShowPicture(false);
     setWhisper(
       mode === 'guided' && paths.length > 0
         ? `先試讀「${entry.word}」，再由紅點順住第 1 / ${paths.length} 筆寫`
@@ -358,6 +363,19 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
             </div>
 
             <div className="writing-controls">
+              {showPicture && (entry.picUrl || entry.swatch) && (
+                <WordPictureCard
+                  picUrl={entry.picUrl}
+                  swatch={entry.swatch}
+                  label={entry.word}
+                  compact
+                  onHide={() => {
+                    playWoodTap();
+                    setShowPicture(false);
+                  }}
+                />
+              )}
+
               <button
                 className="wood-btn soft"
                 onClick={() => {
@@ -367,6 +385,19 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
               >
                 <SpeakerIcon size={20} /> 聽讀音
               </button>
+
+              {(entry.picUrl || entry.swatch) && (
+                <button
+                  type="button"
+                  className={`wood-btn${showPicture ? ' primary' : ' soft'}`}
+                  onClick={() => {
+                    playWoodTap();
+                    setShowPicture((v) => !v);
+                  }}
+                >
+                  <PictureFrameIcon size={18} /> {showPicture ? '收起圖片' : '睇圖片解釋'}
+                </button>
+              )}
 
               {paths.length > 0 && (
                 <button className="wood-btn" onClick={playStrokeDemo}>

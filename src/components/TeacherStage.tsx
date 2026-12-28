@@ -3,12 +3,13 @@ import type { TeacherSession, TeacherStudent } from '../types';
 import { playChimeGood, playVoiceKey, playWoodTap } from '../lib/audio';
 import { deleteTeacherSession, loadTeacherSessions, saveTeacherSession } from '../lib/storage';
 import { SpeakerIcon } from './MontessoriIcons';
+import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
 
 export interface TeacherDeckOption {
   id: string;
   label: string;
   lang: 'yue' | 'en';
-  items: { word: string; sub?: string; icon?: string; swatch?: string; audioKey?: string }[];
+  items: { word: string; sub?: string; icon?: string; swatch?: string; picUrl?: string | null; audioKey?: string }[];
 }
 
 interface TeacherStageProps {
@@ -25,6 +26,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({ decks, onBack }) => 
   const [activeSession, setActiveSession] = useState<TeacherSession | null>(null);
   const [turnIndex, setTurnIndex] = useState(0);
   const [cardIndex, setCardIndex] = useState(0);
+  const [showPicture, setShowPicture] = useState(false);
 
   const selectedDeck = useMemo(
     () => decks.find((d) => d.id === (activeSession?.deckId ?? selectedDeckId)) ?? decks[0],
@@ -55,6 +57,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({ decks, onBack }) => 
     setActiveSession(session);
     setTurnIndex(0);
     setCardIndex(0);
+    setShowPicture(false);
   };
 
   const scoreTurn = (gotStar: boolean) => {
@@ -75,6 +78,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({ decks, onBack }) => 
     };
     setActiveSession(updated);
     setSavedSessions(saveTeacherSession(updated));
+    setShowPicture(false);
     setTurnIndex((t) => t + 1);
     setCardIndex((c) => (c + 1) % Math.max(1, selectedDeck.items.length));
   };
@@ -131,8 +135,22 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({ decks, onBack }) => 
         </div>
 
         <div className="stage-board">
-          <div className="whisper-bar good" style={{ fontSize: '1.1rem' }}>
-            輪到 {currentStudent.avatar} <strong>{currentStudent.name}</strong> 作答！
+          <div className="stage-prompt-row">
+            <div className="whisper-bar good" style={{ fontSize: '1.1rem' }}>
+              輪到 {currentStudent.avatar} <strong>{currentStudent.name}</strong> 作答！
+            </div>
+            {card && (card.picUrl || card.swatch) && (
+              <button
+                type="button"
+                className={`wood-btn sm${showPicture ? ' primary' : ' soft'}`}
+                onClick={() => {
+                  playWoodTap();
+                  setShowPicture((v) => !v);
+                }}
+              >
+                <PictureFrameIcon size={16} /> {showPicture ? '收起圖片' : '睇圖片解釋'}
+              </button>
+            )}
           </div>
 
           {card && (
@@ -140,13 +158,20 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({ decks, onBack }) => 
               className="hero-word-card"
               onClick={() => playVoiceKey(card.audioKey, { text: card.word, lang: selectedDeck.lang })}
             >
-              {card.swatch && (
-                <div className="color-tablet-frame">
-                  <div className="color-tablet" style={{ background: card.swatch }} />
-                </div>
-              )}
-
-              <div className={selectedDeck.lang === 'en' ? 'hero-word-en' : 'hero-word-zh'}>{card.word}</div>
+              <div className="word-card-body">
+                {showPicture && (
+                  <WordPictureCard
+                    picUrl={card.picUrl}
+                    swatch={card.swatch}
+                    label={card.word}
+                    onHide={() => {
+                      playWoodTap();
+                      setShowPicture(false);
+                    }}
+                  />
+                )}
+                <div className={selectedDeck.lang === 'en' ? 'hero-word-en' : 'hero-word-zh'}>{card.word}</div>
+              </div>
               {card.sub && <div style={{ color: 'var(--ink-secondary)', fontWeight: 700 }}>{card.sub}</div>}
 
               <button

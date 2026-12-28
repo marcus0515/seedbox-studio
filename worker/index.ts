@@ -74,13 +74,31 @@ export default {
     const { pathname } = url;
 
     try {
-      // Neural MP3 audio endpoint (1,874 Cantonese & British English files)
+      // Neural MP3 audio endpoint (3,000+ Cantonese & British English files)
       if (pathname.startsWith('/api/audio/')) {
         const key = pathname.slice('/api/audio/'.length);
         if (!/^(yue|en)\/[a-f0-9]{12}\.mp3$/.test(key)) {
           return new Response('Invalid audio key', { status: 400 });
         }
         return handleR2WriteThrough(request, env, ctx, key, `${AUDIO_ORIGIN_BASE}${key}`, 'audio/mpeg');
+      }
+
+      // ARASAAC educational pictogram endpoint (R2 write-through cached forever)
+      if (pathname.startsWith('/api/pic/')) {
+        const fname = pathname.slice('/api/pic/'.length);
+        const match = /^(\d{1,7})\.png$/.exec(fname);
+        if (!match) {
+          return new Response('Invalid picture key', { status: 400 });
+        }
+        const pid = match[1];
+        return handleR2WriteThrough(
+          request,
+          env,
+          ctx,
+          `pics/${pid}.png`,
+          `https://static.arasaac.org/pictograms/${pid}/${pid}_500.png`,
+          'image/png'
+        );
       }
 
       // Phonics Fun 1 drawn illustrations & bespoke Montessori tray studio photos

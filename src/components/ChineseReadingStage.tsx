@@ -11,11 +11,13 @@ import {
 import { awardRoundStamp, pickAdaptiveItems, recordPracticeAttempt } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
+import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
 
 export interface ZhWordEntry {
   word: string;
   explain?: string;
   swatch?: string;
+  picUrl?: string | null;
   audioKey?: string;
   charAudioKeys?: string[];
   explainAudioKey?: string;
@@ -90,6 +92,7 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
   const [wrongWords, setWrongWords] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [showExplain, setShowExplain] = useState(true);
+  const [showPicture, setShowPicture] = useState(false);
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
     text: '逐個中文字木牌點一下可以單字聽讀音，再成個詞讀一次！',
   });
@@ -105,6 +108,7 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     setCompleted(0);
     setDone(false);
     setRightCount(0);
+    setShowPicture(false);
     preloadAudioKeys(
       nextQ.flatMap((t) => [t.entry.audioKey, t.entry.explainAudioKey, ...(t.entry.charAudioKeys ?? [])])
     );
@@ -115,12 +119,13 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     setPickedWord(null);
     setWrongWords([]);
     setShowHint(false);
+    setShowPicture(false);
     setHeardOnce(task.kind === 'card');
     setWhisper({
       text:
         task.kind === 'listen'
           ? '先撳上面個喇叭聽廣東話讀音，再拍出正確木牌！'
-          : '先俾小朋友自己試讀一次，想核對先撳字卡或喇叭！',
+          : '先俾小朋友自己試讀一次，想核對先撳字卡或「睇圖片解釋」！',
     });
   }, [index, task, done]);
 
@@ -251,47 +256,73 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
         <>
           <div className="stage-prompt-row">
             <span className="whisper-bar">{whisper.text}</span>
+            {(task.entry.picUrl || task.entry.swatch) && (
+              <button
+                type="button"
+                className={`wood-btn sm${showPicture ? ' primary' : ' soft'}`}
+                onClick={() => {
+                  playWoodTap();
+                  setShowPicture((v) => !v);
+                }}
+              >
+                <PictureFrameIcon size={16} /> {showPicture ? '收起圖片' : '睇圖片解釋'}
+              </button>
+            )}
             {task.entry.explain && (
               <button
+                type="button"
                 className="wood-btn sm"
                 onClick={() => {
                   playWoodTap();
                   setShowExplain((v) => !v);
                 }}
               >
-                {showExplain ? '收起例句（純字認讀）' : '顯示例句'}
+                {showExplain ? '收起例句' : '顯示例句'}
               </button>
             )}
           </div>
 
           <div className="hero-word-card">
-            {/* Authentic Montessori Color Tablet ONLY for Colour decks */}
-            {task.entry.swatch && (
-              <div className="color-tablet-frame">
-                <div className="color-tablet" style={{ background: task.entry.swatch }} />
-              </div>
-            )}
+            <div className="word-card-body">
+              {/* Hidden by default — parent taps 睇圖片解釋 to reveal accurate visual explanation */}
+              {showPicture && (
+                <WordPictureCard
+                  picUrl={task.entry.picUrl}
+                  swatch={task.entry.swatch}
+                  label={task.entry.word}
+                  onHide={() => {
+                    playWoodTap();
+                    setShowPicture(false);
+                  }}
+                />
+              )}
 
-            {/* Sandpaper Wooden Character Tiles: tap individual characters in compound words! */}
-            {chars.length >= 2 && chars.length <= 4 ? (
-              <div className="char-tile-row">
-                {chars.map((ch, ci) => (
-                  <button
-                    key={ci}
-                    type="button"
-                    className="char-wood-tile"
-                    onClick={() => speakSingleChar(ch, ci)}
-                    title={`點一下單獨聽「${ch}」`}
-                  >
-                    {ch}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <button type="button" className="char-wood-tile" style={{ minWidth: 148, height: 148 }} onClick={speakWord}>
-                {task.entry.word}
-              </button>
-            )}
+              {/* Sandpaper Wooden Character Tiles: tap individual characters in compound words! */}
+              {chars.length >= 2 && chars.length <= 4 ? (
+                <div className="char-tile-row">
+                  {chars.map((ch, ci) => (
+                    <button
+                      key={ci}
+                      type="button"
+                      className="char-wood-tile"
+                      onClick={() => speakSingleChar(ch, ci)}
+                      title={`點一下單獨聽「${ch}」`}
+                    >
+                      {ch}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="char-wood-tile"
+                  style={{ minWidth: showPicture ? 124 : 148, height: showPicture ? 124 : 148 }}
+                  onClick={speakWord}
+                >
+                  {task.entry.word}
+                </button>
+              )}
+            </div>
 
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakWord}>
@@ -328,7 +359,32 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
             <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakWord}>
               <SpeakerIcon /> 再聽一次廣東話
             </button>
+            {(task.entry.picUrl || task.entry.swatch) && (
+              <button
+                type="button"
+                className={`wood-btn sm${showPicture ? ' primary' : ' soft'}`}
+                onClick={() => {
+                  playWoodTap();
+                  setShowPicture((v) => !v);
+                }}
+              >
+                <PictureFrameIcon size={16} /> {showPicture ? '收起圖片提示' : '睇圖片解釋'}
+              </button>
+            )}
           </div>
+
+          {showPicture && (
+            <WordPictureCard
+              picUrl={task.entry.picUrl}
+              swatch={task.entry.swatch}
+              label={task.entry.word}
+              compact
+              onHide={() => {
+                playWoodTap();
+                setShowPicture(false);
+              }}
+            />
+          )}
 
           <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
 
@@ -346,17 +402,6 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
                   }${isHint ? ' hint-glow' : ''}`}
                   onClick={() => handleListenPick(opt.word)}
                 >
-                  {opt.swatch && (
-                    <span
-                      style={{
-                        width: 48,
-                        height: 18,
-                        borderRadius: 6,
-                        background: opt.swatch,
-                        border: '2px solid #d5c3a4',
-                      }}
-                    />
-                  )}
                   <span>{opt.word}</span>
                 </button>
               );

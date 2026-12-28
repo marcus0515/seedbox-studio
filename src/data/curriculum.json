@@ -22,7 +22,8 @@
           "M 36 166 L 166 166"
         ],
         "audioKey": "yue/c20ea590b046.mp3",
-        "explainAudioKey": "yue/406155a11b13.mp3"
+        "explainAudioKey": "yue/406155a11b13.mp3",
+        "picUrl": "/api/pic/5388.png"
       },
       {
         "word": "下",
@@ -35,7 +36,8 @@
           "M 114 92 L 156 122"
         ],
         "audioKey": "yue/fbff2484d7df.mp3",
-        "explainAudioKey": "yue/8d1a3e485309.mp3"
+        "explainAudioKey": "yue/8d1a3e485309.mp3",
+        "picUrl": "/api/pic/5355.png"
       },
       {
         "word": "人",
@@ -47,7 +49,8 @@
           "M 96 86 Q 124 138 166 168"
         ],
         "audioKey": "yue/c18a18df1cba.mp3",
-        "explainAudioKey": "yue/59e24cc28e69.mp3"
+        "explainAudioKey": "yue/59e24cc28e69.mp3",
+        "picUrl": "/api/pic/34557.png"
       },
       {
         "word": "大",
@@ -60,7 +63,8 @@
           "M 102 88 Q 128 142 168 170"
         ],
         "audioKey": "yue/f97dfe4bb3c6.mp3",
-        "explainAudioKey": "yue/73168db9459d.mp3"
+        "explainAudioKey": "yue/73168db9459d.mp3",
+        "picUrl": "/api/pic/4658.png"
       }
     ],
     "math": null,
@@ -117,7 +121,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5988.png"
       },
       {
         "word": "bed",
@@ -143,7 +148,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2304.png"
       },
       {
         "word": "pillow",
@@ -173,7 +179,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2250.png"
       },
       {
         "word": "quilt",
@@ -204,7 +211,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/16297.png"
       },
       {
         "word": "toys",
@@ -229,7 +237,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9813.png"
       },
       {
         "word": "wardrobe",
@@ -275,7 +284,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2258.png"
       },
       {
         "word": "bathroom",
@@ -315,7 +325,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/33954.png"
       },
       {
         "word": "toilet",
@@ -350,7 +361,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2430.png"
       },
       {
         "word": "shower",
@@ -375,7 +387,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2370.png"
       },
       {
         "word": "sink",
@@ -401,7 +414,8 @@
             "k": "digraph",
             "sound": "nk"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2399.png"
       },
       {
         "word": "kitchen",
@@ -437,7 +451,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/10753.png"
       },
       {
         "word": "fridge",
@@ -468,7 +483,8 @@
             "k": "digraph",
             "sound": "dge"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3272.png"
       },
       {
         "word": "stove",
@@ -504,7 +520,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2389.png"
       },
       {
         "word": "living room",
@@ -559,7 +576,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6211.png"
       },
       {
         "word": "sofa",
@@ -590,7 +608,8 @@
             "k": "vowel",
             "sound": "a"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2571.png"
       },
       {
         "word": "television",
@@ -636,7 +655,8 @@
             "k": "vowel_team",
             "sound": "sion"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25498.png"
       },
       {
         "word": "dining room",
@@ -690,7 +710,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5970.png"
       },
       {
         "word": "table",
@@ -725,7 +746,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/table.webp"
       },
       {
         "word": "chairs",
@@ -750,7 +772,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3155.png"
       },
       {
         "word": "balcony",
@@ -795,7 +818,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/22129.png"
       },
       {
         "word": "window",
@@ -831,7 +855,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2611.png"
       },
       {
         "word": "messy",
@@ -861,7 +886,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4627.png"
       },
       {
         "word": "tidy",
@@ -891,7 +917,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8680.png"
       },
       {
         "word": "house",
@@ -921,7 +948,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2317.png"
       },
       {
         "word": "flat",
@@ -951,7 +979,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8491.png"
       },
       {
         "word": "apartment",
@@ -1001,7 +1030,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8491.png"
       },
       {
         "word": "Hong Kong",
@@ -1045,7 +1075,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/39462.png"
       },
       {
         "word": "sleeping",
@@ -1085,7 +1116,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2369.png"
       },
       {
         "word": "getting dressed",
@@ -1154,7 +1186,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2781.png"
       },
       {
         "word": "reading",
@@ -1189,7 +1222,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2447.png"
       },
       {
         "word": "playing",
@@ -1224,7 +1258,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2439.png"
       },
       {
         "word": "tidying",
@@ -1264,7 +1299,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8680.png"
       },
       {
         "word": "cooking",
@@ -1300,7 +1336,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2342.png"
       },
       {
         "word": "washing",
@@ -1335,7 +1372,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5496.png"
       },
       {
         "word": "cleaning",
@@ -1375,7 +1413,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/22791.png"
       },
       {
         "word": "relaxing",
@@ -1420,7 +1459,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37858.png"
       },
       {
         "word": "watching",
@@ -1455,7 +1495,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2549.png"
       },
       {
         "word": "yellow",
@@ -1485,7 +1526,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "swatch": "#E9B949"
       },
       {
         "word": "two",
@@ -1510,7 +1552,8 @@
             "k": "vowel",
             "sound": "o"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2628.png"
       }
     ],
     "math": null,
@@ -1586,7 +1629,8 @@
           "M 52 152 L 150 152"
         ],
         "audioKey": "yue/dde75f08bec2.mp3",
-        "explainAudioKey": "yue/2f001acb3b3d.mp3"
+        "explainAudioKey": "yue/2f001acb3b3d.mp3",
+        "picUrl": "/api/pic/2663.png"
       },
       {
         "word": "日",
@@ -1600,7 +1644,8 @@
           "M 60 162 L 144 162"
         ],
         "audioKey": "yue/903f28b270ba.mp3",
-        "explainAudioKey": "yue/3fa50a1470d7.mp3"
+        "explainAudioKey": "yue/3fa50a1470d7.mp3",
+        "picUrl": "/api/pic/2798.png"
       },
       {
         "word": "中",
@@ -1614,7 +1659,8 @@
           "M 100 26 L 100 178"
         ],
         "audioKey": "yue/0b8e6d95f607.mp3",
-        "explainAudioKey": "yue/396c25836847.mp3"
+        "explainAudioKey": "yue/396c25836847.mp3",
+        "picUrl": "/api/pic/5449.png"
       }
     ],
     "math": null,
@@ -1655,7 +1701,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2458.png"
       },
       {
         "word": "mummy",
@@ -1685,7 +1732,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/26427.png"
       },
       {
         "word": "dad",
@@ -1710,7 +1758,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2497.png"
       },
       {
         "word": "daddy",
@@ -1740,7 +1789,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/31146.png"
       },
       {
         "word": "brother",
@@ -1775,7 +1825,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2423.png"
       },
       {
         "word": "sister",
@@ -1810,7 +1861,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2422.png"
       },
       {
         "word": "grandmother",
@@ -1865,7 +1917,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/23710.png"
       },
       {
         "word": "grandma",
@@ -1910,7 +1963,8 @@
             "k": "vowel",
             "sound": "a"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/23710.png"
       },
       {
         "word": "grandfather",
@@ -1965,7 +2019,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/23718.png"
       },
       {
         "word": "grandpa",
@@ -2010,7 +2065,8 @@
             "k": "vowel",
             "sound": "a"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/23718.png"
       },
       {
         "word": "family",
@@ -2050,7 +2106,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2392.png"
       },
       {
         "word": "relative",
@@ -2100,7 +2157,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2392.png"
       },
       {
         "word": "caring",
@@ -2130,7 +2188,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2339.png"
       },
       {
         "word": "loving",
@@ -2165,7 +2224,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/11178.png"
       },
       {
         "word": "helping",
@@ -2205,7 +2265,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37270.png"
       },
       {
         "word": "hugging",
@@ -2240,7 +2301,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4550.png"
       },
       {
         "word": "red",
@@ -2265,7 +2327,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "swatch": "#D64541"
       },
       {
         "word": "one",
@@ -2290,7 +2353,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2627.png"
       }
     ],
     "math": null,
@@ -2334,7 +2398,8 @@
         "charAudioKeys": [
           "yue/d439825edebe.mp3",
           "yue/b5cc46916f51.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5071.png"
       }
     ],
     "math": null,
@@ -2354,11 +2419,13 @@
     "items": [
       {
         "word": "狗",
-        "audioKey": "yue/e740f7b863fb.mp3"
+        "audioKey": "yue/e740f7b863fb.mp3",
+        "picUrl": "/api/pic/7202.png"
       },
       {
         "word": "貓",
-        "audioKey": "yue/c601e48dea11.mp3"
+        "audioKey": "yue/c601e48dea11.mp3",
+        "picUrl": "/api/pic/9879.png"
       },
       {
         "word": "小狗",
@@ -2366,7 +2433,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/e740f7b863fb.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/7202.png"
       },
       {
         "word": "小貓",
@@ -2374,7 +2442,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/c601e48dea11.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/9879.png"
       },
       {
         "word": "花貓",
@@ -2382,7 +2451,8 @@
         "charAudioKeys": [
           "yue/c227d6fe098a.mp3",
           "yue/c601e48dea11.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/34082.png"
       },
       {
         "word": "尾巴",
@@ -2390,7 +2460,8 @@
         "charAudioKeys": [
           "yue/f70dda9eff9c.mp3",
           "yue/15e5750a070f.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5967.png"
       }
     ],
     "math": null,
@@ -2410,19 +2481,23 @@
     "items": [
       {
         "word": "雞",
-        "audioKey": "yue/27d0ca5c048d.mp3"
+        "audioKey": "yue/27d0ca5c048d.mp3",
+        "picUrl": "/api/pic/2533.png"
       },
       {
         "word": "鴨",
-        "audioKey": "yue/e5be44be44ec.mp3"
+        "audioKey": "yue/e5be44be44ec.mp3",
+        "picUrl": "/api/pic/28479.png"
       },
       {
         "word": "牛",
-        "audioKey": "yue/244326f16ad4.mp3"
+        "audioKey": "yue/244326f16ad4.mp3",
+        "picUrl": "/api/pic/2609.png"
       },
       {
         "word": "羊",
-        "audioKey": "yue/eded841f6232.mp3"
+        "audioKey": "yue/eded841f6232.mp3",
+        "picUrl": "/api/pic/2489.png"
       },
       {
         "word": "小雞",
@@ -2430,7 +2505,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/27d0ca5c048d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/34076.png"
       },
       {
         "word": "小鴨",
@@ -2438,7 +2514,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/e5be44be44ec.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28479.png"
       },
       {
         "word": "小牛",
@@ -2446,7 +2523,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/244326f16ad4.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/26489.png"
       },
       {
         "word": "小羊",
@@ -2454,7 +2532,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/eded841f6232.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/34078.png"
       }
     ],
     "math": null,
@@ -2474,11 +2553,13 @@
     "items": [
       {
         "word": "魚",
-        "audioKey": "yue/c6ee1794f2c6.mp3"
+        "audioKey": "yue/c6ee1794f2c6.mp3",
+        "picUrl": "/api/pic/2520.png"
       },
       {
         "word": "石",
-        "audioKey": "yue/8c379e79caee.mp3"
+        "audioKey": "yue/8c379e79caee.mp3",
+        "picUrl": "/api/pic/6594.png"
       },
       {
         "word": "小魚",
@@ -2486,7 +2567,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/c6ee1794f2c6.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2520.png"
       },
       {
         "word": "魚肉",
@@ -2494,7 +2576,8 @@
         "charAudioKeys": [
           "yue/c6ee1794f2c6.mp3",
           "yue/abc60b6db51e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2520.png"
       },
       {
         "word": "石頭",
@@ -2502,7 +2585,8 @@
         "charAudioKeys": [
           "yue/8c379e79caee.mp3",
           "yue/a81872aa4696.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6594.png"
       },
       {
         "word": "青蛙",
@@ -2510,7 +2594,8 @@
         "charAudioKeys": [
           "yue/a262c1fb4d59.mp3",
           "yue/4fbaaed46e13.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28473.png"
       }
     ],
     "math": null,
@@ -2530,11 +2615,13 @@
     "items": [
       {
         "word": "果",
-        "audioKey": "yue/d6228bd97cc9.mp3"
+        "audioKey": "yue/d6228bd97cc9.mp3",
+        "picUrl": "/api/pic/28339.png"
       },
       {
         "word": "菜",
-        "audioKey": "yue/95cbbc8fbee2.mp3"
+        "audioKey": "yue/95cbbc8fbee2.mp3",
+        "picUrl": "/api/pic/29131.png"
       },
       {
         "word": "水果",
@@ -2542,7 +2629,8 @@
         "charAudioKeys": [
           "yue/25807036529c.mp3",
           "yue/d6228bd97cc9.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28339.png"
       },
       {
         "word": "白菜",
@@ -2550,7 +2638,8 @@
         "charAudioKeys": [
           "yue/c69b7eeba371.mp3",
           "yue/95cbbc8fbee2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2708.png"
       },
       {
         "word": "青菜",
@@ -2558,7 +2647,8 @@
         "charAudioKeys": [
           "yue/a262c1fb4d59.mp3",
           "yue/95cbbc8fbee2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/29131.png"
       },
       {
         "word": "蘋果",
@@ -2566,7 +2656,8 @@
         "charAudioKeys": [
           "yue/5cb6fb9f103e.mp3",
           "yue/d6228bd97cc9.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2462.png"
       }
     ],
     "math": null,
@@ -2586,11 +2677,13 @@
     "items": [
       {
         "word": "蛋",
-        "audioKey": "yue/6083b386308c.mp3"
+        "audioKey": "yue/6083b386308c.mp3",
+        "picUrl": "/api/pic/2427.png"
       },
       {
         "word": "兔",
-        "audioKey": "yue/59d6e05c8451.mp3"
+        "audioKey": "yue/59d6e05c8451.mp3",
+        "picUrl": "/api/pic/2351.png"
       },
       {
         "word": "雞蛋",
@@ -2598,7 +2691,8 @@
         "charAudioKeys": [
           "yue/27d0ca5c048d.mp3",
           "yue/6083b386308c.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2427.png"
       },
       {
         "word": "白兔",
@@ -2606,7 +2700,8 @@
         "charAudioKeys": [
           "yue/c69b7eeba371.mp3",
           "yue/59d6e05c8451.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2351.png"
       },
       {
         "word": "小兔",
@@ -2614,7 +2709,8 @@
         "charAudioKeys": [
           "yue/82550aaf1451.mp3",
           "yue/59d6e05c8451.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2351.png"
       },
       {
         "word": "復活蛋",
@@ -2623,7 +2719,8 @@
           "yue/d12b05263257.mp3",
           "yue/ac63d582a070.mp3",
           "yue/6083b386308c.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/12307.png"
       }
     ],
     "math": null,
@@ -2643,11 +2740,13 @@
     "items": [
       {
         "word": "奶",
-        "audioKey": "yue/c16f29aac2e4.mp3"
+        "audioKey": "yue/c16f29aac2e4.mp3",
+        "picUrl": "/api/pic/2445.png"
       },
       {
         "word": "肉",
-        "audioKey": "yue/abc60b6db51e.mp3"
+        "audioKey": "yue/abc60b6db51e.mp3",
+        "picUrl": "/api/pic/2316.png"
       },
       {
         "word": "牛奶",
@@ -2655,7 +2754,8 @@
         "charAudioKeys": [
           "yue/244326f16ad4.mp3",
           "yue/c16f29aac2e4.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2445.png"
       },
       {
         "word": "豆奶",
@@ -2663,7 +2763,8 @@
         "charAudioKeys": [
           "yue/095241d7b144.mp3",
           "yue/c16f29aac2e4.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2445.png"
       },
       {
         "word": "牛肉",
@@ -2671,7 +2772,8 @@
         "charAudioKeys": [
           "yue/244326f16ad4.mp3",
           "yue/abc60b6db51e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2316.png"
       },
       {
         "word": "羊肉",
@@ -2679,7 +2781,8 @@
         "charAudioKeys": [
           "yue/eded841f6232.mp3",
           "yue/abc60b6db51e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2316.png"
       },
       {
         "word": "魚肉",
@@ -2687,7 +2790,8 @@
         "charAudioKeys": [
           "yue/c6ee1794f2c6.mp3",
           "yue/abc60b6db51e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2520.png"
       },
       {
         "word": "豆腐",
@@ -2695,7 +2799,8 @@
         "charAudioKeys": [
           "yue/095241d7b144.mp3",
           "yue/60274de5ee13.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/38557.png"
       }
     ],
     "math": null,
@@ -2715,11 +2820,13 @@
     "items": [
       {
         "word": "瓜",
-        "audioKey": "yue/6bd3cb4d21fd.mp3"
+        "audioKey": "yue/6bd3cb4d21fd.mp3",
+        "picUrl": "/api/pic/2469.png"
       },
       {
         "word": "豆",
-        "audioKey": "yue/095241d7b144.mp3"
+        "audioKey": "yue/095241d7b144.mp3",
+        "picUrl": "/api/pic/8337.png"
       },
       {
         "word": "木瓜",
@@ -2727,7 +2834,8 @@
         "charAudioKeys": [
           "yue/3d04f8c0fff0.mp3",
           "yue/6bd3cb4d21fd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/16829.png"
       },
       {
         "word": "西瓜",
@@ -2735,7 +2843,8 @@
         "charAudioKeys": [
           "yue/44e8771c79e6.mp3",
           "yue/6bd3cb4d21fd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2557.png"
       },
       {
         "word": "青豆",
@@ -2743,7 +2852,8 @@
         "charAudioKeys": [
           "yue/a262c1fb4d59.mp3",
           "yue/095241d7b144.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/7182.png"
       },
       {
         "word": "大豆",
@@ -2751,7 +2861,8 @@
         "charAudioKeys": [
           "yue/f97dfe4bb3c6.mp3",
           "yue/095241d7b144.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3294.png"
       },
       {
         "word": "筷子",
@@ -2759,7 +2870,8 @@
         "charAudioKeys": [
           "yue/feae4aa4ce97.mp3",
           "yue/ddcf05e2cc00.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/32090.png"
       }
     ],
     "math": null,
@@ -2810,7 +2922,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6554.png"
       },
       {
         "word": "Tuesday",
@@ -2845,7 +2958,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6557.png"
       },
       {
         "word": "Wednesday",
@@ -2895,7 +3009,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6563.png"
       },
       {
         "word": "Thursday",
@@ -2930,7 +3045,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6536.png"
       },
       {
         "word": "Friday",
@@ -2965,7 +3081,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6629.png"
       },
       {
         "word": "Saturday",
@@ -3005,7 +3122,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6605.png"
       },
       {
         "word": "Sunday",
@@ -3040,7 +3158,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6478.png"
       },
       {
         "word": "caterpillar",
@@ -3090,7 +3209,8 @@
             "k": "vowel_team",
             "sound": "ar"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/16727.png"
       },
       {
         "word": "butterfly",
@@ -3135,7 +3255,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2465.png"
       },
       {
         "word": "cocoon",
@@ -3170,7 +3291,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/26012.png"
       },
       {
         "word": "wings",
@@ -3200,7 +3322,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5368.png"
       },
       {
         "word": "bug",
@@ -3225,7 +3348,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/28459.png"
       },
       {
         "word": "watermelon",
@@ -3280,7 +3404,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2557.png"
       },
       {
         "word": "cupcake",
@@ -3325,7 +3450,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8623.png"
       },
       {
         "word": "sausage",
@@ -3365,7 +3491,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6647.png"
       },
       {
         "word": "chocolate cake",
@@ -3439,7 +3566,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/29226.png"
       },
       {
         "word": "lollipop",
@@ -3484,7 +3612,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2701.png"
       },
       {
         "word": "cherry pie",
@@ -3528,7 +3657,8 @@
             "k": "vowel_team",
             "sound": "ie"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/16651.png"
       }
     ],
     "math": null,
@@ -3569,7 +3699,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3337.png"
       },
       {
         "word": "pig",
@@ -3594,7 +3725,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/pig.webp"
       },
       {
         "word": "cow",
@@ -3614,7 +3746,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2609.png"
       },
       {
         "word": "horse",
@@ -3644,7 +3777,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2294.png"
       },
       {
         "word": "chicken",
@@ -3679,7 +3813,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2533.png"
       },
       {
         "word": "duck",
@@ -3704,7 +3839,8 @@
             "k": "digraph",
             "sound": "ck"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/duck.webp"
       },
       {
         "word": "sheep",
@@ -3729,7 +3865,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2489.png"
       },
       {
         "word": "goat",
@@ -3754,7 +3891,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/goat.webp"
       },
       {
         "word": "goose",
@@ -3784,7 +3922,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2878.png"
       },
       {
         "word": "egg",
@@ -3804,7 +3943,8 @@
             "k": "digraph",
             "sound": "gg"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/egg.webp"
       },
       {
         "word": "wool",
@@ -3829,7 +3969,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2948.png"
       },
       {
         "word": "milk",
@@ -3859,7 +4000,8 @@
             "k": "cons",
             "sound": "k"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/milk.webp"
       },
       {
         "word": "farmer",
@@ -3889,7 +4031,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3338.png"
       },
       {
         "word": "tractor",
@@ -3929,7 +4072,8 @@
             "k": "vowel_team",
             "sound": "or"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2600.png"
       },
       {
         "word": "barn",
@@ -3954,7 +4098,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/27810.png"
       },
       {
         "word": "grass",
@@ -3984,7 +4129,8 @@
             "k": "digraph",
             "sound": "ss"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3113.png"
       }
     ],
     "math": null,
@@ -4030,7 +4176,8 @@
             "k": "vowel_team",
             "sound": "ey"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/monkey.webp"
       },
       {
         "word": "elephant",
@@ -4075,7 +4222,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/elephant.webp"
       },
       {
         "word": "giraffe",
@@ -4110,7 +4258,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2437.png"
       },
       {
         "word": "zebra",
@@ -4145,7 +4294,8 @@
             "k": "vowel",
             "sound": "a"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2324.png"
       },
       {
         "word": "tiger",
@@ -4175,7 +4325,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/tiger.webp"
       },
       {
         "word": "lion",
@@ -4205,7 +4356,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25187.png"
       },
       {
         "word": "snake",
@@ -4240,7 +4392,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/snake.webp"
       },
       {
         "word": "bear",
@@ -4260,7 +4413,8 @@
             "k": "vowel_team",
             "sound": "ear"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2868.png"
       },
       {
         "word": "hippo",
@@ -4290,7 +4444,8 @@
             "k": "vowel",
             "sound": "o"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2424.png"
       },
       {
         "word": "jungle",
@@ -4325,7 +4480,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3385.png"
       },
       {
         "word": "forest",
@@ -4360,7 +4516,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2666.png"
       },
       {
         "word": "wild",
@@ -4390,7 +4547,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7237.png"
       },
       {
         "word": "trunk",
@@ -4420,7 +4578,8 @@
             "k": "digraph",
             "sound": "nk"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7287.png"
       },
       {
         "word": "tail",
@@ -4445,7 +4604,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5967.png"
       },
       {
         "word": "features",
@@ -4480,7 +4640,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2684.png"
       }
     ],
     "math": null,
@@ -4526,7 +4687,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/12307.png"
       },
       {
         "word": "Easter eggs",
@@ -4575,7 +4737,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37452.png"
       },
       {
         "word": "egg hunt",
@@ -4619,7 +4782,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37453.png"
       },
       {
         "word": "chick",
@@ -4644,7 +4808,8 @@
             "k": "digraph",
             "sound": "ck"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34076.png"
       },
       {
         "word": "rabbit",
@@ -4679,7 +4844,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2351.png"
       },
       {
         "word": "basket",
@@ -4719,7 +4885,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3012.png"
       },
       {
         "word": "chocolate",
@@ -4769,7 +4936,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2334.png"
       },
       {
         "word": "Easter Bunny",
@@ -4823,7 +4991,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/39162.png"
       },
       {
         "word": "eating",
@@ -4853,7 +5022,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2349.png"
       },
       {
         "word": "finding",
@@ -4893,7 +5063,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/24774.png"
       },
       {
         "word": "giving",
@@ -4928,7 +5099,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/28431.png"
       },
       {
         "word": "sharing",
@@ -4958,7 +5130,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/15361.png"
       },
       {
         "word": "celebrating",
@@ -5018,7 +5191,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6969.png"
       }
     ],
     "math": null,
@@ -5064,7 +5238,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/12307.png"
       },
       {
         "word": "Easter eggs",
@@ -5113,7 +5288,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37452.png"
       },
       {
         "word": "egg hunt",
@@ -5157,7 +5333,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37453.png"
       },
       {
         "word": "chick",
@@ -5182,7 +5359,8 @@
             "k": "digraph",
             "sound": "ck"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34076.png"
       },
       {
         "word": "rabbit",
@@ -5217,7 +5395,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2351.png"
       },
       {
         "word": "basket",
@@ -5257,7 +5436,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3012.png"
       },
       {
         "word": "chocolate",
@@ -5307,7 +5487,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2334.png"
       },
       {
         "word": "Easter Bunny",
@@ -5361,7 +5542,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/39162.png"
       },
       {
         "word": "spring",
@@ -5396,7 +5578,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5553.png"
       },
       {
         "word": "flower",
@@ -5426,7 +5609,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3102.png"
       },
       {
         "word": "bunny",
@@ -5456,7 +5640,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2351.png"
       },
       {
         "word": "hop",
@@ -5481,7 +5666,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2804.png"
       },
       {
         "word": "jump",
@@ -5511,7 +5697,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2804.png"
       },
       {
         "word": "hide",
@@ -5541,7 +5728,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4642.png"
       }
     ],
     "math": null,
@@ -5582,7 +5770,8 @@
             "k": "digraph",
             "sound": "sh"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/fish.webp"
       },
       {
         "word": "octopus",
@@ -5627,7 +5816,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/octopus.webp"
       },
       {
         "word": "shark",
@@ -5652,7 +5842,8 @@
             "k": "cons",
             "sound": "k"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2589.png"
       },
       {
         "word": "turtle",
@@ -5687,7 +5878,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/10241.png"
       },
       {
         "word": "starfish",
@@ -5727,7 +5919,8 @@
             "k": "digraph",
             "sound": "sh"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3310.png"
       },
       {
         "word": "whale",
@@ -5757,7 +5950,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2268.png"
       },
       {
         "word": "dolphin",
@@ -5797,7 +5991,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2732.png"
       },
       {
         "word": "jellyfish",
@@ -5842,7 +6037,8 @@
             "k": "digraph",
             "sound": "sh"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2920.png"
       },
       {
         "word": "crab",
@@ -5872,7 +6068,8 @@
             "k": "cons",
             "sound": "b"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2312.png"
       },
       {
         "word": "lobster",
@@ -5912,7 +6109,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2947.png"
       },
       {
         "word": "frog",
@@ -5942,7 +6140,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/frog.webp"
       },
       {
         "word": "sea",
@@ -5962,7 +6161,8 @@
             "k": "vowel_team",
             "sound": "ea"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2925.png"
       },
       {
         "word": "ocean",
@@ -5992,7 +6192,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/32699.png"
       },
       {
         "word": "pond",
@@ -6022,7 +6223,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/39264.png"
       },
       {
         "word": "coral",
@@ -6052,7 +6254,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/35269.png"
       },
       {
         "word": "river",
@@ -6082,7 +6285,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2811.png"
       }
     ],
     "math": null,
@@ -6128,7 +6332,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6060.png"
       },
       {
         "word": "cub",
@@ -6153,7 +6358,8 @@
             "k": "cons",
             "sound": "b"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25187.png"
       },
       {
         "word": "calf",
@@ -6183,7 +6389,8 @@
             "k": "cons",
             "sound": "f"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/26489.png"
       },
       {
         "word": "lamb",
@@ -6213,7 +6420,8 @@
             "k": "cons",
             "sound": "b"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34078.png"
       },
       {
         "word": "kitten",
@@ -6248,7 +6456,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34082.png"
       },
       {
         "word": "puppy",
@@ -6278,7 +6487,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7202.png"
       },
       {
         "word": "piglet",
@@ -6318,7 +6528,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5954.png"
       },
       {
         "word": "foal",
@@ -6343,7 +6554,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2294.png"
       },
       {
         "word": "duckling",
@@ -6383,7 +6595,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/28479.png"
       },
       {
         "word": "kid",
@@ -6408,7 +6621,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7176.png"
       },
       {
         "word": "egg",
@@ -6428,7 +6642,8 @@
             "k": "digraph",
             "sound": "gg"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/egg.webp"
       },
       {
         "word": "young",
@@ -6453,7 +6668,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/10206.png"
       },
       {
         "word": "hatching",
@@ -6488,7 +6704,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/28409.png"
       },
       {
         "word": "feeding",
@@ -6523,7 +6740,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/11176.png"
       },
       {
         "word": "protecting",
@@ -6578,7 +6796,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6192.png"
       }
     ],
     "math": null,
@@ -6619,7 +6838,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8689.png"
       },
       {
         "word": "plant",
@@ -6654,7 +6874,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3143.png"
       },
       {
         "word": "flower",
@@ -6684,7 +6905,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3102.png"
       },
       {
         "word": "tree",
@@ -6709,7 +6931,8 @@
             "k": "vowel_team",
             "sound": "ee"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3057.png"
       },
       {
         "word": "roots",
@@ -6739,7 +6962,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3148.png"
       },
       {
         "word": "stem",
@@ -6769,7 +6993,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3159.png"
       },
       {
         "word": "leaves",
@@ -6804,7 +7029,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5077.png"
       },
       {
         "word": "petals",
@@ -6844,7 +7070,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34063.png"
       },
       {
         "word": "soil",
@@ -6869,7 +7096,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37339.png"
       },
       {
         "word": "water",
@@ -6899,7 +7127,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2248.png"
       },
       {
         "word": "sunlight",
@@ -6939,7 +7168,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2798.png"
       },
       {
         "word": "garden",
@@ -6974,7 +7204,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2974.png"
       },
       {
         "word": "grow",
@@ -6999,7 +7230,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7002.png"
       },
       {
         "word": "pot",
@@ -7024,7 +7256,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9086.png"
       }
     ],
     "math": null,
@@ -7075,7 +7308,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3160.png"
       },
       {
         "word": "soil",
@@ -7100,7 +7334,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37339.png"
       },
       {
         "word": "underground",
@@ -7155,7 +7390,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2729.png"
       },
       {
         "word": "tunnel",
@@ -7190,7 +7426,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8972.png"
       },
       {
         "word": "earthworm",
@@ -7225,7 +7462,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2935.png"
       },
       {
         "word": "mole",
@@ -7255,7 +7493,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9070.png"
       },
       {
         "word": "roots",
@@ -7285,7 +7524,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3148.png"
       },
       {
         "word": "vegetables",
@@ -7345,7 +7585,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/29131.png"
       },
       {
         "word": "dig",
@@ -7370,7 +7611,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5952.png"
       },
       {
         "word": "below",
@@ -7400,7 +7642,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5355.png"
       },
       {
         "word": "under",
@@ -7430,7 +7673,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7047.png"
       },
       {
         "word": "ocean",
@@ -7460,7 +7704,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/32699.png"
       },
       {
         "word": "grass",
@@ -7490,7 +7735,8 @@
             "k": "digraph",
             "sound": "ss"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3113.png"
       },
       {
         "word": "pipes",
@@ -7525,7 +7771,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/23963.png"
       }
     ],
     "math": null,
@@ -7586,7 +7833,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2738.png"
       },
       {
         "word": "teeth",
@@ -7611,7 +7859,8 @@
             "k": "digraph",
             "sound": "th"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2737.png"
       },
       {
         "word": "claws",
@@ -7641,7 +7890,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5477.png"
       },
       {
         "word": "tail",
@@ -7666,7 +7916,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5967.png"
       },
       {
         "word": "horns",
@@ -7696,7 +7947,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5978.png"
       },
       {
         "word": "wings",
@@ -7726,7 +7978,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5368.png"
       },
       {
         "word": "bones",
@@ -7761,7 +8014,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2972.png"
       },
       {
         "word": "fierce",
@@ -7796,7 +8050,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2374.png"
       },
       {
         "word": "volcano",
@@ -7841,7 +8096,8 @@
             "k": "vowel",
             "sound": "o"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6247.png"
       },
       {
         "word": "roar",
@@ -7866,7 +8122,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7235.png"
       },
       {
         "word": "stomp",
@@ -7901,7 +8158,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/16380.png"
       },
       {
         "word": "hunt",
@@ -7931,7 +8189,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8533.png"
       },
       {
         "word": "meat eater",
@@ -7975,7 +8234,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2316.png"
       },
       {
         "word": "plant eater",
@@ -8029,7 +8289,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5077.png"
       }
     ],
     "math": null,
@@ -8070,7 +8331,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/38270.png"
       },
       {
         "word": "aeroplane",
@@ -8120,7 +8382,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2264.png"
       },
       {
         "word": "helicopter",
@@ -8175,7 +8438,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2421.png"
       },
       {
         "word": "kite",
@@ -8205,7 +8469,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2350.png"
       },
       {
         "word": "clouds",
@@ -8240,7 +8505,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2883.png"
       },
       {
         "word": "stars",
@@ -8270,7 +8536,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6978.png"
       },
       {
         "word": "moon",
@@ -8295,7 +8562,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2933.png"
       },
       {
         "word": "rocket",
@@ -8330,7 +8598,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/rocket.webp"
       },
       {
         "word": "balloon",
@@ -8365,7 +8634,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2408.png"
       },
       {
         "word": "above",
@@ -8400,7 +8670,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5451.png"
       },
       {
         "word": "below",
@@ -8430,7 +8701,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5355.png"
       },
       {
         "word": "higher",
@@ -8455,7 +8727,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4557.png"
       },
       {
         "word": "lower",
@@ -8480,7 +8753,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5355.png"
       },
       {
         "word": "float",
@@ -8510,7 +8784,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/21876.png"
       },
       {
         "word": "fly",
@@ -8535,7 +8810,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2478.png"
       }
     ],
     "math": null,
@@ -9150,139 +9426,173 @@
     "items": [
       {
         "word": "上",
-        "audioKey": "yue/c20ea590b046.mp3"
+        "audioKey": "yue/c20ea590b046.mp3",
+        "picUrl": "/api/pic/5388.png"
       },
       {
         "word": "下",
-        "audioKey": "yue/fbff2484d7df.mp3"
+        "audioKey": "yue/fbff2484d7df.mp3",
+        "picUrl": "/api/pic/5355.png"
       },
       {
         "word": "大",
-        "audioKey": "yue/f97dfe4bb3c6.mp3"
+        "audioKey": "yue/f97dfe4bb3c6.mp3",
+        "picUrl": "/api/pic/4658.png"
       },
       {
         "word": "小",
-        "audioKey": "yue/82550aaf1451.mp3"
+        "audioKey": "yue/82550aaf1451.mp3",
+        "picUrl": "/api/pic/4716.png"
       },
       {
         "word": "山",
-        "audioKey": "yue/54ad1e7309c9.mp3"
+        "audioKey": "yue/54ad1e7309c9.mp3",
+        "picUrl": "/api/pic/2909.png"
       },
       {
         "word": "田",
-        "audioKey": "yue/e206e1ebfeec.mp3"
+        "audioKey": "yue/e206e1ebfeec.mp3",
+        "picUrl": "/api/pic/2683.png"
       },
       {
         "word": "石",
-        "audioKey": "yue/8c379e79caee.mp3"
+        "audioKey": "yue/8c379e79caee.mp3",
+        "picUrl": "/api/pic/6594.png"
       },
       {
         "word": "地",
-        "audioKey": "yue/a10e67926f30.mp3"
+        "audioKey": "yue/a10e67926f30.mp3",
+        "picUrl": "/api/pic/30014.png"
       },
       {
         "word": "花",
-        "audioKey": "yue/c227d6fe098a.mp3"
+        "audioKey": "yue/c227d6fe098a.mp3",
+        "picUrl": "/api/pic/3102.png"
       },
       {
         "word": "草",
-        "audioKey": "yue/df5ad98a6c71.mp3"
+        "audioKey": "yue/df5ad98a6c71.mp3",
+        "picUrl": "/api/pic/3113.png"
       },
       {
         "word": "樹",
-        "audioKey": "yue/c070746be56c.mp3"
+        "audioKey": "yue/c070746be56c.mp3",
+        "picUrl": "/api/pic/3057.png"
       },
       {
         "word": "葉",
-        "audioKey": "yue/9362333385e4.mp3"
+        "audioKey": "yue/9362333385e4.mp3",
+        "picUrl": "/api/pic/5077.png"
       },
       {
         "word": "竹",
-        "audioKey": "yue/67a098cc04cc.mp3"
+        "audioKey": "yue/67a098cc04cc.mp3",
+        "picUrl": "/api/pic/21413.png"
       },
       {
         "word": "木",
-        "audioKey": "yue/3d04f8c0fff0.mp3"
+        "audioKey": "yue/3d04f8c0fff0.mp3",
+        "picUrl": "/api/pic/3057.png"
       },
       {
         "word": "林",
-        "audioKey": "yue/ebce27f2364e.mp3"
+        "audioKey": "yue/ebce27f2364e.mp3",
+        "picUrl": "/api/pic/2666.png"
       },
       {
         "word": "森",
-        "audioKey": "yue/3c3de74af163.mp3"
+        "audioKey": "yue/3c3de74af163.mp3",
+        "picUrl": "/api/pic/2666.png"
       },
       {
         "word": "土",
-        "audioKey": "yue/30707671dc5a.mp3"
+        "audioKey": "yue/30707671dc5a.mp3",
+        "picUrl": "/api/pic/37339.png"
       },
       {
         "word": "風",
-        "audioKey": "yue/66f967339e54.mp3"
+        "audioKey": "yue/66f967339e54.mp3",
+        "picUrl": "/api/pic/23731.png"
       },
       {
         "word": "水",
-        "audioKey": "yue/25807036529c.mp3"
+        "audioKey": "yue/25807036529c.mp3",
+        "picUrl": "/api/pic/2248.png"
       },
       {
         "word": "火",
-        "audioKey": "yue/d1ddbb1651aa.mp3"
+        "audioKey": "yue/d1ddbb1651aa.mp3",
+        "picUrl": "/api/pic/4654.png"
       },
       {
         "word": "天",
-        "audioKey": "yue/e8486ef745d1.mp3"
+        "audioKey": "yue/e8486ef745d1.mp3",
+        "picUrl": "/api/pic/6978.png"
       },
       {
         "word": "日",
-        "audioKey": "yue/903f28b270ba.mp3"
+        "audioKey": "yue/903f28b270ba.mp3",
+        "picUrl": "/api/pic/2798.png"
       },
       {
         "word": "月",
-        "audioKey": "yue/ba884e0052f5.mp3"
+        "audioKey": "yue/ba884e0052f5.mp3",
+        "picUrl": "/api/pic/2933.png"
       },
       {
         "word": "星",
-        "audioKey": "yue/11283b2bdeda.mp3"
+        "audioKey": "yue/11283b2bdeda.mp3",
+        "picUrl": "/api/pic/2752.png"
       },
       {
         "word": "泥",
-        "audioKey": "yue/a4a1b51ef61e.mp3"
+        "audioKey": "yue/a4a1b51ef61e.mp3",
+        "picUrl": "/api/pic/5908.png"
       },
       {
         "word": "沙",
-        "audioKey": "yue/3d10731d3e88.mp3"
+        "audioKey": "yue/3d10731d3e88.mp3",
+        "picUrl": "/api/pic/4565.png"
       },
       {
         "word": "河",
-        "audioKey": "yue/94df5cc82d99.mp3"
+        "audioKey": "yue/94df5cc82d99.mp3",
+        "picUrl": "/api/pic/2811.png"
       },
       {
         "word": "海",
-        "audioKey": "yue/70c669d31e4d.mp3"
+        "audioKey": "yue/70c669d31e4d.mp3",
+        "picUrl": "/api/pic/2925.png"
       },
       {
         "word": "雨",
-        "audioKey": "yue/0173b5a751b3.mp3"
+        "audioKey": "yue/0173b5a751b3.mp3",
+        "picUrl": "/api/pic/3123.png"
       },
       {
         "word": "雲",
-        "audioKey": "yue/fe2e33f59e3b.mp3"
+        "audioKey": "yue/fe2e33f59e3b.mp3",
+        "picUrl": "/api/pic/2883.png"
       },
       {
         "word": "雪",
-        "audioKey": "yue/6e12c80fbf3c.mp3"
+        "audioKey": "yue/6e12c80fbf3c.mp3",
+        "picUrl": "/api/pic/3135.png"
       },
       {
         "word": "雷",
-        "audioKey": "yue/c892379d3e91.mp3"
+        "audioKey": "yue/c892379d3e91.mp3",
+        "picUrl": "/api/pic/34545.png"
       },
       {
         "word": "電",
-        "audioKey": "yue/5df5a6976d91.mp3"
+        "audioKey": "yue/5df5a6976d91.mp3",
+        "picUrl": "/api/pic/34545.png"
       },
       {
         "word": "光",
-        "audioKey": "yue/5fbccef410f8.mp3"
+        "audioKey": "yue/5fbccef410f8.mp3",
+        "picUrl": "/api/pic/4679.png"
       }
     ],
     "math": null,
@@ -9302,99 +9612,123 @@
     "items": [
       {
         "word": "貓",
-        "audioKey": "yue/c601e48dea11.mp3"
+        "audioKey": "yue/c601e48dea11.mp3",
+        "picUrl": "/api/pic/9879.png"
       },
       {
         "word": "狗",
-        "audioKey": "yue/e740f7b863fb.mp3"
+        "audioKey": "yue/e740f7b863fb.mp3",
+        "picUrl": "/api/pic/7202.png"
       },
       {
         "word": "魚",
-        "audioKey": "yue/c6ee1794f2c6.mp3"
+        "audioKey": "yue/c6ee1794f2c6.mp3",
+        "picUrl": "/api/pic/2520.png"
       },
       {
         "word": "兔",
-        "audioKey": "yue/59d6e05c8451.mp3"
+        "audioKey": "yue/59d6e05c8451.mp3",
+        "picUrl": "/api/pic/2351.png"
       },
       {
         "word": "雞",
-        "audioKey": "yue/27d0ca5c048d.mp3"
+        "audioKey": "yue/27d0ca5c048d.mp3",
+        "picUrl": "/api/pic/2533.png"
       },
       {
         "word": "鴨",
-        "audioKey": "yue/e5be44be44ec.mp3"
+        "audioKey": "yue/e5be44be44ec.mp3",
+        "picUrl": "/api/pic/28479.png"
       },
       {
         "word": "羊",
-        "audioKey": "yue/eded841f6232.mp3"
+        "audioKey": "yue/eded841f6232.mp3",
+        "picUrl": "/api/pic/2489.png"
       },
       {
         "word": "豬",
-        "audioKey": "yue/0fbd70e778b8.mp3"
+        "audioKey": "yue/0fbd70e778b8.mp3",
+        "picUrl": "/api/pic/24972.png"
       },
       {
         "word": "龜",
-        "audioKey": "yue/2d8ce90d0992.mp3"
+        "audioKey": "yue/2d8ce90d0992.mp3",
+        "picUrl": "/api/pic/10241.png"
       },
       {
         "word": "象",
-        "audioKey": "yue/32ea5c018ab0.mp3"
+        "audioKey": "yue/32ea5c018ab0.mp3",
+        "picUrl": "/api/pic/2372.png"
       },
       {
         "word": "猴",
-        "audioKey": "yue/c713cfa8d538.mp3"
+        "audioKey": "yue/c713cfa8d538.mp3",
+        "picUrl": "/api/pic/2477.png"
       },
       {
         "word": "牛",
-        "audioKey": "yue/244326f16ad4.mp3"
+        "audioKey": "yue/244326f16ad4.mp3",
+        "picUrl": "/api/pic/2609.png"
       },
       {
         "word": "虎",
-        "audioKey": "yue/abfba30801f6.mp3"
+        "audioKey": "yue/abfba30801f6.mp3",
+        "picUrl": "/api/pic/2590.png"
       },
       {
         "word": "蛇",
-        "audioKey": "yue/3f7b2d9bb9ca.mp3"
+        "audioKey": "yue/3f7b2d9bb9ca.mp3",
+        "picUrl": "/api/pic/2568.png"
       },
       {
         "word": "鳥",
-        "audioKey": "yue/236088b5db6e.mp3"
+        "audioKey": "yue/236088b5db6e.mp3",
+        "picUrl": "/api/pic/6923.png"
       },
       {
         "word": "馬",
-        "audioKey": "yue/8dc0fd5ebbe4.mp3"
+        "audioKey": "yue/8dc0fd5ebbe4.mp3",
+        "picUrl": "/api/pic/2294.png"
       },
       {
         "word": "青",
-        "audioKey": "yue/a262c1fb4d59.mp3"
+        "audioKey": "yue/a262c1fb4d59.mp3",
+        "swatch": "#2F8F6B"
       },
       {
         "word": "蛙",
-        "audioKey": "yue/4fbaaed46e13.mp3"
+        "audioKey": "yue/4fbaaed46e13.mp3",
+        "picUrl": "/api/pic/28473.png"
       },
       {
         "word": "蝌",
-        "audioKey": "yue/75e768cb7b7a.mp3"
+        "audioKey": "yue/75e768cb7b7a.mp3",
+        "picUrl": "/api/pic/25389.png"
       },
       {
         "word": "蚪",
-        "audioKey": "yue/1ec6ba37caf9.mp3"
+        "audioKey": "yue/1ec6ba37caf9.mp3",
+        "picUrl": "/api/pic/25389.png"
       },
       {
         "word": "毛",
-        "audioKey": "yue/c9dc376458e4.mp3"
+        "audioKey": "yue/c9dc376458e4.mp3",
+        "picUrl": "/api/pic/5545.png"
       },
       {
         "word": "蟲",
-        "audioKey": "yue/76790ed66f55.mp3"
+        "audioKey": "yue/76790ed66f55.mp3",
+        "picUrl": "/api/pic/7134.png"
       },
       {
         "word": "蝴",
-        "audioKey": "yue/701bc58adc9e.mp3"
+        "audioKey": "yue/701bc58adc9e.mp3",
+        "picUrl": "/api/pic/2465.png"
       },
       {
         "word": "蝶",
-        "audioKey": "yue/25b61c8c6255.mp3"
+        "audioKey": "yue/25b61c8c6255.mp3",
+        "picUrl": "/api/pic/2465.png"
       }
     ],
     "math": null,
@@ -9414,67 +9748,83 @@
     "items": [
       {
         "word": "眼",
-        "audioKey": "yue/b4088f162fd3.mp3"
+        "audioKey": "yue/b4088f162fd3.mp3",
+        "picUrl": "/api/pic/6573.png"
       },
       {
         "word": "耳",
-        "audioKey": "yue/09233280e020.mp3"
+        "audioKey": "yue/09233280e020.mp3",
+        "picUrl": "/api/pic/2871.png"
       },
       {
         "word": "口",
-        "audioKey": "yue/dde75f08bec2.mp3"
+        "audioKey": "yue/dde75f08bec2.mp3",
+        "picUrl": "/api/pic/2663.png"
       },
       {
         "word": "鼻",
-        "audioKey": "yue/66388f5c9686.mp3"
+        "audioKey": "yue/66388f5c9686.mp3",
+        "picUrl": "/api/pic/2887.png"
       },
       {
         "word": "牙",
-        "audioKey": "yue/36643418f275.mp3"
+        "audioKey": "yue/36643418f275.mp3",
+        "picUrl": "/api/pic/10267.png"
       },
       {
         "word": "手",
-        "audioKey": "yue/598e9b693f72.mp3"
+        "audioKey": "yue/598e9b693f72.mp3",
+        "picUrl": "/api/pic/2928.png"
       },
       {
         "word": "腳",
-        "audioKey": "yue/ff7ab03fa72f.mp3"
+        "audioKey": "yue/ff7ab03fa72f.mp3",
+        "picUrl": "/api/pic/25327.png"
       },
       {
         "word": "心",
-        "audioKey": "yue/c308eb65bf31.mp3"
+        "audioKey": "yue/c308eb65bf31.mp3",
+        "picUrl": "/api/pic/2715.png"
       },
       {
         "word": "舌",
-        "audioKey": "yue/7285714ebc3f.mp3"
+        "audioKey": "yue/7285714ebc3f.mp3",
+        "picUrl": "/api/pic/2944.png"
       },
       {
         "word": "眉",
-        "audioKey": "yue/6b3f7d4526ef.mp3"
+        "audioKey": "yue/6b3f7d4526ef.mp3",
+        "picUrl": "/api/pic/3011.png"
       },
       {
         "word": "腰",
-        "audioKey": "yue/d7f6487a8a91.mp3"
+        "audioKey": "yue/d7f6487a8a91.mp3",
+        "picUrl": "/api/pic/3000.png"
       },
       {
         "word": "臉",
-        "audioKey": "yue/0bde81985cff.mp3"
+        "audioKey": "yue/0bde81985cff.mp3",
+        "picUrl": "/api/pic/2684.png"
       },
       {
         "word": "身",
-        "audioKey": "yue/abb138fa7c41.mp3"
+        "audioKey": "yue/abb138fa7c41.mp3",
+        "picUrl": "/api/pic/2728.png"
       },
       {
         "word": "背",
-        "audioKey": "yue/e5704176f78f.mp3"
+        "audioKey": "yue/e5704176f78f.mp3",
+        "picUrl": "/api/pic/2748.png"
       },
       {
         "word": "臂",
-        "audioKey": "yue/1f9e9ed4238c.mp3"
+        "audioKey": "yue/1f9e9ed4238c.mp3",
+        "picUrl": "/api/pic/2669.png"
       },
       {
         "word": "孔",
-        "audioKey": "yue/185b194751e1.mp3"
+        "audioKey": "yue/185b194751e1.mp3",
+        "picUrl": "/api/pic/21455.png"
       }
     ],
     "math": null,
@@ -9494,35 +9844,43 @@
     "items": [
       {
         "word": "菜",
-        "audioKey": "yue/95cbbc8fbee2.mp3"
+        "audioKey": "yue/95cbbc8fbee2.mp3",
+        "picUrl": "/api/pic/29131.png"
       },
       {
         "word": "瓜",
-        "audioKey": "yue/6bd3cb4d21fd.mp3"
+        "audioKey": "yue/6bd3cb4d21fd.mp3",
+        "picUrl": "/api/pic/2469.png"
       },
       {
         "word": "米",
-        "audioKey": "yue/8d243454895c.mp3"
+        "audioKey": "yue/8d243454895c.mp3",
+        "picUrl": "/api/pic/6911.png"
       },
       {
         "word": "果",
-        "audioKey": "yue/d6228bd97cc9.mp3"
+        "audioKey": "yue/d6228bd97cc9.mp3",
+        "picUrl": "/api/pic/28339.png"
       },
       {
         "word": "橙",
-        "audioKey": "yue/3c0ecc714c3c.mp3"
+        "audioKey": "yue/3c0ecc714c3c.mp3",
+        "picUrl": "/api/pic/2483.png"
       },
       {
         "word": "蕉",
-        "audioKey": "yue/eb65c0bbb04d.mp3"
+        "audioKey": "yue/eb65c0bbb04d.mp3",
+        "picUrl": "/api/pic/2530.png"
       },
       {
         "word": "梨",
-        "audioKey": "yue/66e67303cf90.mp3"
+        "audioKey": "yue/66e67303cf90.mp3",
+        "picUrl": "/api/pic/2561.png"
       },
       {
         "word": "桃",
-        "audioKey": "yue/8879348706f4.mp3"
+        "audioKey": "yue/8879348706f4.mp3",
+        "picUrl": "/api/pic/2468.png"
       },
       {
         "word": "食飯",
@@ -9530,7 +9888,8 @@
         "charAudioKeys": [
           "yue/1e09a97e2e97.mp3",
           "yue/b1baf8a7b24b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2349.png"
       },
       {
         "word": "喝湯",
@@ -9538,23 +9897,28 @@
         "charAudioKeys": [
           "yue/3bb221392614.mp3",
           "yue/ca43e7d7c79e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2573.png"
       },
       {
         "word": "肉",
-        "audioKey": "yue/abc60b6db51e.mp3"
+        "audioKey": "yue/abc60b6db51e.mp3",
+        "picUrl": "/api/pic/2316.png"
       },
       {
         "word": "豆",
-        "audioKey": "yue/095241d7b144.mp3"
+        "audioKey": "yue/095241d7b144.mp3",
+        "picUrl": "/api/pic/8337.png"
       },
       {
         "word": "蛋",
-        "audioKey": "yue/6083b386308c.mp3"
+        "audioKey": "yue/6083b386308c.mp3",
+        "picUrl": "/api/pic/2427.png"
       },
       {
         "word": "蝦",
-        "audioKey": "yue/c1caf3a02ae0.mp3"
+        "audioKey": "yue/c1caf3a02ae0.mp3",
+        "picUrl": "/api/pic/8350.png"
       },
       {
         "word": "蕃茄",
@@ -9562,31 +9926,38 @@
         "charAudioKeys": [
           "yue/857aeef67c9a.mp3",
           "yue/d59be821c9ab.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2594.png"
       },
       {
         "word": "糕",
-        "audioKey": "yue/2e80e3f3c255.mp3"
+        "audioKey": "yue/2e80e3f3c255.mp3",
+        "picUrl": "/api/pic/8706.png"
       },
       {
         "word": "莓",
-        "audioKey": "yue/13ba7c52405e.mp3"
+        "audioKey": "yue/13ba7c52405e.mp3",
+        "picUrl": "/api/pic/2400.png"
       },
       {
         "word": "甜",
-        "audioKey": "yue/6c876680cf54.mp3"
+        "audioKey": "yue/6c876680cf54.mp3",
+        "picUrl": "/api/pic/2686.png"
       },
       {
         "word": "酸",
-        "audioKey": "yue/191f63b983ae.mp3"
+        "audioKey": "yue/191f63b983ae.mp3",
+        "picUrl": "/api/pic/3022.png"
       },
       {
         "word": "苦",
-        "audioKey": "yue/ccc444c1044a.mp3"
+        "audioKey": "yue/ccc444c1044a.mp3",
+        "picUrl": "/api/pic/30928.png"
       },
       {
         "word": "辣",
-        "audioKey": "yue/1b798216d0e0.mp3"
+        "audioKey": "yue/1b798216d0e0.mp3",
+        "picUrl": "/api/pic/32013.png"
       },
       {
         "word": "米飯",
@@ -9594,19 +9965,23 @@
         "charAudioKeys": [
           "yue/8d243454895c.mp3",
           "yue/b1baf8a7b24b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6911.png"
       },
       {
         "word": "雞",
-        "audioKey": "yue/27d0ca5c048d.mp3"
+        "audioKey": "yue/27d0ca5c048d.mp3",
+        "picUrl": "/api/pic/4952.png"
       },
       {
         "word": "牛",
-        "audioKey": "yue/244326f16ad4.mp3"
+        "audioKey": "yue/244326f16ad4.mp3",
+        "picUrl": "/api/pic/2609.png"
       },
       {
         "word": "豬",
-        "audioKey": "yue/0fbd70e778b8.mp3"
+        "audioKey": "yue/0fbd70e778b8.mp3",
+        "picUrl": "/api/pic/24972.png"
       },
       {
         "word": "魚肉",
@@ -9614,7 +9989,8 @@
         "charAudioKeys": [
           "yue/c6ee1794f2c6.mp3",
           "yue/abc60b6db51e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6502.png"
       },
       {
         "word": "牛奶",
@@ -9622,7 +9998,8 @@
         "charAudioKeys": [
           "yue/244326f16ad4.mp3",
           "yue/c16f29aac2e4.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2445.png"
       },
       {
         "word": "青菜",
@@ -9630,7 +10007,8 @@
         "charAudioKeys": [
           "yue/a262c1fb4d59.mp3",
           "yue/95cbbc8fbee2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/29131.png"
       },
       {
         "word": "青豆",
@@ -9638,7 +10016,8 @@
         "charAudioKeys": [
           "yue/a262c1fb4d59.mp3",
           "yue/095241d7b144.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/7182.png"
       },
       {
         "word": "茄瓜",
@@ -9646,7 +10025,8 @@
         "charAudioKeys": [
           "yue/d59be821c9ab.mp3",
           "yue/6bd3cb4d21fd.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2660.png"
       },
       {
         "word": "三文治",
@@ -9655,7 +10035,8 @@
           "yue/adc1d65a76ed.mp3",
           "yue/d26d2c4366a8.mp3",
           "yue/14f16837419f.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2281.png"
       },
       {
         "word": "芝士",
@@ -9663,7 +10044,8 @@
         "charAudioKeys": [
           "yue/c7d009c4a16f.mp3",
           "yue/14f189453749.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2541.png"
       },
       {
         "word": "火腿",
@@ -9671,7 +10053,8 @@
         "charAudioKeys": [
           "yue/d1ddbb1651aa.mp3",
           "yue/0560a93ae540.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2433.png"
       },
       {
         "word": "香腸",
@@ -9679,7 +10062,8 @@
         "charAudioKeys": [
           "yue/67773802a29c.mp3",
           "yue/357e7c47ee25.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6647.png"
       }
     ],
     "math": null,
@@ -9699,87 +10083,108 @@
     "items": [
       {
         "word": "上",
-        "audioKey": "yue/c20ea590b046.mp3"
+        "audioKey": "yue/c20ea590b046.mp3",
+        "picUrl": "/api/pic/5388.png"
       },
       {
         "word": "下",
-        "audioKey": "yue/fbff2484d7df.mp3"
+        "audioKey": "yue/fbff2484d7df.mp3",
+        "picUrl": "/api/pic/5355.png"
       },
       {
         "word": "左",
-        "audioKey": "yue/ef481fdf5357.mp3"
+        "audioKey": "yue/ef481fdf5357.mp3",
+        "picUrl": "/api/pic/4672.png"
       },
       {
         "word": "右",
-        "audioKey": "yue/c019dca4550e.mp3"
+        "audioKey": "yue/c019dca4550e.mp3",
+        "picUrl": "/api/pic/4624.png"
       },
       {
         "word": "大",
-        "audioKey": "yue/f97dfe4bb3c6.mp3"
+        "audioKey": "yue/f97dfe4bb3c6.mp3",
+        "picUrl": "/api/pic/4658.png"
       },
       {
         "word": "小",
-        "audioKey": "yue/82550aaf1451.mp3"
+        "audioKey": "yue/82550aaf1451.mp3",
+        "picUrl": "/api/pic/4716.png"
       },
       {
         "word": "多",
-        "audioKey": "yue/abcfb9fc9430.mp3"
+        "audioKey": "yue/abcfb9fc9430.mp3",
+        "picUrl": "/api/pic/40006.png"
       },
       {
         "word": "少",
-        "audioKey": "yue/8b4072fb1864.mp3"
+        "audioKey": "yue/8b4072fb1864.mp3",
+        "picUrl": "/api/pic/5546.png"
       },
       {
         "word": "哭",
-        "audioKey": "yue/c8cf024c1b84.mp3"
+        "audioKey": "yue/c8cf024c1b84.mp3",
+        "picUrl": "/api/pic/3239.png"
       },
       {
         "word": "笑",
-        "audioKey": "yue/d53a6c211678.mp3"
+        "audioKey": "yue/d53a6c211678.mp3",
+        "picUrl": "/api/pic/13354.png"
       },
       {
         "word": "冷",
-        "audioKey": "yue/4204fe8119ba.mp3"
+        "audioKey": "yue/4204fe8119ba.mp3",
+        "picUrl": "/api/pic/4652.png"
       },
       {
         "word": "暖",
-        "audioKey": "yue/b0eeb3027394.mp3"
+        "audioKey": "yue/b0eeb3027394.mp3",
+        "picUrl": "/api/pic/8521.png"
       },
       {
         "word": "長",
-        "audioKey": "yue/5e8ba10d9645.mp3"
+        "audioKey": "yue/5e8ba10d9645.mp3",
+        "picUrl": "/api/pic/4675.png"
       },
       {
         "word": "中",
-        "audioKey": "yue/0b8e6d95f607.mp3"
+        "audioKey": "yue/0b8e6d95f607.mp3",
+        "picUrl": "/api/pic/5449.png"
       },
       {
         "word": "短",
-        "audioKey": "yue/42ead3e533f8.mp3"
+        "audioKey": "yue/42ead3e533f8.mp3",
+        "picUrl": "/api/pic/4615.png"
       },
       {
         "word": "粗",
-        "audioKey": "yue/e4564d4d140f.mp3"
+        "audioKey": "yue/e4564d4d140f.mp3",
+        "picUrl": "/api/pic/34017.png"
       },
       {
         "word": "細",
-        "audioKey": "yue/c1c9816c79a1.mp3"
+        "audioKey": "yue/c1c9816c79a1.mp3",
+        "picUrl": "/api/pic/10200.png"
       },
       {
         "word": "來",
-        "audioKey": "yue/da582c1771b3.mp3"
+        "audioKey": "yue/da582c1771b3.mp3",
+        "picUrl": "/api/pic/11708.png"
       },
       {
         "word": "去",
-        "audioKey": "yue/54f854d6593a.mp3"
+        "audioKey": "yue/54f854d6593a.mp3",
+        "picUrl": "/api/pic/2432.png"
       },
       {
         "word": "出",
-        "audioKey": "yue/65d6d39b6ac0.mp3"
+        "audioKey": "yue/65d6d39b6ac0.mp3",
+        "picUrl": "/api/pic/11364.png"
       },
       {
         "word": "入",
-        "audioKey": "yue/73ef56f875d0.mp3"
+        "audioKey": "yue/73ef56f875d0.mp3",
+        "picUrl": "/api/pic/2742.png"
       }
     ],
     "math": null,
@@ -9799,67 +10204,83 @@
     "items": [
       {
         "word": "爸",
-        "audioKey": "yue/bbd0003857c2.mp3"
+        "audioKey": "yue/bbd0003857c2.mp3",
+        "picUrl": "/api/pic/2497.png"
       },
       {
         "word": "媽",
-        "audioKey": "yue/b585a1030a22.mp3"
+        "audioKey": "yue/b585a1030a22.mp3",
+        "picUrl": "/api/pic/2458.png"
       },
       {
         "word": "男",
-        "audioKey": "yue/74de277c16d0.mp3"
+        "audioKey": "yue/74de277c16d0.mp3",
+        "picUrl": "/api/pic/7176.png"
       },
       {
         "word": "女",
-        "audioKey": "yue/13bd7092b7ef.mp3"
+        "audioKey": "yue/13bd7092b7ef.mp3",
+        "picUrl": "/api/pic/27509.png"
       },
       {
         "word": "哥",
-        "audioKey": "yue/c1974013f9b0.mp3"
+        "audioKey": "yue/c1974013f9b0.mp3",
+        "picUrl": "/api/pic/2423.png"
       },
       {
         "word": "弟",
-        "audioKey": "yue/2431eb4eea59.mp3"
+        "audioKey": "yue/2431eb4eea59.mp3",
+        "picUrl": "/api/pic/2423.png"
       },
       {
         "word": "姐",
-        "audioKey": "yue/ea366774c8b0.mp3"
+        "audioKey": "yue/ea366774c8b0.mp3",
+        "picUrl": "/api/pic/2422.png"
       },
       {
         "word": "妹",
-        "audioKey": "yue/3954cc341c33.mp3"
+        "audioKey": "yue/3954cc341c33.mp3",
+        "picUrl": "/api/pic/2422.png"
       },
       {
         "word": "叔",
-        "audioKey": "yue/1cb15a846100.mp3"
+        "audioKey": "yue/1cb15a846100.mp3",
+        "picUrl": "/api/pic/30255.png"
       },
       {
         "word": "姨",
-        "audioKey": "yue/a90543c9cf8d.mp3"
+        "audioKey": "yue/a90543c9cf8d.mp3",
+        "picUrl": "/api/pic/30271.png"
       },
       {
         "word": "婆",
-        "audioKey": "yue/154f314f11fa.mp3"
+        "audioKey": "yue/154f314f11fa.mp3",
+        "picUrl": "/api/pic/23710.png"
       },
       {
         "word": "爺",
-        "audioKey": "yue/cb72d447a648.mp3"
+        "audioKey": "yue/cb72d447a648.mp3",
+        "picUrl": "/api/pic/23718.png"
       },
       {
         "word": "我",
-        "audioKey": "yue/539e05432a39.mp3"
+        "audioKey": "yue/539e05432a39.mp3",
+        "picUrl": "/api/pic/2617.png"
       },
       {
         "word": "你",
-        "audioKey": "yue/1b6c6dbad938.mp3"
+        "audioKey": "yue/1b6c6dbad938.mp3",
+        "picUrl": "/api/pic/2608.png"
       },
       {
         "word": "他",
-        "audioKey": "yue/9596eaf14a54.mp3"
+        "audioKey": "yue/9596eaf14a54.mp3",
+        "picUrl": "/api/pic/6480.png"
       },
       {
         "word": "她",
-        "audioKey": "yue/38f5be7e1b55.mp3"
+        "audioKey": "yue/38f5be7e1b55.mp3",
+        "picUrl": "/api/pic/7028.png"
       }
     ],
     "math": null,
@@ -9929,7 +10350,8 @@
         "charAudioKeys": [
           "yue/d9f374f86a8b.mp3",
           "yue/642c085fe26e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2986.png"
       },
       {
         "word": "顏色",
@@ -9962,47 +10384,58 @@
         "charAudioKeys": [
           "yue/76251154e26d.mp3",
           "yue/f6d4576a9b39.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/4549.png"
       },
       {
         "word": "燈",
-        "audioKey": "yue/54f5591217ae.mp3"
+        "audioKey": "yue/54f5591217ae.mp3",
+        "picUrl": "/api/pic/4936.png"
       },
       {
         "word": "窗",
-        "audioKey": "yue/51e4b1b13601.mp3"
+        "audioKey": "yue/51e4b1b13601.mp3",
+        "picUrl": "/api/pic/2611.png"
       },
       {
         "word": "櫃",
-        "audioKey": "yue/606e4c9b65db.mp3"
+        "audioKey": "yue/606e4c9b65db.mp3",
+        "picUrl": "/api/pic/23753.png"
       },
       {
         "word": "刀",
-        "audioKey": "yue/47ad22f2fc3e.mp3"
+        "audioKey": "yue/47ad22f2fc3e.mp3",
+        "picUrl": "/api/pic/4931.png"
       },
       {
         "word": "叉",
-        "audioKey": "yue/47f00705676e.mp3"
+        "audioKey": "yue/47f00705676e.mp3",
+        "picUrl": "/api/pic/2588.png"
       },
       {
         "word": "筷",
-        "audioKey": "yue/feae4aa4ce97.mp3"
+        "audioKey": "yue/feae4aa4ce97.mp3",
+        "picUrl": "/api/pic/32090.png"
       },
       {
         "word": "匙",
-        "audioKey": "yue/ba83dc5800ab.mp3"
+        "audioKey": "yue/ba83dc5800ab.mp3",
+        "picUrl": "/api/pic/2362.png"
       },
       {
         "word": "杯",
-        "audioKey": "yue/aae582e833ad.mp3"
+        "audioKey": "yue/aae582e833ad.mp3",
+        "picUrl": "/api/pic/2582.png"
       },
       {
         "word": "碗",
-        "audioKey": "yue/9dad04f80f68.mp3"
+        "audioKey": "yue/9dad04f80f68.mp3",
+        "picUrl": "/api/pic/3257.png"
       },
       {
         "word": "碟",
-        "audioKey": "yue/5bfc581a7b7b.mp3"
+        "audioKey": "yue/5bfc581a7b7b.mp3",
+        "picUrl": "/api/pic/16857.png"
       }
     ],
     "math": null,
@@ -10026,23 +10459,28 @@
         "charAudioKeys": [
           "yue/5a3063201457.mp3",
           "yue/81edf4e8f087.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/7233.png"
       },
       {
         "word": "裙",
-        "audioKey": "yue/98bb926bf132.mp3"
+        "audioKey": "yue/98bb926bf132.mp3",
+        "picUrl": "/api/pic/2391.png"
       },
       {
         "word": "褲",
-        "audioKey": "yue/46f63af42c4d.mp3"
+        "audioKey": "yue/46f63af42c4d.mp3",
+        "picUrl": "/api/pic/2565.png"
       },
       {
         "word": "鞋",
-        "audioKey": "yue/c90fde3ca591.mp3"
+        "audioKey": "yue/c90fde3ca591.mp3",
+        "picUrl": "/api/pic/32922.png"
       },
       {
         "word": "帽",
-        "audioKey": "yue/b60406a1d021.mp3"
+        "audioKey": "yue/b60406a1d021.mp3",
+        "picUrl": "/api/pic/2572.png"
       },
       {
         "word": "毛巾",
@@ -10050,11 +10488,13 @@
         "charAudioKeys": [
           "yue/c9dc376458e4.mp3",
           "yue/3b18878e0428.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2593.png"
       },
       {
         "word": "布",
-        "audioKey": "yue/f4b55686d776.mp3"
+        "audioKey": "yue/f4b55686d776.mp3",
+        "picUrl": "/api/pic/3402.png"
       }
     ],
     "math": null,
@@ -10078,7 +10518,8 @@
         "charAudioKeys": [
           "yue/58fd08ff7e8d.mp3",
           "yue/c214943b5ce8.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2339.png"
       },
       {
         "word": "巴士",
@@ -10086,7 +10527,8 @@
         "charAudioKeys": [
           "yue/15e5750a070f.mp3",
           "yue/14f189453749.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2262.png"
       },
       {
         "word": "飛機",
@@ -10094,11 +10536,13 @@
         "charAudioKeys": [
           "yue/d1cb12f69013.mp3",
           "yue/d6d225bb905b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/9205.png"
       },
       {
         "word": "船",
-        "audioKey": "yue/e1fcc0c311d1.mp3"
+        "audioKey": "yue/e1fcc0c311d1.mp3",
+        "picUrl": "/api/pic/2273.png"
       }
     ],
     "math": null,
@@ -10122,7 +10566,8 @@
         "charAudioKeys": [
           "yue/0d053bd63e7e.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28002.png"
       },
       {
         "word": "警察",
@@ -10130,7 +10575,8 @@
         "charAudioKeys": [
           "yue/60048b4c6433.mp3",
           "yue/8d41eeefeb3d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "消防員",
@@ -10139,7 +10585,8 @@
           "yue/6ff374ecbded.mp3",
           "yue/ac2a91db86ef.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11193.png"
       },
       {
         "word": "廚師",
@@ -10147,7 +10594,8 @@
         "charAudioKeys": [
           "yue/9be914c8b51d.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6985.png"
       },
       {
         "word": "農夫",
@@ -10155,7 +10603,8 @@
         "charAudioKeys": [
           "yue/2ee47ca07a7c.mp3",
           "yue/ed94fef59d59.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3338.png"
       },
       {
         "word": "司機",
@@ -10163,7 +10612,8 @@
         "charAudioKeys": [
           "yue/4a13e6e6cb85.mp3",
           "yue/d6d225bb905b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/32916.png"
       },
       {
         "word": "郵差",
@@ -10171,7 +10621,8 @@
         "charAudioKeys": [
           "yue/145b5f694e33.mp3",
           "yue/fbb9379bda49.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2690.png"
       },
       {
         "word": "獸醫",
@@ -10179,7 +10630,8 @@
         "charAudioKeys": [
           "yue/eb3226873dfe.mp3",
           "yue/be08a13c74d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11392.png"
       },
       {
         "word": "護士",
@@ -10187,7 +10639,8 @@
         "charAudioKeys": [
           "yue/9597cf65059d.mp3",
           "yue/14f189453749.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/35239.png"
       }
     ],
     "math": null,
@@ -10211,7 +10664,8 @@
         "charAudioKeys": [
           "yue/4aa72c3657af.mp3",
           "yue/7e5ec24aa2c7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3082.png"
       },
       {
         "word": "課室",
@@ -10219,11 +10673,13 @@
         "charAudioKeys": [
           "yue/82ed11516bba.mp3",
           "yue/4bce48f37e03.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/9814.png"
       },
       {
         "word": "班",
-        "audioKey": "yue/318c36802389.mp3"
+        "audioKey": "yue/318c36802389.mp3",
+        "picUrl": "/api/pic/9814.png"
       },
       {
         "word": "書包",
@@ -10231,7 +10687,8 @@
         "charAudioKeys": [
           "yue/cfd8447c9841.mp3",
           "yue/502952ba820e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2475.png"
       },
       {
         "word": "書本",
@@ -10239,7 +10696,8 @@
         "charAudioKeys": [
           "yue/cfd8447c9841.mp3",
           "yue/d22b6bb82b63.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25191.png"
       }
     ],
     "math": null,
@@ -10265,7 +10723,8 @@
         "charAudioKeys": [
           "yue/1abc2a1d2517.mp3",
           "yue/a0fa2797048d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2439.png"
       },
       {
         "word": "操場",
@@ -10275,7 +10734,8 @@
         "charAudioKeys": [
           "yue/da99f9cb978b.mp3",
           "yue/771cad767af9.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2859.png"
       },
       {
         "word": "幼稚園",
@@ -10286,7 +10746,8 @@
           "yue/3adce95fc310.mp3",
           "yue/44a0304ec205.mp3",
           "yue/f702b7c0678e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/39661.png"
       },
       {
         "word": "老師",
@@ -10296,7 +10757,8 @@
         "charAudioKeys": [
           "yue/0d053bd63e7e.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28002.png"
       },
       {
         "word": "同學",
@@ -10306,7 +10768,8 @@
         "charAudioKeys": [
           "yue/e8b24d440fdb.mp3",
           "yue/4aa72c3657af.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/39421.png"
       },
       {
         "word": "學校",
@@ -10316,7 +10779,8 @@
         "charAudioKeys": [
           "yue/4aa72c3657af.mp3",
           "yue/7e5ec24aa2c7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3082.png"
       },
       {
         "word": "圖書",
@@ -10326,7 +10790,8 @@
         "charAudioKeys": [
           "yue/522000a9231e.mp3",
           "yue/cfd8447c9841.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25191.png"
       },
       {
         "word": "書本",
@@ -10336,7 +10801,8 @@
         "charAudioKeys": [
           "yue/cfd8447c9841.mp3",
           "yue/d22b6bb82b63.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25191.png"
       },
       {
         "word": "功課",
@@ -10346,7 +10812,8 @@
         "charAudioKeys": [
           "yue/5ba79d276166.mp3",
           "yue/82ed11516bba.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11228.png"
       },
       {
         "word": "課本",
@@ -10356,7 +10823,8 @@
         "charAudioKeys": [
           "yue/82ed11516bba.mp3",
           "yue/d22b6bb82b63.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25191.png"
       },
       {
         "word": "校服",
@@ -10366,7 +10834,8 @@
         "charAudioKeys": [
           "yue/7e5ec24aa2c7.mp3",
           "yue/81edf4e8f087.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3229.png"
       },
       {
         "word": "校工",
@@ -10376,7 +10845,8 @@
         "charAudioKeys": [
           "yue/7e5ec24aa2c7.mp3",
           "yue/22d5211ce29f.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3238.png"
       },
       {
         "word": "書包",
@@ -10386,7 +10856,8 @@
         "charAudioKeys": [
           "yue/cfd8447c9841.mp3",
           "yue/502952ba820e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2475.png"
       },
       {
         "word": "校車",
@@ -10396,7 +10867,8 @@
         "charAudioKeys": [
           "yue/7e5ec24aa2c7.mp3",
           "yue/c214943b5ce8.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/32370.png"
       },
       {
         "word": "上課",
@@ -10406,7 +10878,8 @@
         "charAudioKeys": [
           "yue/c20ea590b046.mp3",
           "yue/82ed11516bba.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/9814.png"
       }
     ],
     "math": null,
@@ -10430,7 +10903,8 @@
         "charAudioKeys": [
           "yue/be08a13c74d1.mp3",
           "yue/149c22874c7c.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3116.png"
       },
       {
         "word": "學校",
@@ -10438,7 +10912,8 @@
         "charAudioKeys": [
           "yue/4aa72c3657af.mp3",
           "yue/7e5ec24aa2c7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10242.png"
       },
       {
         "word": "火場",
@@ -10446,7 +10921,8 @@
         "charAudioKeys": [
           "yue/d1ddbb1651aa.mp3",
           "yue/771cad767af9.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/21531.png"
       },
       {
         "word": "農場",
@@ -10454,15 +10930,18 @@
         "charAudioKeys": [
           "yue/2ee47ca07a7c.mp3",
           "yue/771cad767af9.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3337.png"
       },
       {
         "word": "我",
-        "audioKey": "yue/539e05432a39.mp3"
+        "audioKey": "yue/539e05432a39.mp3",
+        "picUrl": "/api/pic/3030.png"
       },
       {
         "word": "家",
-        "audioKey": "yue/6a8ea7531239.mp3"
+        "audioKey": "yue/6a8ea7531239.mp3",
+        "picUrl": "/api/pic/2317.png"
       },
       {
         "word": "廚房",
@@ -10470,7 +10949,8 @@
         "charAudioKeys": [
           "yue/9be914c8b51d.mp3",
           "yue/e2cc072e4717.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10753.png"
       }
     ],
     "math": null,
@@ -10494,7 +10974,8 @@
         "charAudioKeys": [
           "yue/49f74e9bc642.mp3",
           "yue/edb15f5f2f3b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2315.png"
       },
       {
         "word": "跳舞",
@@ -10502,7 +10983,8 @@
         "charAudioKeys": [
           "yue/425d2726fa9d.mp3",
           "yue/3363976de1fa.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/31434.png"
       },
       {
         "word": "游泳",
@@ -10510,7 +10992,8 @@
         "charAudioKeys": [
           "yue/87683f1d8b31.mp3",
           "yue/23c555cb8c2d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/31460.png"
       },
       {
         "word": "跑步",
@@ -10518,7 +11001,8 @@
         "charAudioKeys": [
           "yue/2bed45f8342d.mp3",
           "yue/7fcbe46b7f05.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2719.png"
       },
       {
         "word": "跳高",
@@ -10526,7 +11010,8 @@
         "charAudioKeys": [
           "yue/425d2726fa9d.mp3",
           "yue/528bcb9403ff.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2804.png"
       },
       {
         "word": "跳遠",
@@ -10534,7 +11019,8 @@
         "charAudioKeys": [
           "yue/425d2726fa9d.mp3",
           "yue/e27cd2ddcc26.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2804.png"
       },
       {
         "word": "足球",
@@ -10542,7 +11028,8 @@
         "charAudioKeys": [
           "yue/a484363318bf.mp3",
           "yue/1b56c7360eab.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/7137.png"
       },
       {
         "word": "籃球",
@@ -10550,7 +11037,8 @@
         "charAudioKeys": [
           "yue/b93e1bcf4c11.mp3",
           "yue/1b56c7360eab.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10166.png"
       }
     ],
     "math": null,
@@ -10570,11 +11058,13 @@
     "items": [
       {
         "word": "看",
-        "audioKey": "yue/3c39f338cbfe.mp3"
+        "audioKey": "yue/3c39f338cbfe.mp3",
+        "picUrl": "/api/pic/21466.png"
       },
       {
         "word": "走",
-        "audioKey": "yue/db5b882298ca.mp3"
+        "audioKey": "yue/db5b882298ca.mp3",
+        "picUrl": "/api/pic/3251.png"
       },
       {
         "word": "喜歡",
@@ -10582,7 +11072,8 @@
         "charAudioKeys": [
           "yue/baafe8373343.mp3",
           "yue/dcbb1020407c.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2418.png"
       }
     ],
     "math": null,
@@ -10608,7 +11099,8 @@
         "charAudioKeys": [
           "yue/66388f5c9686.mp3",
           "yue/ddcf05e2cc00.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2887.png"
       },
       {
         "word": "看風景",
@@ -10619,7 +11111,8 @@
           "yue/3c39f338cbfe.mp3",
           "yue/66f967339e54.mp3",
           "yue/1c48fd6875b6.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10304.png"
       },
       {
         "word": "聽音樂",
@@ -10630,7 +11123,8 @@
           "yue/f132481c61a2.mp3",
           "yue/ee1855491d57.mp3",
           "yue/d02e1a46de71.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2746.png"
       },
       {
         "word": "寫字",
@@ -10640,7 +11134,8 @@
         "charAudioKeys": [
           "yue/92736495f986.mp3",
           "yue/fc87a00bccd6.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2380.png"
       },
       {
         "word": "走路",
@@ -10650,7 +11145,8 @@
         "charAudioKeys": [
           "yue/db5b882298ca.mp3",
           "yue/3803ddf272a7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/31917.png"
       },
       {
         "word": "唱歌",
@@ -10660,25 +11156,29 @@
         "charAudioKeys": [
           "yue/49f74e9bc642.mp3",
           "yue/edb15f5f2f3b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2315.png"
       },
       {
         "word": "手",
         "explain": "可以用嚟拎嘢、拍手同寫字嘅身體部位。",
         "audioKey": "yue/598e9b693f72.mp3",
-        "explainAudioKey": "yue/a671fb14d748.mp3"
+        "explainAudioKey": "yue/a671fb14d748.mp3",
+        "picUrl": "/api/pic/2928.png"
       },
       {
         "word": "頭",
         "explain": "頭上有眼睛、耳朵、鼻子同嘴巴。",
         "audioKey": "yue/a81872aa4696.mp3",
-        "explainAudioKey": "yue/a640e72983e9.mp3"
+        "explainAudioKey": "yue/a640e72983e9.mp3",
+        "picUrl": "/api/pic/2673.png"
       },
       {
         "word": "腳",
         "explain": "可以用嚟企、行路同跳嘅身體部位。",
         "audioKey": "yue/ff7ab03fa72f.mp3",
-        "explainAudioKey": "yue/b101363d8ff6.mp3"
+        "explainAudioKey": "yue/b101363d8ff6.mp3",
+        "picUrl": "/api/pic/25327.png"
       },
       {
         "word": "眼睛",
@@ -10688,13 +11188,15 @@
         "charAudioKeys": [
           "yue/b4088f162fd3.mp3",
           "yue/bc67b62c0882.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2876.png"
       },
       {
         "word": "哭",
         "explain": "傷心或者唔舒服時，可能會喊同流眼淚。",
         "audioKey": "yue/c8cf024c1b84.mp3",
-        "explainAudioKey": "yue/e0ae8c967644.mp3"
+        "explainAudioKey": "yue/e0ae8c967644.mp3",
+        "picUrl": "/api/pic/3239.png"
       },
       {
         "word": "耳朵",
@@ -10704,7 +11206,8 @@
         "charAudioKeys": [
           "yue/09233280e020.mp3",
           "yue/e3d568dd01a7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2871.png"
       },
       {
         "word": "男孩子",
@@ -10715,7 +11218,8 @@
           "yue/74de277c16d0.mp3",
           "yue/fb85095ba464.mp3",
           "yue/ddcf05e2cc00.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/7176.png"
       },
       {
         "word": "女孩子",
@@ -10726,7 +11230,8 @@
           "yue/13bd7092b7ef.mp3",
           "yue/fb85095ba464.mp3",
           "yue/ddcf05e2cc00.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/27509.png"
       },
       {
         "word": "呼吸",
@@ -10736,7 +11241,8 @@
         "charAudioKeys": [
           "yue/d6bec58d8f19.mp3",
           "yue/ba6823e4add2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/34409.png"
       },
       {
         "word": "嘴巴",
@@ -10746,13 +11252,15 @@
         "charAudioKeys": [
           "yue/f1993260c47f.mp3",
           "yue/15e5750a070f.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2663.png"
       },
       {
         "word": "笑",
         "explain": "開心時露出笑容或者發出笑聲。",
         "audioKey": "yue/d53a6c211678.mp3",
-        "explainAudioKey": "yue/ce424b0dfdee.mp3"
+        "explainAudioKey": "yue/ce424b0dfdee.mp3",
+        "picUrl": "/api/pic/13354.png"
       }
     ],
     "math": null,
@@ -10774,7 +11282,8 @@
         "word": "家",
         "explain": "同家人一齊生活嘅地方。",
         "audioKey": "yue/6a8ea7531239.mp3",
-        "explainAudioKey": "yue/34ed9a39a2b9.mp3"
+        "explainAudioKey": "yue/34ed9a39a2b9.mp3",
+        "picUrl": "/api/pic/2317.png"
       },
       {
         "word": "睡覺",
@@ -10784,7 +11293,8 @@
         "charAudioKeys": [
           "yue/0abbccf1abc6.mp3",
           "yue/f95972fd9bf2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2369.png"
       },
       {
         "word": "洗菜",
@@ -10794,7 +11304,8 @@
         "charAudioKeys": [
           "yue/10e7dd8b4b77.mp3",
           "yue/95cbbc8fbee2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5496.png"
       },
       {
         "word": "洗澡",
@@ -10804,7 +11315,8 @@
         "charAudioKeys": [
           "yue/10e7dd8b4b77.mp3",
           "yue/7c7be6c3cc51.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11244.png"
       },
       {
         "word": "做功課",
@@ -10815,7 +11327,8 @@
           "yue/8b379fb13360.mp3",
           "yue/5ba79d276166.mp3",
           "yue/82ed11516bba.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11228.png"
       },
       {
         "word": "看電視",
@@ -10826,7 +11339,8 @@
           "yue/3c39f338cbfe.mp3",
           "yue/5df5a6976d91.mp3",
           "yue/42ac2d595b7e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2782.png"
       },
       {
         "word": "書房",
@@ -10836,7 +11350,8 @@
         "charAudioKeys": [
           "yue/cfd8447c9841.mp3",
           "yue/e2cc072e4717.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2387.png"
       },
       {
         "word": "睡房",
@@ -10846,7 +11361,8 @@
         "charAudioKeys": [
           "yue/0abbccf1abc6.mp3",
           "yue/e2cc072e4717.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5988.png"
       },
       {
         "word": "浴室",
@@ -10856,7 +11372,8 @@
         "charAudioKeys": [
           "yue/782ec05134c0.mp3",
           "yue/4bce48f37e03.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/33954.png"
       },
       {
         "word": "廚房",
@@ -10866,7 +11383,8 @@
         "charAudioKeys": [
           "yue/9be914c8b51d.mp3",
           "yue/e2cc072e4717.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10753.png"
       },
       {
         "word": "客廳",
@@ -10876,7 +11394,8 @@
         "charAudioKeys": [
           "yue/49c31be89173.mp3",
           "yue/4d6ad1f24dfb.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6211.png"
       },
       {
         "word": "注意",
@@ -10886,7 +11405,8 @@
         "charAudioKeys": [
           "yue/592d451e0136.mp3",
           "yue/aeeab824bf9e.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25355.png"
       },
       {
         "word": "安全",
@@ -10896,7 +11416,8 @@
         "charAudioKeys": [
           "yue/4641a3383913.mp3",
           "yue/0beb9b7c789f.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5962.png"
       },
       {
         "word": "媽媽",
@@ -10906,7 +11427,8 @@
         "charAudioKeys": [
           "yue/b585a1030a22.mp3",
           "yue/b585a1030a22.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2458.png"
       },
       {
         "word": "爸爸",
@@ -10916,7 +11438,8 @@
         "charAudioKeys": [
           "yue/bbd0003857c2.mp3",
           "yue/bbd0003857c2.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2497.png"
       },
       {
         "word": "妹妹",
@@ -10926,7 +11449,8 @@
         "charAudioKeys": [
           "yue/3954cc341c33.mp3",
           "yue/3954cc341c33.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2422.png"
       },
       {
         "word": "姐姐",
@@ -10936,7 +11460,8 @@
         "charAudioKeys": [
           "yue/ea366774c8b0.mp3",
           "yue/ea366774c8b0.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2422.png"
       },
       {
         "word": "弟弟",
@@ -10946,7 +11471,8 @@
         "charAudioKeys": [
           "yue/2431eb4eea59.mp3",
           "yue/2431eb4eea59.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2423.png"
       },
       {
         "word": "哥哥",
@@ -10956,7 +11482,8 @@
         "charAudioKeys": [
           "yue/c1974013f9b0.mp3",
           "yue/c1974013f9b0.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2423.png"
       },
       {
         "word": "電器用品",
@@ -10968,7 +11495,8 @@
           "yue/5ec5816bf796.mp3",
           "yue/d4fac568c58c.mp3",
           "yue/6be5ec9fd04f.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/25498.png"
       }
     ],
     "math": null,
@@ -11008,7 +11536,8 @@
             "k": "cons",
             "sound": "b"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7795.png"
       },
       {
         "word": "help",
@@ -11037,7 +11566,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4570.png"
       },
       {
         "word": "police officer",
@@ -11105,7 +11635,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "firefighter",
@@ -11150,7 +11681,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/11193.png"
       },
       {
         "word": "dentist",
@@ -11194,7 +11726,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2733.png"
       },
       {
         "word": "doctor",
@@ -11229,7 +11762,8 @@
             "k": "vowel_team",
             "sound": "or"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2467.png"
       },
       {
         "word": "nurse",
@@ -11258,7 +11792,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/35239.png"
       },
       {
         "word": "teacher",
@@ -11288,7 +11823,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/28002.png"
       },
       {
         "word": "postal worker",
@@ -11351,7 +11887,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2690.png"
       },
       {
         "word": "shop assistant",
@@ -11419,7 +11956,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37808.png"
       },
       {
         "word": "adult",
@@ -11453,7 +11991,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6886.png"
       },
       {
         "word": "child",
@@ -11482,7 +12021,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7176.png"
       },
       {
         "word": "elderly",
@@ -11521,7 +12061,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/36217.png"
       },
       {
         "word": "musician",
@@ -11570,7 +12111,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2890.png"
       },
       {
         "word": "artist",
@@ -11604,7 +12146,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34767.png"
       },
       {
         "word": "cleaner",
@@ -11638,7 +12181,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3238.png"
       },
       {
         "word": "chef",
@@ -11662,7 +12206,8 @@
             "k": "cons",
             "sound": "f"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6985.png"
       },
       {
         "word": "medicine",
@@ -11711,7 +12256,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8163.png"
       },
       {
         "word": "hose",
@@ -11740,7 +12286,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2929.png"
       },
       {
         "word": "handcuffs",
@@ -11789,7 +12336,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3307.png"
       },
       {
         "word": "injection",
@@ -11828,7 +12376,8 @@
             "k": "vowel_team",
             "sound": "tion"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/31702.png"
       },
       {
         "word": "caring",
@@ -11857,7 +12406,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2339.png"
       },
       {
         "word": "waiting",
@@ -11891,7 +12441,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/16091.png"
       },
       {
         "word": "treating",
@@ -11930,7 +12481,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3302.png"
       },
       {
         "word": "helping",
@@ -11969,7 +12521,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37270.png"
       },
       {
         "word": "protecting",
@@ -12023,7 +12576,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6192.png"
       },
       {
         "word": "teaching",
@@ -12058,7 +12612,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/26809.png"
       },
       {
         "word": "delivering",
@@ -12107,7 +12662,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/17038.png"
       },
       {
         "word": "shopping",
@@ -12141,7 +12697,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9058.png"
       },
       {
         "word": "learning",
@@ -12176,7 +12733,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8029.png"
       },
       {
         "word": "playing",
@@ -12210,7 +12768,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2439.png"
       },
       {
         "word": "blue",
@@ -12234,7 +12793,8 @@
             "k": "vowel_team",
             "sound": "ue"
           }
-        ]
+        ],
+        "swatch": "#2F6DB5"
       },
       {
         "word": "three",
@@ -12258,7 +12818,8 @@
             "k": "vowel_team",
             "sound": "ee"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2629.png"
       }
     ],
     "math": null,
@@ -12327,7 +12888,8 @@
           "M 36 96 L 164 96",
           "M 100 48 Q 96 130 40 172",
           "M 102 98 Q 128 146 166 172"
-        ]
+        ],
+        "picUrl": "/api/pic/38270.png"
       },
       {
         "word": "小",
@@ -12336,7 +12898,8 @@
           "M 100 34 L 100 168 L 80 152",
           "M 64 82 Q 52 118 36 142",
           "M 136 82 Q 152 116 166 142"
-        ]
+        ],
+        "picUrl": "/api/pic/4716.png"
       },
       {
         "word": "早",
@@ -12348,7 +12911,8 @@
           "M 58 96 L 142 96",
           "M 34 132 L 166 132",
           "M 100 96 L 100 176"
-        ]
+        ],
+        "picUrl": "/api/pic/25704.png"
       },
       {
         "word": "木",
@@ -12358,7 +12922,8 @@
           "M 100 28 L 100 176",
           "M 98 82 Q 70 128 36 156",
           "M 102 82 Q 130 128 166 156"
-        ]
+        ],
+        "picUrl": "/api/pic/3057.png"
       }
     ],
     "math": null,
@@ -12430,7 +12995,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6964.png"
       },
       {
         "word": "house",
@@ -12459,7 +13025,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2317.png"
       },
       {
         "word": "park",
@@ -12484,7 +13051,8 @@
             "k": "cons",
             "sound": "k"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2859.png"
       },
       {
         "word": "clinic",
@@ -12523,7 +13091,8 @@
             "k": "cons",
             "sound": "c"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3116.png"
       },
       {
         "word": "hospital",
@@ -12572,7 +13141,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3116.png"
       },
       {
         "word": "fire station",
@@ -12620,7 +13190,8 @@
             "k": "vowel_team",
             "sound": "tion"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3140.png"
       },
       {
         "word": "police station",
@@ -12683,7 +13254,8 @@
             "k": "vowel_team",
             "sound": "tion"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3083.png"
       },
       {
         "word": "school",
@@ -12712,7 +13284,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3082.png"
       },
       {
         "word": "supermarket",
@@ -12767,7 +13340,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3389.png"
       },
       {
         "word": "library",
@@ -12806,7 +13380,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3065.png"
       },
       {
         "word": "post office",
@@ -12864,7 +13439,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/36233.png"
       },
       {
         "word": "shopping mall",
@@ -12917,7 +13493,8 @@
             "k": "digraph",
             "sound": "ll"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/15551.png"
       },
       {
         "word": "train station",
@@ -12970,7 +13547,8 @@
             "k": "vowel_team",
             "sound": "tion"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3099.png"
       },
       {
         "word": "salon",
@@ -13004,7 +13582,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2849.png"
       },
       {
         "word": "ocean",
@@ -13033,7 +13612,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/32699.png"
       },
       {
         "word": "river",
@@ -13062,7 +13642,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2811.png"
       },
       {
         "word": "road",
@@ -13086,7 +13667,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5946.png"
       },
       {
         "word": "building",
@@ -13130,7 +13712,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/35655.png"
       },
       {
         "word": "going",
@@ -13154,7 +13737,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2432.png"
       },
       {
         "word": "visiting",
@@ -13198,7 +13782,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4772.png"
       },
       {
         "word": "relaxing",
@@ -13242,7 +13827,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37858.png"
       },
       {
         "word": "cleaning",
@@ -13281,7 +13867,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/22791.png"
       },
       {
         "word": "paying attention",
@@ -13339,7 +13926,8 @@
             "k": "vowel_team",
             "sound": "tion"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25355.png"
       }
     ],
     "math": null,
@@ -13392,7 +13980,8 @@
         "paths": [
           "M 44 50 L 154 50 Q 150 132 132 166 L 112 152",
           "M 94 52 Q 82 118 42 162"
-        ]
+        ],
+        "picUrl": "/api/pic/4931.png"
       },
       {
         "word": "月",
@@ -13402,7 +13991,8 @@
           "M 64 36 L 140 36 L 140 170 L 122 154",
           "M 64 82 L 140 82",
           "M 64 122 L 140 122"
-        ]
+        ],
+        "picUrl": "/api/pic/2933.png"
       }
     ],
     "math": null,
@@ -13472,7 +14062,8 @@
             "k": "vowel_team",
             "sound": "ey"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4630.png"
       },
       {
         "word": "shop",
@@ -13497,7 +14088,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/35695.png"
       },
       {
         "word": "price tag",
@@ -13550,7 +14142,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9874.png"
       },
       {
         "word": "cashier",
@@ -13584,7 +14177,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3001.png"
       },
       {
         "word": "supermarket",
@@ -13639,7 +14233,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3389.png"
       },
       {
         "word": "toy shop",
@@ -13677,7 +14272,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/11385.png"
       },
       {
         "word": "clothes shop",
@@ -13735,7 +14331,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4885.png"
       },
       {
         "word": "shoe shop",
@@ -13778,7 +14375,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2776.png"
       },
       {
         "word": "book shop",
@@ -13821,7 +14419,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2941.png"
       },
       {
         "word": "bakery",
@@ -13855,7 +14454,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/39486.png"
       },
       {
         "word": "florist",
@@ -13894,7 +14494,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3318.png"
       },
       {
         "word": "cheap",
@@ -13918,7 +14519,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4574.png"
       },
       {
         "word": "expensive",
@@ -13972,7 +14574,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4589.png"
       },
       {
         "word": "Octopus card",
@@ -14035,7 +14638,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4751.png"
       },
       {
         "word": "coins",
@@ -14064,7 +14668,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8633.png"
       },
       {
         "word": "card",
@@ -14088,7 +14693,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/17208.png"
       },
       {
         "word": "cart",
@@ -14112,7 +14718,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/21506.png"
       },
       {
         "word": "shopping bag",
@@ -14165,7 +14772,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/27616.png"
       },
       {
         "word": "shopping",
@@ -14199,7 +14807,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9058.png"
       },
       {
         "word": "buying",
@@ -14233,7 +14842,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6457.png"
       },
       {
         "word": "paying",
@@ -14262,7 +14872,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9014.png"
       },
       {
         "word": "lining up",
@@ -14310,7 +14921,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/36391.png"
       },
       {
         "word": "taking turns",
@@ -14368,7 +14980,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8109.png"
       },
       {
         "word": "pink",
@@ -14392,7 +15005,8 @@
             "k": "digraph",
             "sound": "nk"
           }
-        ]
+        ],
+        "swatch": "#E88FA6"
       },
       {
         "word": "four",
@@ -14416,7 +15030,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2630.png"
       }
     ],
     "math": null,
@@ -14472,7 +15087,8 @@
           "M 100 46 L 100 156",
           "M 46 102 L 154 102",
           "M 46 156 L 154 156"
-        ]
+        ],
+        "picUrl": "/api/pic/2683.png"
       },
       {
         "word": "山",
@@ -14481,7 +15097,8 @@
           "M 100 36 L 100 154",
           "M 44 82 L 44 156 L 156 156",
           "M 156 80 L 156 164"
-        ]
+        ],
+        "picUrl": "/api/pic/2909.png"
       },
       {
         "word": "石",
@@ -14492,7 +15109,8 @@
           "M 70 106 L 70 166",
           "M 70 106 L 152 106 L 152 166",
           "M 70 160 L 152 160"
-        ]
+        ],
+        "picUrl": "/api/pic/6594.png"
       }
     ],
     "math": null,
@@ -14573,7 +15191,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/12293.png"
       },
       {
         "word": "unhealthy",
@@ -14617,7 +15236,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2419.png"
       },
       {
         "word": "salt",
@@ -14646,7 +15266,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25576.png"
       },
       {
         "word": "sugar",
@@ -14675,7 +15296,8 @@
             "k": "vowel_team",
             "sound": "ar"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25560.png"
       },
       {
         "word": "fat",
@@ -14699,7 +15321,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/26110.png"
       },
       {
         "word": "vegetables",
@@ -14759,7 +15382,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/29131.png"
       },
       {
         "word": "fruit",
@@ -14794,7 +15418,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/28339.png"
       },
       {
         "word": "meat",
@@ -14818,7 +15443,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2316.png"
       },
       {
         "word": "dairy",
@@ -14842,7 +15468,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2445.png"
       },
       {
         "word": "balanced",
@@ -14891,7 +15518,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/11256.png"
       },
       {
         "word": "body",
@@ -14920,7 +15548,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2728.png"
       },
       {
         "word": "portions",
@@ -14949,7 +15578,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/37270.png"
       },
       {
         "word": "meal",
@@ -14973,7 +15603,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4611.png"
       },
       {
         "word": "diet",
@@ -14997,7 +15628,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/11239.png"
       },
       {
         "word": "fresh",
@@ -15026,7 +15658,8 @@
             "k": "digraph",
             "sound": "sh"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2462.png"
       },
       {
         "word": "frozen",
@@ -15065,7 +15698,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7128.png"
       },
       {
         "word": "fast food",
@@ -15113,7 +15747,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2419.png"
       },
       {
         "word": "breakfast",
@@ -15162,7 +15797,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4626.png"
       },
       {
         "word": "lunch",
@@ -15191,7 +15827,8 @@
             "k": "digraph",
             "sound": "ch"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4611.png"
       },
       {
         "word": "dinner",
@@ -15220,7 +15857,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4592.png"
       },
       {
         "word": "snack",
@@ -15249,7 +15887,8 @@
             "k": "digraph",
             "sound": "ck"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/29090.png"
       },
       {
         "word": "eating",
@@ -15278,7 +15917,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2349.png"
       },
       {
         "word": "drinking",
@@ -15317,7 +15957,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4575.png"
       },
       {
         "word": "cooking",
@@ -15352,7 +15993,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2342.png"
       },
       {
         "word": "growing",
@@ -15386,7 +16028,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/38079.png"
       },
       {
         "word": "making",
@@ -15420,7 +16063,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/11749.png"
       },
       {
         "word": "chopping",
@@ -15454,7 +16098,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6976.png"
       },
       {
         "word": "baking",
@@ -15488,7 +16133,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5487.png"
       },
       {
         "word": "green",
@@ -15518,7 +16164,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "swatch": "#3E8E5B"
       },
       {
         "word": "five",
@@ -15547,7 +16194,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2631.png"
       }
     ],
     "math": null,
@@ -15602,7 +16250,8 @@
           "M 150 74 L 130 104",
           "M 100 32 Q 98 122 40 170",
           "M 100 96 Q 126 142 164 170"
-        ]
+        ],
+        "picUrl": "/api/pic/4654.png"
       },
       {
         "word": "米",
@@ -15614,7 +16263,8 @@
           "M 100 28 L 100 176",
           "M 96 98 Q 68 136 38 160",
           "M 104 98 Q 132 136 164 160"
-        ]
+        ],
+        "picUrl": "/api/pic/6911.png"
       },
       {
         "word": "四",
@@ -15625,7 +16275,8 @@
           "M 82 54 Q 78 104 62 128",
           "M 116 54 L 116 112 Q 116 122 138 122",
           "M 46 152 L 154 152"
-        ]
+        ],
+        "picUrl": "/api/pic/2630.png"
       },
       {
         "word": "五",
@@ -15635,7 +16286,8 @@
           "M 96 48 L 82 158",
           "M 54 98 L 140 98 L 132 158",
           "M 34 158 L 166 158"
-        ]
+        ],
+        "picUrl": "/api/pic/2631.png"
       }
     ],
     "math": null,
@@ -15690,7 +16342,8 @@
           "M 36 82 L 164 82",
           "M 78 108 Q 62 140 40 164",
           "M 122 108 Q 140 138 162 164"
-        ]
+        ],
+        "picUrl": "/api/pic/2632.png"
       },
       {
         "word": "七",
@@ -15698,7 +16351,8 @@
         "paths": [
           "M 38 102 L 160 80",
           "M 84 40 L 84 146 Q 84 164 114 164 L 156 164 L 156 144"
-        ]
+        ],
+        "picUrl": "/api/pic/2633.png"
       },
       {
         "word": "八",
@@ -15706,7 +16360,8 @@
         "paths": [
           "M 80 62 Q 66 124 36 164",
           "M 114 48 Q 132 120 168 164"
-        ]
+        ],
+        "picUrl": "/api/pic/2634.png"
       }
     ],
     "math": null,
@@ -15746,7 +16401,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3123.png"
       },
       {
         "word": "sun",
@@ -15770,7 +16426,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2798.png"
       },
       {
         "word": "cloud",
@@ -15799,7 +16456,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2883.png"
       },
       {
         "word": "rainbow",
@@ -15833,7 +16491,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2986.png"
       },
       {
         "word": "snow",
@@ -15857,7 +16516,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3135.png"
       },
       {
         "word": "thunder",
@@ -15891,7 +16551,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3225.png"
       },
       {
         "word": "lightning",
@@ -15930,7 +16591,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34545.png"
       },
       {
         "word": "wind",
@@ -15959,7 +16621,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/23731.png"
       },
       {
         "word": "fog",
@@ -15983,7 +16646,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/35049.png"
       },
       {
         "word": "typhoon",
@@ -16017,7 +16681,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8606.png"
       },
       {
         "word": "monsoon",
@@ -16056,7 +16721,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2779.png"
       },
       {
         "word": "hail",
@@ -16080,7 +16746,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3110.png"
       },
       {
         "word": "drizzle",
@@ -16119,7 +16786,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3123.png"
       },
       {
         "word": "flood",
@@ -16148,7 +16816,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4669.png"
       },
       {
         "word": "storm",
@@ -16177,7 +16846,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3123.png"
       },
       {
         "word": "jacket",
@@ -16211,7 +16881,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4872.png"
       },
       {
         "word": "coat",
@@ -16235,7 +16906,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2242.png"
       },
       {
         "word": "hat",
@@ -16259,7 +16931,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/hat.webp"
       },
       {
         "word": "scarf",
@@ -16288,7 +16961,8 @@
             "k": "cons",
             "sound": "f"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2290.png"
       },
       {
         "word": "gloves",
@@ -16327,7 +17001,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2415.png"
       },
       {
         "word": "t-shirt",
@@ -16360,7 +17035,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2309.png"
       },
       {
         "word": "shorts",
@@ -16389,7 +17065,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4615.png"
       },
       {
         "word": "swimsuit",
@@ -16438,7 +17115,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2270.png"
       },
       {
         "word": "boots",
@@ -16467,7 +17145,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2287.png"
       },
       {
         "word": "trainers",
@@ -16506,7 +17185,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2621.png"
       },
       {
         "word": "sandals",
@@ -16550,7 +17230,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2556.png"
       },
       {
         "word": "raining",
@@ -16584,7 +17265,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3123.png"
       },
       {
         "word": "shining",
@@ -16618,7 +17300,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2798.png"
       },
       {
         "word": "snowing",
@@ -16652,7 +17335,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3135.png"
       },
       {
         "word": "blowing",
@@ -16686,7 +17370,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4747.png"
       },
       {
         "word": "rustling",
@@ -16730,7 +17415,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/23731.png"
       },
       {
         "word": "changing",
@@ -16764,7 +17450,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/31955.png"
       },
       {
         "word": "swaying",
@@ -16798,7 +17485,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2779.png"
       },
       {
         "word": "wearing",
@@ -16827,7 +17515,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6627.png"
       },
       {
         "word": "orange",
@@ -16856,7 +17545,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "swatch": "#E88C38"
       },
       {
         "word": "six",
@@ -16880,7 +17570,8 @@
             "k": "cons",
             "sound": "x"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2632.png"
       }
     ],
     "math": null,
@@ -16953,7 +17644,8 @@
         "paths": [
           "M 94 36 Q 84 122 36 166",
           "M 48 84 L 130 74 Q 124 142 130 156 Q 136 164 158 164 L 164 146"
-        ]
+        ],
+        "picUrl": "/api/pic/2635.png"
       },
       {
         "word": "羊",
@@ -16965,7 +17657,8 @@
           "M 56 100 L 144 100",
           "M 36 136 L 164 136",
           "M 100 64 L 100 176"
-        ]
+        ],
+        "picUrl": "/api/pic/2489.png"
       }
     ],
     "math": null,
@@ -17015,7 +17708,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5553.png"
       },
       {
         "word": "summer",
@@ -17044,7 +17738,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5604.png"
       },
       {
         "word": "autumn",
@@ -17078,7 +17773,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5531.png"
       },
       {
         "word": "fall",
@@ -17102,7 +17798,8 @@
             "k": "digraph",
             "sound": "ll"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5531.png"
       },
       {
         "word": "winter",
@@ -17136,7 +17833,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5493.png"
       },
       {
         "word": "January",
@@ -17175,7 +17873,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6488.png"
       },
       {
         "word": "February",
@@ -17219,7 +17918,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6498.png"
       },
       {
         "word": "March",
@@ -17243,7 +17943,8 @@
             "k": "digraph",
             "sound": "ch"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6558.png"
       },
       {
         "word": "April",
@@ -17277,7 +17978,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6024.png"
       },
       {
         "word": "May",
@@ -17296,7 +17998,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6559.png"
       },
       {
         "word": "June",
@@ -17325,7 +18028,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6539.png"
       },
       {
         "word": "July",
@@ -17354,7 +18058,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6538.png"
       },
       {
         "word": "August",
@@ -17388,7 +18093,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6034.png"
       },
       {
         "word": "September",
@@ -17437,7 +18143,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6613.png"
       },
       {
         "word": "October",
@@ -17476,7 +18183,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6571.png"
       },
       {
         "word": "November",
@@ -17520,7 +18228,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6570.png"
       },
       {
         "word": "December",
@@ -17564,7 +18273,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6476.png"
       },
       {
         "word": "birthday",
@@ -17598,7 +18308,8 @@
             "k": "vowel_team",
             "sound": "ay"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3087.png"
       },
       {
         "word": "flooding",
@@ -17637,7 +18348,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4669.png"
       },
       {
         "word": "blooming",
@@ -17676,7 +18388,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3102.png"
       },
       {
         "word": "snowing",
@@ -17710,7 +18423,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3135.png"
       },
       {
         "word": "blossoming",
@@ -17759,7 +18473,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3102.png"
       },
       {
         "word": "sweating",
@@ -17798,7 +18513,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8469.png"
       },
       {
         "word": "freezing",
@@ -17837,7 +18553,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/36053.png"
       },
       {
         "word": "falling",
@@ -17871,7 +18588,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5531.png"
       },
       {
         "word": "changing",
@@ -17905,7 +18623,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/31955.png"
       },
       {
         "word": "blowing",
@@ -17939,7 +18658,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4747.png"
       },
       {
         "word": "purple",
@@ -17973,7 +18693,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "swatch": "#7B5CA8"
       },
       {
         "word": "seven",
@@ -18007,7 +18728,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2633.png"
       },
       {
         "word": "red",
@@ -18031,7 +18753,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "swatch": "#D64541"
       },
       {
         "word": "yellow",
@@ -18060,7 +18783,8 @@
             "k": "vowel_team",
             "sound": "ow"
           }
-        ]
+        ],
+        "swatch": "#E9B949"
       },
       {
         "word": "blue",
@@ -18084,7 +18808,8 @@
             "k": "vowel_team",
             "sound": "ue"
           }
-        ]
+        ],
+        "swatch": "#2F6DB5"
       },
       {
         "word": "pink",
@@ -18108,7 +18833,8 @@
             "k": "digraph",
             "sound": "nk"
           }
-        ]
+        ],
+        "swatch": "#E88FA6"
       },
       {
         "word": "green",
@@ -18137,7 +18863,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "swatch": "#3E8E5B"
       },
       {
         "word": "orange",
@@ -18166,7 +18893,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "swatch": "#E88C38"
       }
     ],
     "math": null,
@@ -18293,7 +19021,8 @@
             "k": "digraph",
             "sound": "ll"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25274.png"
       },
       {
         "word": "touch",
@@ -18317,7 +19046,8 @@
             "k": "digraph",
             "sound": "ch"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3293.png"
       },
       {
         "word": "hear",
@@ -18336,7 +19066,8 @@
             "k": "vowel_team",
             "sound": "ear"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2381.png"
       },
       {
         "word": "see",
@@ -18355,7 +19086,8 @@
             "k": "vowel_team",
             "sound": "ee"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2474.png"
       },
       {
         "word": "taste",
@@ -18389,7 +19121,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2349.png"
       },
       {
         "word": "senses",
@@ -18428,7 +19161,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25445.png"
       },
       {
         "word": "feel",
@@ -18452,7 +19186,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/30194.png"
       },
       {
         "word": "eyes",
@@ -18476,7 +19211,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2876.png"
       },
       {
         "word": "nose",
@@ -18505,7 +19241,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2887.png"
       },
       {
         "word": "mouth",
@@ -18529,7 +19266,8 @@
             "k": "digraph",
             "sound": "th"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2663.png"
       },
       {
         "word": "tongue",
@@ -18558,7 +19296,8 @@
             "k": "vowel_team",
             "sound": "ue"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2944.png"
       },
       {
         "word": "hands",
@@ -18592,7 +19331,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9830.png"
       },
       {
         "word": "ears",
@@ -18611,7 +19351,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2871.png"
       },
       {
         "word": "sight",
@@ -18635,7 +19376,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6573.png"
       },
       {
         "word": "sniff",
@@ -18664,7 +19406,8 @@
             "k": "digraph",
             "sound": "ff"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2486.png"
       },
       {
         "word": "odour",
@@ -18693,7 +19436,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25274.png"
       },
       {
         "word": "flavour",
@@ -18732,7 +19476,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/39483.png"
       },
       {
         "word": "sweet",
@@ -18761,7 +19506,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2686.png"
       },
       {
         "word": "sour",
@@ -18785,7 +19531,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4552.png"
       },
       {
         "word": "lick",
@@ -18809,7 +19556,8 @@
             "k": "digraph",
             "sound": "ck"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2702.png"
       },
       {
         "word": "tasty",
@@ -18843,7 +19591,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/32340.png"
       },
       {
         "word": "yucky",
@@ -18872,7 +19621,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/31760.png"
       },
       {
         "word": "sounds",
@@ -18906,7 +19656,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/27073.png"
       },
       {
         "word": "noise",
@@ -18935,7 +19686,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/36047.png"
       },
       {
         "word": "hot",
@@ -18959,7 +19711,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2300.png"
       },
       {
         "word": "cold",
@@ -18988,7 +19741,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4652.png"
       },
       {
         "word": "soft",
@@ -19017,7 +19771,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4578.png"
       },
       {
         "word": "hard",
@@ -19041,7 +19796,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4637.png"
       },
       {
         "word": "rough",
@@ -19070,7 +19826,8 @@
             "k": "cons",
             "sound": "h"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4568.png"
       },
       {
         "word": "smooth",
@@ -19099,7 +19856,8 @@
             "k": "digraph",
             "sound": "th"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4685.png"
       },
       {
         "word": "fluffy",
@@ -19133,7 +19891,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4578.png"
       },
       {
         "word": "smelling",
@@ -19172,7 +19931,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25274.png"
       },
       {
         "word": "touching",
@@ -19206,7 +19966,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34098.png"
       },
       {
         "word": "hearing",
@@ -19235,7 +19996,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2381.png"
       },
       {
         "word": "listening",
@@ -19284,7 +20046,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2381.png"
       },
       {
         "word": "seeing",
@@ -19313,7 +20076,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2474.png"
       },
       {
         "word": "tasting",
@@ -19352,7 +20116,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2349.png"
       },
       {
         "word": "sniffing",
@@ -19391,7 +20156,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2486.png"
       },
       {
         "word": "feeling",
@@ -19425,7 +20191,8 @@
             "k": "digraph",
             "sound": "ng"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/30194.png"
       },
       {
         "word": "eight",
@@ -19449,7 +20216,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2634.png"
       },
       {
         "word": "brown",
@@ -19478,7 +20246,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "swatch": "#7C4D2B"
       },
       {
         "word": "one",
@@ -19502,7 +20271,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2627.png"
       },
       {
         "word": "two",
@@ -19526,7 +20296,8 @@
             "k": "vowel",
             "sound": "o"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2628.png"
       },
       {
         "word": "three",
@@ -19550,7 +20321,8 @@
             "k": "vowel_team",
             "sound": "ee"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2629.png"
       },
       {
         "word": "four",
@@ -19574,7 +20346,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2630.png"
       },
       {
         "word": "five",
@@ -19603,7 +20376,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2631.png"
       },
       {
         "word": "six",
@@ -19627,7 +20401,8 @@
             "k": "cons",
             "sound": "x"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2632.png"
       },
       {
         "word": "seven",
@@ -19661,7 +20436,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2633.png"
       }
     ],
     "math": null,
@@ -19734,7 +20510,8 @@
         "charAudioKeys": [
           "yue/75100ac6621b.mp3",
           "yue/12fc09394e68.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10236.png"
       },
       {
         "word": "放風箏",
@@ -19743,7 +20520,8 @@
           "yue/358bfeb07065.mp3",
           "yue/66f967339e54.mp3",
           "yue/e3307637b554.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2350.png"
       },
       {
         "word": "露營",
@@ -19751,7 +20529,8 @@
         "charAudioKeys": [
           "yue/846316cdd93c.mp3",
           "yue/d0216f2be110.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/4756.png"
       },
       {
         "word": "天氣",
@@ -19759,7 +20538,8 @@
         "charAudioKeys": [
           "yue/e8486ef745d1.mp3",
           "yue/ebe76ec64dc7.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/7223.png"
       },
       {
         "word": "燒烤",
@@ -19767,7 +20547,8 @@
         "charAudioKeys": [
           "yue/c8b71cb3acb5.mp3",
           "yue/312a6cad4b49.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5393.png"
       },
       {
         "word": "踏單車",
@@ -19776,7 +20557,8 @@
           "yue/83b8273a29b4.mp3",
           "yue/0f6964651473.mp3",
           "yue/c214943b5ce8.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2277.png"
       },
       {
         "word": "秋天",
@@ -19784,7 +20566,8 @@
         "charAudioKeys": [
           "yue/5e84ef65b0be.mp3",
           "yue/e8486ef745d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/5531.png"
       },
       {
         "word": "旅行",
@@ -19792,7 +20575,8 @@
         "charAudioKeys": [
           "yue/be71d4fe512a.mp3",
           "yue/05dab48268c8.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/23929.png"
       },
       {
         "word": "郊外",
@@ -19800,7 +20584,8 @@
         "charAudioKeys": [
           "yue/d30455672644.mp3",
           "yue/3201c1ddd15b.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2683.png"
       }
     ],
     "math": null,
@@ -19824,7 +20609,8 @@
         "charAudioKeys": [
           "yue/9597cf65059d.mp3",
           "yue/14f189453749.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/35239.png"
       },
       {
         "word": "待應生",
@@ -19833,7 +20619,8 @@
           "yue/a0aa4eec7a36.mp3",
           "yue/3dc9e0763c9d.mp3",
           "yue/c8a3ff3835ec.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11198.png"
       },
       {
         "word": "廚師",
@@ -19841,7 +20628,8 @@
         "charAudioKeys": [
           "yue/9be914c8b51d.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6985.png"
       },
       {
         "word": "郵差",
@@ -19849,7 +20637,8 @@
         "charAudioKeys": [
           "yue/145b5f694e33.mp3",
           "yue/fbb9379bda49.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2690.png"
       },
       {
         "word": "救護員",
@@ -19858,7 +20647,8 @@
           "yue/21f76367d0cb.mp3",
           "yue/9597cf65059d.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2251.png"
       },
       {
         "word": "交通警察",
@@ -19868,11 +20658,13 @@
           "yue/08001bef4eef.mp3",
           "yue/60048b4c6433.mp3",
           "yue/8d41eeefeb3d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "飛行服務員",
-        "audioKey": "yue/0a8e39df9c8a.mp3"
+        "audioKey": "yue/0a8e39df9c8a.mp3",
+        "picUrl": "/api/pic/29084.png"
       },
       {
         "word": "獸醫",
@@ -19880,7 +20672,8 @@
         "charAudioKeys": [
           "yue/eb3226873dfe.mp3",
           "yue/be08a13c74d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11392.png"
       },
       {
         "word": "牙醫",
@@ -19888,7 +20681,8 @@
         "charAudioKeys": [
           "yue/36643418f275.mp3",
           "yue/be08a13c74d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2733.png"
       },
       {
         "word": "送遞員",
@@ -19897,7 +20691,8 @@
           "yue/3dd6d75b4ab5.mp3",
           "yue/484f348d814e.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/16351.png"
       },
       {
         "word": "保安員",
@@ -19906,7 +20701,8 @@
           "yue/edf8af95508a.mp3",
           "yue/4641a3383913.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11278.png"
       },
       {
         "word": "生病",
@@ -19914,7 +20710,8 @@
         "charAudioKeys": [
           "yue/c8a3ff3835ec.mp3",
           "yue/fa9b24f9ceb4.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3308.png"
       },
       {
         "word": "送信",
@@ -19922,7 +20719,8 @@
         "charAudioKeys": [
           "yue/3dd6d75b4ab5.mp3",
           "yue/bf7bb3fb2052.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2688.png"
       },
       {
         "word": "醫生",
@@ -19930,7 +20728,8 @@
         "charAudioKeys": [
           "yue/be08a13c74d1.mp3",
           "yue/c8a3ff3835ec.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2467.png"
       },
       {
         "word": "飛機師",
@@ -19939,7 +20738,8 @@
           "yue/d1cb12f69013.mp3",
           "yue/d6d225bb905b.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3370.png"
       },
       {
         "word": "餐廳",
@@ -19947,7 +20747,8 @@
         "charAudioKeys": [
           "yue/12fc09394e68.mp3",
           "yue/4d6ad1f24dfb.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10283.png"
       },
       {
         "word": "老師",
@@ -19955,7 +20756,8 @@
         "charAudioKeys": [
           "yue/0d053bd63e7e.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28002.png"
       },
       {
         "word": "維持治安",
@@ -19965,7 +20767,8 @@
           "yue/1be5261b0179.mp3",
           "yue/14f16837419f.mp3",
           "yue/4641a3383913.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "郵政局",
@@ -19974,7 +20777,8 @@
           "yue/145b5f694e33.mp3",
           "yue/cbe750797d1c.mp3",
           "yue/eae52655367d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/36233.png"
       },
       {
         "word": "救火",
@@ -19982,7 +20786,8 @@
         "charAudioKeys": [
           "yue/21f76367d0cb.mp3",
           "yue/d1ddbb1651aa.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11193.png"
       },
       {
         "word": "醫院",
@@ -19990,7 +20795,8 @@
         "charAudioKeys": [
           "yue/be08a13c74d1.mp3",
           "yue/149c22874c7c.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3116.png"
       },
       {
         "word": "教導學生",
@@ -20000,7 +20806,8 @@
           "yue/8bd5fa7f61b7.mp3",
           "yue/4aa72c3657af.mp3",
           "yue/c8a3ff3835ec.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28002.png"
       },
       {
         "word": "警察",
@@ -20008,7 +20815,8 @@
         "charAudioKeys": [
           "yue/60048b4c6433.mp3",
           "yue/8d41eeefeb3d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "消防員",
@@ -20017,7 +20825,8 @@
           "yue/6ff374ecbded.mp3",
           "yue/ac2a91db86ef.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11193.png"
       },
       {
         "word": "醫治病人",
@@ -20027,7 +20836,8 @@
           "yue/14f16837419f.mp3",
           "yue/fa9b24f9ceb4.mp3",
           "yue/c18a18df1cba.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2467.png"
       },
       {
         "word": "理髮師",
@@ -20036,7 +20846,8 @@
           "yue/8f9f01730b57.mp3",
           "yue/f390abdf4fa5.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2849.png"
       }
     ],
     "math": null,
@@ -20060,7 +20871,8 @@
         "charAudioKeys": [
           "yue/9597cf65059d.mp3",
           "yue/14f189453749.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/35239.png"
       },
       {
         "word": "待應生",
@@ -20069,7 +20881,8 @@
           "yue/a0aa4eec7a36.mp3",
           "yue/3dc9e0763c9d.mp3",
           "yue/c8a3ff3835ec.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11198.png"
       },
       {
         "word": "廚師",
@@ -20077,7 +20890,8 @@
         "charAudioKeys": [
           "yue/9be914c8b51d.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/6985.png"
       },
       {
         "word": "郵差",
@@ -20085,7 +20899,8 @@
         "charAudioKeys": [
           "yue/145b5f694e33.mp3",
           "yue/fbb9379bda49.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2690.png"
       },
       {
         "word": "救護員",
@@ -20094,7 +20909,8 @@
           "yue/21f76367d0cb.mp3",
           "yue/9597cf65059d.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2251.png"
       },
       {
         "word": "交通警察",
@@ -20104,11 +20920,13 @@
           "yue/08001bef4eef.mp3",
           "yue/60048b4c6433.mp3",
           "yue/8d41eeefeb3d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "飛行服務員",
-        "audioKey": "yue/0a8e39df9c8a.mp3"
+        "audioKey": "yue/0a8e39df9c8a.mp3",
+        "picUrl": "/api/pic/29084.png"
       },
       {
         "word": "獸醫",
@@ -20116,7 +20934,8 @@
         "charAudioKeys": [
           "yue/eb3226873dfe.mp3",
           "yue/be08a13c74d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11392.png"
       },
       {
         "word": "牙醫",
@@ -20124,7 +20943,8 @@
         "charAudioKeys": [
           "yue/36643418f275.mp3",
           "yue/be08a13c74d1.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2733.png"
       },
       {
         "word": "送遞員",
@@ -20133,7 +20953,8 @@
           "yue/3dd6d75b4ab5.mp3",
           "yue/484f348d814e.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/16351.png"
       },
       {
         "word": "保安員",
@@ -20142,7 +20963,8 @@
           "yue/edf8af95508a.mp3",
           "yue/4641a3383913.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11278.png"
       },
       {
         "word": "生病",
@@ -20150,7 +20972,8 @@
         "charAudioKeys": [
           "yue/c8a3ff3835ec.mp3",
           "yue/fa9b24f9ceb4.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3308.png"
       },
       {
         "word": "送信",
@@ -20158,7 +20981,8 @@
         "charAudioKeys": [
           "yue/3dd6d75b4ab5.mp3",
           "yue/bf7bb3fb2052.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2688.png"
       },
       {
         "word": "醫生",
@@ -20166,7 +20990,8 @@
         "charAudioKeys": [
           "yue/be08a13c74d1.mp3",
           "yue/c8a3ff3835ec.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2467.png"
       },
       {
         "word": "飛機師",
@@ -20175,7 +21000,8 @@
           "yue/d1cb12f69013.mp3",
           "yue/d6d225bb905b.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3370.png"
       },
       {
         "word": "餐廳",
@@ -20183,7 +21009,8 @@
         "charAudioKeys": [
           "yue/12fc09394e68.mp3",
           "yue/4d6ad1f24dfb.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/10283.png"
       },
       {
         "word": "老師",
@@ -20191,7 +21018,8 @@
         "charAudioKeys": [
           "yue/0d053bd63e7e.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28002.png"
       },
       {
         "word": "維持治安",
@@ -20201,7 +21029,8 @@
           "yue/1be5261b0179.mp3",
           "yue/14f16837419f.mp3",
           "yue/4641a3383913.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "郵政局",
@@ -20210,7 +21039,8 @@
           "yue/145b5f694e33.mp3",
           "yue/cbe750797d1c.mp3",
           "yue/eae52655367d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/36233.png"
       },
       {
         "word": "救火",
@@ -20218,7 +21048,8 @@
         "charAudioKeys": [
           "yue/21f76367d0cb.mp3",
           "yue/d1ddbb1651aa.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11193.png"
       },
       {
         "word": "醫院",
@@ -20226,7 +21057,8 @@
         "charAudioKeys": [
           "yue/be08a13c74d1.mp3",
           "yue/149c22874c7c.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/3116.png"
       },
       {
         "word": "教導學生",
@@ -20236,7 +21068,8 @@
           "yue/8bd5fa7f61b7.mp3",
           "yue/4aa72c3657af.mp3",
           "yue/c8a3ff3835ec.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/28002.png"
       },
       {
         "word": "警察",
@@ -20244,7 +21077,8 @@
         "charAudioKeys": [
           "yue/60048b4c6433.mp3",
           "yue/8d41eeefeb3d.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2824.png"
       },
       {
         "word": "消防員",
@@ -20253,7 +21087,8 @@
           "yue/6ff374ecbded.mp3",
           "yue/ac2a91db86ef.mp3",
           "yue/4a93b1e54fdc.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/11193.png"
       },
       {
         "word": "醫治病人",
@@ -20263,7 +21098,8 @@
           "yue/14f16837419f.mp3",
           "yue/fa9b24f9ceb4.mp3",
           "yue/c18a18df1cba.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2467.png"
       },
       {
         "word": "理髮師",
@@ -20272,7 +21108,8 @@
           "yue/8f9f01730b57.mp3",
           "yue/f390abdf4fa5.mp3",
           "yue/369603752869.mp3"
-        ]
+        ],
+        "picUrl": "/api/pic/2849.png"
       }
     ],
     "math": null,
@@ -20333,7 +21170,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/snowman.webp"
       },
       {
         "word": "socks",
@@ -20368,7 +21206,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/socks.webp"
       },
       {
         "word": "seal",
@@ -20398,7 +21237,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/seal.webp"
       },
       {
         "word": "strawberry",
@@ -20455,7 +21295,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/strawberry.webp"
       },
       {
         "word": "apple",
@@ -20494,7 +21335,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/apple.webp"
       },
       {
         "word": "ant",
@@ -20530,7 +21372,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/ant.webp"
       },
       {
         "word": "axe",
@@ -20560,7 +21403,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/axe.webp"
       },
       {
         "word": "astronaut",
@@ -20615,7 +21459,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/astronaut.webp"
       },
       {
         "word": "tent",
@@ -20650,7 +21495,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/tent.webp"
       },
       {
         "word": "tiger",
@@ -20687,7 +21533,8 @@
             "k": "vowel_team",
             "sound": "er"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/tiger.webp"
       },
       {
         "word": "tap",
@@ -20721,7 +21568,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/tap.webp"
       },
       {
         "word": "table",
@@ -20761,7 +21609,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/table.webp"
       },
       {
         "word": "panda",
@@ -20801,7 +21650,8 @@
             "k": "vowel",
             "sound": "a"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/panda.webp"
       },
       {
         "word": "pineapple",
@@ -20851,7 +21701,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/pineapple.webp"
       },
       {
         "word": "pig",
@@ -20885,7 +21736,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/pig.webp"
       },
       {
         "word": "pirate",
@@ -20925,7 +21777,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/pirate.webp"
       },
       {
         "word": "igloo",
@@ -20962,7 +21815,8 @@
             "k": "vowel_team",
             "sound": "oo"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/igloo.webp"
       },
       {
         "word": "iguana",
@@ -21009,7 +21863,8 @@
             "k": "vowel",
             "sound": "a"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/iguana.webp"
       },
       {
         "word": "insects",
@@ -21059,7 +21914,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/insects.webp"
       },
       {
         "word": "ink",
@@ -21084,7 +21940,8 @@
             "k": "digraph",
             "sound": "nk"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/ink.webp"
       },
       {
         "word": "nut",
@@ -21114,7 +21971,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/nut.webp"
       },
       {
         "word": "nest",
@@ -21149,7 +22007,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/nest.webp"
       },
       {
         "word": "narwhal",
@@ -21188,7 +22047,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2268.png"
       },
       {
         "word": "net",
@@ -21217,7 +22077,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2548.png"
       },
       {
         "word": "monkey",
@@ -21254,7 +22115,8 @@
             "k": "vowel_team",
             "sound": "ey"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/monkey.webp"
       },
       {
         "word": "man",
@@ -21284,7 +22146,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/man.webp"
       },
       {
         "word": "jam",
@@ -21315,7 +22178,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/jam.webp"
       },
       {
         "word": "plum",
@@ -21351,7 +22215,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/plum.webp"
       },
       {
         "word": "dinosaur",
@@ -21400,7 +22265,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2738.png"
       },
       {
         "word": "door",
@@ -21430,7 +22296,8 @@
             "k": "cons",
             "sound": "r"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/door.webp"
       },
       {
         "word": "bird",
@@ -21461,7 +22328,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/bird.webp"
       },
       {
         "word": "lid",
@@ -21492,7 +22360,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/lid.webp"
       },
       {
         "word": "milk",
@@ -21527,7 +22396,8 @@
             "k": "cons",
             "sound": "k"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/milk.webp"
       },
       {
         "word": "duck",
@@ -21557,7 +22427,8 @@
             "k": "digraph",
             "sound": "ck"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/duck.webp"
       },
       {
         "word": "dice",
@@ -21592,7 +22463,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/dice.webp"
       },
       {
         "word": "mushrooms",
@@ -21642,7 +22514,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/mushrooms.webp"
       },
       {
         "word": "drum",
@@ -21678,7 +22551,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/drum.webp"
       },
       {
         "word": "bed",
@@ -21708,7 +22582,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2304.png"
       },
       {
         "word": "goat",
@@ -21738,7 +22613,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/goat.webp"
       },
       {
         "word": "grapes",
@@ -21785,7 +22661,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/grapes.webp"
       },
       {
         "word": "dog",
@@ -21819,7 +22696,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/dog.webp"
       },
       {
         "word": "bag",
@@ -21850,7 +22728,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/bag.webp"
       },
       {
         "word": "frog",
@@ -21886,7 +22765,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/frog.webp"
       },
       {
         "word": "orange",
@@ -21923,7 +22803,8 @@
             "k": "vowel",
             "sound": "e"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/orange.webp"
       },
       {
         "word": "octopus",
@@ -21977,7 +22858,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/octopus.webp"
       },
       {
         "word": "ostrich",
@@ -22022,7 +22904,8 @@
             "k": "digraph",
             "sound": "ch"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/ostrich.webp"
       },
       {
         "word": "octagon",
@@ -22074,7 +22957,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/octagon.webp"
       },
       {
         "word": "pan",
@@ -22106,7 +22990,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/pan.webp"
       },
       {
         "word": "sat",
@@ -22138,7 +23023,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/sat.webp"
       },
       {
         "word": "tin",
@@ -22170,7 +23056,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/tin.webp"
       },
       {
         "word": "pot",
@@ -22201,7 +23088,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/9086.png"
       },
       {
         "word": "mat",
@@ -22233,7 +23121,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/mat.webp"
       },
       {
         "word": "at",
@@ -22259,7 +23148,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/6989.png"
       },
       {
         "word": "as",
@@ -22284,7 +23174,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/4667.png"
       },
       {
         "word": "in",
@@ -22310,7 +23201,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5439.png"
       },
       {
         "word": "pin",
@@ -22341,7 +23233,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8291.png"
       },
       {
         "word": "am",
@@ -22367,7 +23260,8 @@
             "k": "cons",
             "sound": "m"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3030.png"
       },
       {
         "word": "dad",
@@ -22398,7 +23292,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2497.png"
       },
       {
         "word": "mad",
@@ -22429,7 +23324,8 @@
             "k": "cons",
             "sound": "d"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2374.png"
       },
       {
         "word": "on",
@@ -22455,7 +23351,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7814.png"
       },
       {
         "word": "egg",
@@ -22480,7 +23377,8 @@
             "k": "digraph",
             "sound": "gg"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/egg.webp"
       },
       {
         "word": "elephant",
@@ -22532,7 +23430,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/elephant.webp"
       },
       {
         "word": "umbrella",
@@ -22583,7 +23482,8 @@
             "k": "vowel",
             "sound": "a"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2500.png"
       },
       {
         "word": "up",
@@ -22609,7 +23509,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/5388.png"
       },
       {
         "word": "carrot",
@@ -22648,7 +23549,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2619.png"
       },
       {
         "word": "fish",
@@ -22678,7 +23580,8 @@
             "k": "digraph",
             "sound": "sh"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/fish.webp"
       },
       {
         "word": "book",
@@ -22708,7 +23611,8 @@
             "k": "cons",
             "sound": "k"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/book.webp"
       },
       {
         "word": "key",
@@ -22733,7 +23637,8 @@
             "k": "vowel_team",
             "sound": "ey"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/key.webp"
       },
       {
         "word": "lion",
@@ -22767,7 +23672,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25187.png"
       },
       {
         "word": "snake",
@@ -22807,7 +23713,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/snake.webp"
       },
       {
         "word": "jelly",
@@ -22842,7 +23749,8 @@
             "k": "cons",
             "sound": "y"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/jelly.webp"
       },
       {
         "word": "pencil",
@@ -22887,7 +23795,8 @@
             "k": "cons",
             "sound": "l"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/pencil.webp"
       },
       {
         "word": "rocket",
@@ -22927,7 +23836,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/rocket.webp"
       },
       {
         "word": "car",
@@ -22952,7 +23862,8 @@
             "k": "vowel_team",
             "sound": "ar"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/car.webp"
       },
       {
         "word": "clock",
@@ -22987,7 +23898,8 @@
             "k": "digraph",
             "sound": "ck"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/clock.webp"
       },
       {
         "word": "shell",
@@ -23016,7 +23928,8 @@
             "k": "digraph",
             "sound": "ll"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/34625.png"
       },
       {
         "word": "nine",
@@ -23051,7 +23964,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/nine.webp"
       },
       {
         "word": "necklace",
@@ -23101,7 +24015,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/necklace.webp"
       },
       {
         "word": "leaf",
@@ -23131,7 +24046,8 @@
             "k": "cons",
             "sound": "f"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/leaf.webp"
       },
       {
         "word": "jug",
@@ -23161,7 +24077,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/jug.webp"
       },
       {
         "word": "hat",
@@ -23191,7 +24108,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/hat.webp"
       },
       {
         "word": "scissors",
@@ -23236,7 +24154,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/scissors.webp"
       },
       {
         "word": "heart",
@@ -23266,7 +24185,8 @@
             "k": "cons",
             "sound": "t"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/heart.webp"
       },
       {
         "word": "teddy bear",
@@ -23315,7 +24235,8 @@
             "k": "vowel_team",
             "sound": "ear"
           }
-        ]
+        ],
+        "picUrl": "/assets/phonics/teddy-bear.webp"
       },
       {
         "word": "cap",
@@ -23346,7 +24267,8 @@
             "k": "cons",
             "sound": "p"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2412.png"
       },
       {
         "word": "ten",
@@ -23377,7 +24299,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/7025.png"
       },
       {
         "word": "hedgehog",
@@ -23421,7 +24344,8 @@
             "k": "cons",
             "sound": "g"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/26829.png"
       },
       {
         "word": "star",
@@ -23450,7 +24374,8 @@
             "k": "vowel_team",
             "sound": "ar"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2752.png"
       },
       {
         "word": "trousers",
@@ -23494,7 +24419,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2565.png"
       },
       {
         "word": "sun",
@@ -23523,7 +24449,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2798.png"
       },
       {
         "word": "television",
@@ -23572,7 +24499,8 @@
             "k": "vowel_team",
             "sound": "sion"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/25498.png"
       },
       {
         "word": "penguin",
@@ -23616,7 +24544,8 @@
             "k": "cons",
             "sound": "n"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/3243.png"
       },
       {
         "word": "instruments",
@@ -23685,7 +24614,8 @@
             "k": "cons",
             "sound": "s"
           }
-        ]
+        ],
+        "picUrl": "/api/pic/8608.png"
       },
       {
         "word": "nose",
@@ -23719,7 +24649,8 @@
             "k": "magic_e",
             "sound": ""
           }
-        ]
+        ],
+        "picUrl": "/api/pic/2887.png"
       }
     ],
     "math": null,

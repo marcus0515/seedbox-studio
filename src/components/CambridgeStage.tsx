@@ -20,6 +20,7 @@ import {
 } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
+import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
 
 const camMeta = cambridgeRaw as unknown as {
   phonemeAudio?: Record<string, string>;
@@ -164,8 +165,9 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
   // User requested:
   // 1. Show COMPLETE WHOLE WORD by default; ONLY split into Phonics chunks when explicitly requested!
   // 2. Do NOT auto-read when the card opens — let the child try reading first!
-  // 3. Hide pictures & Chinese hints toggle for pure reading memory!
+  // 3. Picture explanation MUST default to HIDDEN on every single word; parents tap '睇圖片解釋' when needed!
   const [pureReading, setPureReading] = useState(defaultHideHints);
+  const [showPicture, setShowPicture] = useState(false);
   const [showSplit, setShowSplit] = useState(false);
   const [blended, setBlended] = useState(false);
   const [activeChunkIdx, setActiveChunkIdx] = useState<number | null>(null);
@@ -176,7 +178,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
   const [picked, setPicked] = useState<string | null>(null);
   const [wrongPicks, setWrongPicks] = useState<string[]>([]);
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
-    text: '先俾小朋友自己試讀個字，唔識先撳喇叭或「拆音幫手」！',
+    text: '先俾小朋友自己試讀個字，唔識先撳喇叭、拆音幫手或「睇圖片解釋」！',
   });
 
   const [spellTiles, setSpellTiles] = useState<{ chunk: PhonicsChunk; id: number; used: boolean }[]>([]);
@@ -209,10 +211,11 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     setIndex(0);
     setCompleted(0);
     setDone(false);
+    setShowPicture(false);
     preloadAudioKeys(nextQ.flatMap((w) => [w.audioKey, w.zhAudioKey]));
   }, [seed, eligible, roundSize]);
 
-  // Reset card state WITHOUT auto-playing audio so the child attempts reading first!
+  // Reset card state WITHOUT auto-playing audio and WITH picture HIDDEN on every word!
   useEffect(() => {
     blendRunRef.current++;
     stopVoice();
@@ -221,6 +224,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     setWrongPicks([]);
     setHeardOnce(mode !== 'listen');
     setShowSplit(false);
+    setShowPicture(false);
     setBlended(false);
     setActiveChunkIdx(null);
     setSpeaking(false);
@@ -236,7 +240,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     } else if (mode === 'listen') {
       setWhisper({ text: '先撳上面「聽英式讀音」，聽清楚再拍出正確英文木牌！' });
     } else {
-      setWhisper({ text: '先俾小朋友自己試讀成個字；有需要再撳「拆音幫手」或「英式讀音」' });
+      setWhisper({ text: '先俾小朋友自己試讀成個字；有需要再撳「拆音幫手」或「睇圖片解釋」' });
     }
   }, [index, word, mode, done]);
 
@@ -384,16 +388,20 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
             <span className="wood-chip" style={{ background: 'var(--wood-en-soft)', color: 'var(--wood-en-lip)' }}>
               記憶盒第 {memBox} 格 · {word.level === 'starters' ? 'Starters' : 'Movers'}
             </span>
+            {(word.picUrl || word.photo || word.swatch) && (
+              <button
+                type="button"
+                className={`wood-btn sm${showPicture ? ' primary' : ' soft'}`}
+                onClick={() => {
+                  playWoodTap();
+                  setShowPicture((v) => !v);
+                }}
+              >
+                <PictureFrameIcon size={16} /> {showPicture ? '收起圖片' : '睇圖片解釋'}
+              </button>
+            )}
             <button
-              className={`wood-btn sm${pureReading ? ' primary' : ''}`}
-              onClick={() => {
-                playWoodTap();
-                setPureReading((v) => !v);
-              }}
-            >
-              {pureReading ? '純文字模式（已收圖與中文）' : '收起圖片與中文'}
-            </button>
-            <button
+              type="button"
               className={`wood-btn sm${showSplit ? ' primary' : ' soft'}`}
               onClick={() => {
                 playWoodTap();
@@ -405,60 +413,69 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
             >
               {showSplit ? '合返成個字' : '拆音幫手（Phonics）'}
             </button>
+            <button
+              type="button"
+              className={`wood-btn sm${pureReading ? ' primary' : ''}`}
+              onClick={() => {
+                playWoodTap();
+                setPureReading((v) => !v);
+              }}
+            >
+              {pureReading ? '顯示中文' : '收起中文'}
+            </button>
           </div>
 
           <div className="phonics-stage-card">
-            {!pureReading && word.photo && (
-              <img
-                src={word.photo}
-                alt={word.word}
-                style={{
-                  width: 'clamp(74px, 12vh, 108px)',
-                  height: 'clamp(74px, 12vh, 108px)',
-                  objectFit: 'contain',
-                  background: '#fff',
-                  borderRadius: 14,
-                  padding: 6,
-                  border: '1.5px solid var(--card-edge)',
-                }}
-              />
-            )}
+            <div className="word-card-body">
+              {/* Picture ALWAYS hidden by default; parent taps 睇圖片解釋 when needed! */}
+              {showPicture && (
+                <WordPictureCard
+                  picUrl={word.picUrl || word.photo}
+                  swatch={word.swatch}
+                  label={word.word}
+                  onHide={() => {
+                    playWoodTap();
+                    setShowPicture(false);
+                  }}
+                />
+              )}
 
-            {/* DEFAULT: Show COMPLETE whole English word cleanly; split ONLY when child/parent taps '拆音幫手'! */}
-            {!showSplit ? (
-              <button
-                type="button"
-                className="hero-word-en"
-                style={{
-                  padding: '10px 24px',
-                  borderRadius: 18,
-                  background: '#fffdf8',
-                  border: '2px solid #e6dac6',
-                  letterSpacing: '0.02em',
-                }}
-                onClick={speakEn}
-                title="點一下聽英式讀音"
-              >
-                {word.word}
-              </button>
-            ) : (
-              <PhonicsWordBar
-                word={word}
-                blended={blended}
-                activeIdx={activeChunkIdx}
-                onTapChunk={(c, idx) => {
-                  blendRunRef.current++;
-                  setBlended(false);
-                  setActiveChunkIdx(idx);
-                  playChunkSound(c).then(() => {
-                    setActiveChunkIdx((cur) => (cur === idx ? null : cur));
-                  });
-                }}
-              />
-            )}
+              {/* DEFAULT: Show COMPLETE whole English word cleanly; split ONLY when child/parent taps '拆音幫手'! */}
+              {!showSplit ? (
+                <button
+                  type="button"
+                  className="hero-word-en"
+                  style={{
+                    padding: '10px 24px',
+                    borderRadius: 18,
+                    background: '#fffdf8',
+                    border: '2px solid #e6dac6',
+                    letterSpacing: '0.02em',
+                  }}
+                  onClick={speakEn}
+                  title="點一下聽英式讀音"
+                >
+                  {word.word}
+                </button>
+              ) : (
+                <PhonicsWordBar
+                  word={word}
+                  blended={blended}
+                  activeIdx={activeChunkIdx}
+                  onTapChunk={(c, idx) => {
+                    blendRunRef.current++;
+                    setBlended(false);
+                    setActiveChunkIdx(idx);
+                    playChunkSound(c).then(() => {
+                      setActiveChunkIdx((cur) => (cur === idx ? null : cur));
+                    });
+                  }}
+                />
+              )}
+            </div>
 
-            {!pureReading && (
-              <div style={{ fontSize: '1.18rem', fontWeight: 800, color: 'var(--wood-en)' }}>
+            {!pureReading && word.meaningZh && (
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--wood-en)' }}>
                 {word.meaningZh}
               </div>
             )}
@@ -470,7 +487,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
               <button className="wood-btn soft sm" onClick={handleSlowBlendPlay}>
                 慢慢逐音拆讀 → 合讀
               </button>
-              {!pureReading && (
+              {!pureReading && word.meaningZh && (
                 <button
                   className="wood-btn sm"
                   onClick={() => {
@@ -514,7 +531,20 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
             <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakEn}>
               <SpeakerIcon /> {heardOnce ? '再聽一次讀音' : '撳我聽英式讀音'}
             </button>
+            {(word.picUrl || word.photo || word.swatch) && (
+              <button
+                type="button"
+                className={`wood-btn sm${showPicture ? ' primary' : ' soft'}`}
+                onClick={() => {
+                  playWoodTap();
+                  setShowPicture((v) => !v);
+                }}
+              >
+                <PictureFrameIcon size={16} /> {showPicture ? '收起圖片提示' : '睇圖片解釋'}
+              </button>
+            )}
             <button
+              type="button"
               className={`wood-btn sm${showSplit ? ' primary' : ' soft'}`}
               onClick={() => {
                 playWoodTap();
@@ -524,6 +554,19 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
               {showSplit ? '顯示完整黑字' : '開拆音分色提示'}
             </button>
           </div>
+
+          {showPicture && (
+            <WordPictureCard
+              picUrl={word.picUrl || word.photo}
+              swatch={word.swatch}
+              label={word.word}
+              compact
+              onHide={() => {
+                playWoodTap();
+                setShowPicture(false);
+              }}
+            />
+          )}
 
           <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
 
@@ -583,16 +626,42 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
             <button className={`speaker-btn${speaking ? ' speaking' : ''}`} onClick={speakEn}>
               <SpeakerIcon /> 聽英式發音
             </button>
+            {(word.picUrl || word.photo || word.swatch) && (
+              <button
+                type="button"
+                className={`wood-btn sm${showPicture ? ' primary' : ' soft'}`}
+                onClick={() => {
+                  playWoodTap();
+                  setShowPicture((v) => !v);
+                }}
+              >
+                <PictureFrameIcon size={16} /> {showPicture ? '收起圖片' : '睇圖片解釋'}
+              </button>
+            )}
             <button
+              type="button"
               className={`wood-btn sm${pureReading ? ' primary' : ''}`}
               onClick={() => {
                 playWoodTap();
                 setPureReading((v) => !v);
               }}
             >
-              {pureReading ? '已收起中文提示' : `中文：${word.meaningZh}（點收起）`}
+              {pureReading ? '顯示中文提示' : `中文：${word.meaningZh}（點收起）`}
             </button>
           </div>
+
+          {showPicture && (
+            <WordPictureCard
+              picUrl={word.picUrl || word.photo}
+              swatch={word.swatch}
+              label={word.word}
+              compact
+              onHide={() => {
+                playWoodTap();
+                setShowPicture(false);
+              }}
+            />
+          )}
 
           <div className={`whisper-bar${whisper.tone ? ` ${whisper.tone}` : ''}`}>{whisper.text}</div>
 

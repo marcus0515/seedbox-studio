@@ -1778,3 +1778,123 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===========================
+   Hidden-by-Default Montessori Picture Explanation Frame
+   =========================== */
+.word-card-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.2vw, 24px);
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.word-pic-reveal {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 18px;
+  background: #fffdf8;
+  border: 2.5px solid #d9c7a8;
+  box-shadow: 0 5px 0 #c2ae8c, 0 8px 18px rgba(56, 39, 18, 0.1);
+  cursor: pointer;
+  animation: picPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.word-pic-reveal:hover {
+  border-color: var(--accent, var(--wood-zh));
+}
+
+.word-pic-artbox {
+  position: relative;
+  width: clamp(92px, 16vh, 134px);
+  height: clamp(92px, 16vh, 134px);
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #eee4d2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px;
+}
+
+.word-pic-reveal.compact .word-pic-artbox {
+  width: clamp(78px, 13vh, 108px);
+  height: clamp(78px, 13vh, 108px);
+}
+
+.word-pic-artbox img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.word-pic-artbox.loaded img {
+  opacity: 1;
+}
+
+.word-pic-loading {
+  position: absolute;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.word-pic-swatchbox {
+  width: clamp(92px, 16vh, 134px);
+  height: clamp(68px, 11vh, 96px);
+  border-radius: 12px;
+  padding: 6px;
+  background: #f3e6cf;
+  border: 2px solid #d5bf99;
+  display: flex;
+  align-items: stretch;
+}
+
+.word-pic-reveal.compact .word-pic-swatchbox {
+  width: clamp(78px, 13vh, 104px);
+  height: clamp(56px, 9vh, 76px);
+}
+
+.word-pic-swatch {
+  flex: 1;
+  border-radius: 8px;
+  border: 1.5px solid rgba(45, 36, 28, 0.14);
+}
+
+.word-pic-caption {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+@keyframes picPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (max-width: 520px) {
+  .word-pic-artbox {
+    width: clamp(82px, 14vh, 108px);
+    height: clamp(82px, 14vh, 108px);
+  }
+  .word-pic-reveal {
+    padding: 6px;
+  }
+}
+
