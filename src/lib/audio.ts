@@ -5,13 +5,18 @@ const systemAudio = systemAudioRaw as Record<string, string>;
 let currentAudio: HTMLAudioElement | null = null;
 let audioCtx: AudioContext | null = null;
 let soundEnabled = true;
-let speechSpeed = 1.0;
+let speechSpeed = 0.8;
 let activeSerial = 0;
+
+type SpeedListener = (speed: number) => void;
+const speedListeners = new Set<SpeedListener>();
 
 function getAudioCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (Ctx) audioCtx = new Ctx();
   }
   if (audioCtx && audioCtx.state === 'suspended') {
@@ -22,7 +27,31 @@ function getAudioCtx(): AudioContext | null {
 
 export function configureAudio(opts: { soundEnabled?: boolean; speechSpeed?: number }) {
   if (typeof opts.soundEnabled === 'boolean') soundEnabled = opts.soundEnabled;
-  if (typeof opts.speechSpeed === 'number') speechSpeed = opts.speechSpeed;
+  if (typeof opts.speechSpeed === 'number') {
+    speechSpeed = opts.speechSpeed;
+    speedListeners.forEach((fn) => fn(speechSpeed));
+  }
+}
+
+export function getSpeechSpeed(): number {
+  return speechSpeed;
+}
+
+export function setLiveSpeechSpeed(next: 0.65 | 0.8 | 1.0 | 1.15) {
+  speechSpeed = next;
+  speedListeners.forEach((fn) => fn(next));
+  try {
+    const raw = localStorage.getItem('seedbox_settings_v1');
+    const parsed = raw ? JSON.parse(raw) : {};
+    localStorage.setItem('seedbox_settings_v1', JSON.stringify({ ...parsed, speechSpeed: next }));
+  } catch {
+    // ignore
+  }
+}
+
+export function subscribeSpeechSpeed(fn: SpeedListener): () => void {
+  speedListeners.add(fn);
+  return () => speedListeners.delete(fn);
 }
 
 export function stopVoice() {
@@ -39,8 +68,9 @@ export function stopVoice() {
 
 export function getAudioUrl(key: string): string {
   if (!key) return '';
-  // In local dev Vite serves public/audio directly; in production Worker serves /api/audio/:key with R2 cache
-  const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const isLocal =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
   return isLocal ? `/audio/${key}` : `/api/audio/${key}`;
 }
 
@@ -55,17 +85,17 @@ export function preloadAudioKeys(keys: (string | undefined)[]) {
 }
 
 /**
- * Play real Neural Cantonese / British English MP3.
- * Only falls back to browser speech if a parent created a custom word without a pre-built MP3.
+ * Play real Neural Cantonese / British English MP3 with natural pitch-preserved speed control.
+ * Returns a Promise that resolves ONLY when audio actually finishes playing (or is cancelled).
  */
 export function playVoiceKey(
   key?: string,
   fallback?: { text: string; lang: 'yue' | 'en' },
   onEnd?: () => void
-): Promise<void> {
+): Promise<boolean> {
   if (!soundEnabled) {
     onEnd?.();
-    return Promise.resolve();
+    return Promise.resolve(false);
   }
   stopVoice();
   const serial = activeSerial;
@@ -75,22 +105,33 @@ export function playVoiceKey(
       return playFallbackSpeech(fallback.text, fallback.lang, serial, onEnd);
     }
     onEnd?.();
-    return Promise.resolve();
+    return Promise.resolve(false);
   }
 
   return new Promise((resolve) => {
     const audio = new Audio(getAudioUrl(key));
     audio.playbackRate = speechSpeed;
+    // Preserve natural warm human voice pitch on iOS Safari & Chrome when slowed down
+    const pitched = audio as HTMLAudioElement & {
+      preservesPitch?: boolean;
+      webkitPreservesPitch?: boolean;
+    };
+    pitched.preservesPitch = true;
+    pitched.webkitPreservesPitch = true;
+
     currentAudio = audio;
     let settled = false;
-    const finish = () => {
+    const finish = (completedNaturally: boolean) => {
       if (settled) return;
       settled = true;
       if (currentAudio === audio) currentAudio = null;
       if (serial === activeSerial) onEnd?.();
-      resolve();
+      resolve(completedNaturally && serial === activeSerial);
     };
-    audio.onended = finish;
+    audio.onended = () => finish(true);
+    audio.onpause = () => {
+      if (serial !== activeSerial) finish(false);
+    };
     audio.onerror = () => {
       if (settled) return;
       settled = true;
@@ -99,13 +140,10 @@ export function playVoiceKey(
         playFallbackSpeech(fallback.text, fallback.lang, serial, onEnd).then(resolve);
       } else {
         if (serial === activeSerial) onEnd?.();
-        resolve();
+        resolve(false);
       }
     };
-    audio.play().catch(() => {
-      // Autoplay blocked before first tap — resolve cleanly without error UI
-      finish();
-    });
+    audio.play().catch(() => finish(false));
   });
 }
 
@@ -114,11 +152,11 @@ function playFallbackSpeech(
   lang: 'yue' | 'en',
   serial: number,
   onEnd?: () => void
-): Promise<void> {
+): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === 'undefined' || !window.speechSynthesis) {
       onEnd?.();
-      resolve();
+      resolve(false);
       return;
     }
     const u = new SpeechSynthesisUtterance(text);
@@ -129,29 +167,27 @@ function playFallbackSpeech(
         : voices.find((v) => /en[-_]GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
     if (picked) u.voice = picked;
     u.lang = lang === 'yue' ? 'zh-HK' : 'en-GB';
-    u.rate = speechSpeed * 0.88;
+    u.rate = Math.max(0.55, speechSpeed * 0.9);
     u.onend = () => {
       if (serial === activeSerial) onEnd?.();
-      resolve();
+      resolve(serial === activeSerial);
     };
     u.onerror = () => {
       if (serial === activeSerial) onEnd?.();
-      resolve();
+      resolve(false);
     };
     window.speechSynthesis.speak(u);
   });
 }
 
-export function playSystemPrompt(name: string, onEnd?: () => void): Promise<void> {
+export function playSystemPrompt(name: string, onEnd?: () => void): Promise<boolean> {
   const key = systemAudio[name];
   return playVoiceKey(key, undefined, onEnd);
 }
 
 export function playRandomPraise(lang: 'yue' | 'en' = 'yue') {
   const pool =
-    lang === 'en'
-      ? ['en_praise_1', 'en_praise_2']
-      : ['praise_1', 'praise_2', 'praise_3', 'praise_4'];
+    lang === 'en' ? ['en_praise_1', 'en_praise_2'] : ['praise_1', 'praise_2', 'praise_3', 'praise_4'];
   const pick = pool[Math.floor(Math.random() * pool.length)];
   return playSystemPrompt(pick);
 }
@@ -165,7 +201,7 @@ export function playCantoneseNumber(n: number) {
   if (n >= 1 && n <= 30) {
     return playSystemPrompt(`num_${n}`);
   }
-  return Promise.resolve();
+  return Promise.resolve(false);
 }
 
 export function playLetterSound(ch: string) {
@@ -173,7 +209,7 @@ export function playLetterSound(ch: string) {
   if (/^[a-z]$/.test(lower)) {
     return playSystemPrompt(`letter_${lower}`);
   }
-  return Promise.resolve();
+  return Promise.resolve(false);
 }
 
 /* ===========================
@@ -218,11 +254,10 @@ export function playChimeGood() {
   const ctx = getAudioCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
-  // Warm wooden marimba pentatonic chime (C5 -> E5 -> G5)
   [523.25, 659.25, 783.99].forEach((freq, idx) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    const t = now + idx * 0.075;
+    const t = now + idx * 0.085;
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, t);
     gain.gain.setValueAtTime(0.001, t);

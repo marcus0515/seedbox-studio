@@ -120,19 +120,11 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
     setWhisper({
       text:
         task.kind === 'beginning'
-          ? '聽一聽個字嘅起首音，邊個字母係開頭？'
+          ? '先撳「撳我聽生字」，聽下開頭係邊個 Phonics 音！'
           : task.kind === 'picture'
-          ? '聽一聽生字，拍出啱嘅圖畫！'
-          : '聽一聽生字，拍出啱嘅英文木牌！',
+          ? '先撳「撳我聽生字」，聽完再拍出啱嘅圖畫！'
+          : '先撳「撳我聽生字」，聽完再拍出啱嘅英文木牌！',
     });
-    const t = setTimeout(() => {
-      setSpeaking(true);
-      playVoiceKey(task.item.audioKey, { text: task.item.word, lang: 'en' }, () => {
-        setSpeaking(false);
-        setHeard(true);
-      });
-    }, 220);
-    return () => clearTimeout(t);
   }, [index, task, done]);
 
   const speakTarget = () => {

@@ -27675,83 +27675,422 @@
     }
   ],
   "phonemeAudio": {
-    "a": "en/4048136b6970.mp3",
-    "b": "en/9ac432ed3e09.mp3",
-    "c": "en/ac0b780fa045.mp3",
-    "d": "en/7d374c8be6b9.mp3",
-    "e": "en/3f1d0bd3e750.mp3",
-    "f": "en/13fc0a97e8f9.mp3",
-    "g": "en/2184523927fe.mp3",
-    "h": "en/1506b04f613c.mp3",
-    "i": "en/058cda9ddfdf.mp3",
-    "j": "en/2e2f889cfa92.mp3",
-    "k": "en/ac0b780fa045.mp3",
-    "l": "en/23684ebd30a2.mp3",
-    "m": "en/443a4f052483.mp3",
-    "n": "en/954ec3cab6d8.mp3",
-    "o": "en/79e237f10a11.mp3",
-    "p": "en/219527d9afff.mp3",
-    "q": "en/ef068437c4d3.mp3",
-    "r": "en/a3359775ca4d.mp3",
-    "s": "en/6e662779cfc1.mp3",
-    "t": "en/d9b7e516e2cb.mp3",
-    "u": "en/1816b0f096ce.mp3",
-    "v": "en/bc84562eea84.mp3",
-    "w": "en/190e40537b71.mp3",
-    "x": "en/8dab82b75624.mp3",
-    "y": "en/a82bf664f8b4.mp3",
-    "z": "en/523a9eda1393.mp3",
-    "sh": "en/61d17c1d99f9.mp3",
-    "ch": "en/d780e8b99ce0.mp3",
-    "th": "en/1ecede6bb207.mp3",
-    "ph": "en/13fc0a97e8f9.mp3",
-    "wh": "en/190e40537b71.mp3",
-    "ck": "en/ac0b780fa045.mp3",
-    "ng": "en/b898486cb338.mp3",
-    "nk": "en/2568805b2983.mp3",
-    "qu": "en/ef068437c4d3.mp3",
-    "kn": "en/954ec3cab6d8.mp3",
-    "wr": "en/a3359775ca4d.mp3",
-    "ee": "en/b762a50947a4.mp3",
-    "ea": "en/b762a50947a4.mp3",
-    "oo": "en/5b41cc457960.mp3",
-    "ai": "en/0ff19c9da9e5.mp3",
-    "ay": "en/0ff19c9da9e5.mp3",
-    "oa": "en/73e9cf0cb91c.mp3",
-    "ow": "en/0e5c5f81c9d4.mp3",
-    "ou": "en/0e5c5f81c9d4.mp3",
-    "oi": "en/0d1f5a130e74.mp3",
-    "oy": "en/0d1f5a130e74.mp3",
-    "au": "en/b0150f4f674b.mp3",
-    "aw": "en/b0150f4f674b.mp3",
-    "ew": "en/5b41cc457960.mp3",
-    "ue": "en/5b41cc457960.mp3",
-    "ie": "en/b6c1ed105b24.mp3",
-    "ey": "en/b762a50947a4.mp3",
-    "ar": "en/472c58db7fa6.mp3",
-    "er": "en/946b1467c835.mp3",
-    "ir": "en/946b1467c835.mp3",
-    "or": "en/40039515515f.mp3",
-    "ur": "en/946b1467c835.mp3",
-    "igh": "en/8ace15e90493.mp3",
-    "ear": "en/d4e3bec8a620.mp3",
-    "air": "en/98ba570ec273.mp3",
-    "tch": "en/d780e8b99ce0.mp3",
-    "dge": "en/2e2f889cfa92.mp3",
-    "tion": "en/beeba820aae8.mp3",
-    "sion": "en/beeba820aae8.mp3",
-    "ure": "en/58bcfbcf9fcf.mp3",
-    "ll": "en/23684ebd30a2.mp3",
-    "ss": "en/6e662779cfc1.mp3",
-    "ff": "en/13fc0a97e8f9.mp3",
-    "zz": "en/523a9eda1393.mp3",
-    "tt": "en/d9b7e516e2cb.mp3",
-    "pp": "en/219527d9afff.mp3",
-    "dd": "en/7d374c8be6b9.mp3",
-    "bb": "en/9ac432ed3e09.mp3",
-    "gg": "en/2184523927fe.mp3",
-    "mm": "en/443a4f052483.mp3",
-    "nn": "en/954ec3cab6d8.mp3",
-    "rr": "en/a3359775ca4d.mp3"
+    "a": "en/80216afbedb5.mp3",
+    "e": "en/3671eae2a6db.mp3",
+    "i": "en/d9ad852e8ef7.mp3",
+    "o": "en/c0e9ff276431.mp3",
+    "u": "en/282d1e26d52f.mp3",
+    "a_e": "en/6e2050d335c5.mp3",
+    "e_e": "en/657002e04ae8.mp3",
+    "i_e": "en/59faf02b4857.mp3",
+    "o_e": "en/19e0caa8a3c0.mp3",
+    "u_e": "en/65ad9a74a2eb.mp3",
+    "b": "en/99ae32be4819.mp3",
+    "c": "en/8388522c9d83.mp3",
+    "d": "en/453f4ab1bb0b.mp3",
+    "f": "en/7b0f702507e1.mp3",
+    "g": "en/7bfa160f6600.mp3",
+    "h": "en/fc2a01738706.mp3",
+    "j": "en/f00c737725ba.mp3",
+    "k": "en/40ff3c7d1b03.mp3",
+    "l": "en/3117d0d0f70e.mp3",
+    "m": "en/16deb02bae4e.mp3",
+    "n": "en/7342534ac08f.mp3",
+    "p": "en/1c067bdf5a77.mp3",
+    "q": "en/6dcfe6fe73c8.mp3",
+    "r": "en/bfec16148606.mp3",
+    "s": "en/37fa84499198.mp3",
+    "t": "en/0e5253532cf3.mp3",
+    "v": "en/ad47fe573741.mp3",
+    "w": "en/e80dd4bd55a7.mp3",
+    "x": "en/bc703f9bfda4.mp3",
+    "y": "en/f6f378fcef28.mp3",
+    "z": "en/ecf081a33051.mp3",
+    "sh": "en/363873383bc0.mp3",
+    "ch": "en/78164c82a99f.mp3",
+    "th": "en/5af70ede4d29.mp3",
+    "ph": "en/a25f23e2b001.mp3",
+    "wh": "en/d0172384090a.mp3",
+    "ck": "en/793c23ad1c9e.mp3",
+    "ng": "en/6ae5e23cf811.mp3",
+    "nk": "en/a0670e2e1197.mp3",
+    "qu": "en/6dcfe6fe73c8.mp3",
+    "kn": "en/18ddaaa5fac1.mp3",
+    "wr": "en/1cf9d3c00f38.mp3",
+    "tch": "en/31cacc9aacd2.mp3",
+    "dge": "en/ba1dca2c8e15.mp3",
+    "ll": "en/c4884c1b7e32.mp3",
+    "ss": "en/57ecc439c710.mp3",
+    "ff": "en/a2337f661d2f.mp3",
+    "zz": "en/33ec91375e01.mp3",
+    "tt": "en/561995e81192.mp3",
+    "pp": "en/e7e2e2c71ae2.mp3",
+    "dd": "en/ceb93494a7bd.mp3",
+    "bb": "en/a8b314cd36aa.mp3",
+    "gg": "en/7a7b6fbb07fd.mp3",
+    "mm": "en/762ae9501a14.mp3",
+    "nn": "en/d1a597fde8cb.mp3",
+    "rr": "en/615357abf750.mp3",
+    "ee": "en/9a379f8de68c.mp3",
+    "ea": "en/ecf11d9470ca.mp3",
+    "oo": "en/6733c70425eb.mp3",
+    "ai": "en/9fe82074de8f.mp3",
+    "ay": "en/59bd88f6d22d.mp3",
+    "oa": "en/30b3eb8ea11c.mp3",
+    "ow": "en/f74999505114.mp3",
+    "ou": "en/82723ec58c1d.mp3",
+    "oi": "en/56fdbe9b648b.mp3",
+    "oy": "en/8e1987ff0f73.mp3",
+    "au": "en/d5a0ff482a9f.mp3",
+    "aw": "en/5bd7c72a5e3c.mp3",
+    "ew": "en/5e38f43699dd.mp3",
+    "ue": "en/f1b7620b9594.mp3",
+    "ie": "en/7f33e4c71a4b.mp3",
+    "ey": "en/d4f3c34ee358.mp3",
+    "ar": "en/684d56d0c00d.mp3",
+    "er": "en/749011b672ac.mp3",
+    "ir": "en/4af79a396707.mp3",
+    "or": "en/ce1ffbbaee08.mp3",
+    "ur": "en/9f7a542a68d3.mp3",
+    "igh": "en/dc06e4c0c1f4.mp3",
+    "ear": "en/7c4ff0847e55.mp3",
+    "air": "en/774f635cfcfd.mp3",
+    "ure": "en/4b35758bd825.mp3",
+    "tion": "en/49e355b1ef8d.mp3",
+    "sion": "en/5006169ee1db.mp3"
+  },
+  "phonemeMeta": {
+    "a": {
+      "ipa": "/æ/",
+      "anchor": "apple"
+    },
+    "e": {
+      "ipa": "/e/",
+      "anchor": "egg"
+    },
+    "i": {
+      "ipa": "/ɪ/",
+      "anchor": "igloo"
+    },
+    "o": {
+      "ipa": "/ɒ/",
+      "anchor": "octopus"
+    },
+    "u": {
+      "ipa": "/ʌ/",
+      "anchor": "umbrella"
+    },
+    "a_e": {
+      "ipa": "/eɪ/",
+      "anchor": "cake"
+    },
+    "e_e": {
+      "ipa": "/iː/",
+      "anchor": "these"
+    },
+    "i_e": {
+      "ipa": "/aɪ/",
+      "anchor": "bike"
+    },
+    "o_e": {
+      "ipa": "/əʊ/",
+      "anchor": "home"
+    },
+    "u_e": {
+      "ipa": "/uː/",
+      "anchor": "flute"
+    },
+    "b": {
+      "ipa": "/b/",
+      "anchor": "ball"
+    },
+    "c": {
+      "ipa": "/k/",
+      "anchor": "cat"
+    },
+    "d": {
+      "ipa": "/d/",
+      "anchor": "dog"
+    },
+    "f": {
+      "ipa": "/f/",
+      "anchor": "fish"
+    },
+    "g": {
+      "ipa": "/g/",
+      "anchor": "goat"
+    },
+    "h": {
+      "ipa": "/h/",
+      "anchor": "hat"
+    },
+    "j": {
+      "ipa": "/dʒ/",
+      "anchor": "jam"
+    },
+    "k": {
+      "ipa": "/k/",
+      "anchor": "kite"
+    },
+    "l": {
+      "ipa": "/l/",
+      "anchor": "lion"
+    },
+    "m": {
+      "ipa": "/m/",
+      "anchor": "monkey"
+    },
+    "n": {
+      "ipa": "/n/",
+      "anchor": "nose"
+    },
+    "p": {
+      "ipa": "/p/",
+      "anchor": "pig"
+    },
+    "q": {
+      "ipa": "/kw/",
+      "anchor": "queen"
+    },
+    "r": {
+      "ipa": "/r/",
+      "anchor": "rabbit"
+    },
+    "s": {
+      "ipa": "/s/",
+      "anchor": "snake"
+    },
+    "t": {
+      "ipa": "/t/",
+      "anchor": "tiger"
+    },
+    "v": {
+      "ipa": "/v/",
+      "anchor": "van"
+    },
+    "w": {
+      "ipa": "/w/",
+      "anchor": "water"
+    },
+    "x": {
+      "ipa": "/ks/",
+      "anchor": "box"
+    },
+    "y": {
+      "ipa": "/j/",
+      "anchor": "yellow"
+    },
+    "z": {
+      "ipa": "/z/",
+      "anchor": "zebra"
+    },
+    "sh": {
+      "ipa": "/ʃ/",
+      "anchor": "sheep"
+    },
+    "ch": {
+      "ipa": "/tʃ/",
+      "anchor": "chair"
+    },
+    "th": {
+      "ipa": "/θ/",
+      "anchor": "thumb"
+    },
+    "ph": {
+      "ipa": "/f/",
+      "anchor": "elephant"
+    },
+    "wh": {
+      "ipa": "/w/",
+      "anchor": "whale"
+    },
+    "ck": {
+      "ipa": "/k/",
+      "anchor": "duck"
+    },
+    "ng": {
+      "ipa": "/ŋ/",
+      "anchor": "ring"
+    },
+    "nk": {
+      "ipa": "/ŋk/",
+      "anchor": "pink"
+    },
+    "qu": {
+      "ipa": "/kw/",
+      "anchor": "queen"
+    },
+    "kn": {
+      "ipa": "/n/",
+      "anchor": "knee"
+    },
+    "wr": {
+      "ipa": "/r/",
+      "anchor": "write"
+    },
+    "tch": {
+      "ipa": "/tʃ/",
+      "anchor": "watch"
+    },
+    "dge": {
+      "ipa": "/dʒ/",
+      "anchor": "bridge"
+    },
+    "ll": {
+      "ipa": "/l/",
+      "anchor": "ball"
+    },
+    "ss": {
+      "ipa": "/s/",
+      "anchor": "dress"
+    },
+    "ff": {
+      "ipa": "/f/",
+      "anchor": "giraffe"
+    },
+    "zz": {
+      "ipa": "/z/",
+      "anchor": "buzz"
+    },
+    "tt": {
+      "ipa": "/t/",
+      "anchor": "kitten"
+    },
+    "pp": {
+      "ipa": "/p/",
+      "anchor": "apple"
+    },
+    "dd": {
+      "ipa": "/d/",
+      "anchor": "teddy"
+    },
+    "bb": {
+      "ipa": "/b/",
+      "anchor": "rabbit"
+    },
+    "gg": {
+      "ipa": "/g/",
+      "anchor": "egg"
+    },
+    "mm": {
+      "ipa": "/m/",
+      "anchor": "summer"
+    },
+    "nn": {
+      "ipa": "/n/",
+      "anchor": "sunny"
+    },
+    "rr": {
+      "ipa": "/r/",
+      "anchor": "carrot"
+    },
+    "ee": {
+      "ipa": "/iː/",
+      "anchor": "bee"
+    },
+    "ea": {
+      "ipa": "/iː/",
+      "anchor": "sea"
+    },
+    "oo": {
+      "ipa": "/uː/",
+      "anchor": "moon"
+    },
+    "ai": {
+      "ipa": "/eɪ/",
+      "anchor": "rain"
+    },
+    "ay": {
+      "ipa": "/eɪ/",
+      "anchor": "play"
+    },
+    "oa": {
+      "ipa": "/əʊ/",
+      "anchor": "boat"
+    },
+    "ow": {
+      "ipa": "/aʊ/",
+      "anchor": "cow"
+    },
+    "ou": {
+      "ipa": "/aʊ/",
+      "anchor": "house"
+    },
+    "oi": {
+      "ipa": "/ɔɪ/",
+      "anchor": "coin"
+    },
+    "oy": {
+      "ipa": "/ɔɪ/",
+      "anchor": "boy"
+    },
+    "au": {
+      "ipa": "/ɔː/",
+      "anchor": "sauce"
+    },
+    "aw": {
+      "ipa": "/ɔː/",
+      "anchor": "draw"
+    },
+    "ew": {
+      "ipa": "/juː/",
+      "anchor": "new"
+    },
+    "ue": {
+      "ipa": "/uː/",
+      "anchor": "blue"
+    },
+    "ie": {
+      "ipa": "/aɪ/",
+      "anchor": "pie"
+    },
+    "ey": {
+      "ipa": "/iː/",
+      "anchor": "key"
+    },
+    "ar": {
+      "ipa": "/ɑː/",
+      "anchor": "car"
+    },
+    "er": {
+      "ipa": "/ə/",
+      "anchor": "flower"
+    },
+    "ir": {
+      "ipa": "/ɜː/",
+      "anchor": "bird"
+    },
+    "or": {
+      "ipa": "/ɔː/",
+      "anchor": "fork"
+    },
+    "ur": {
+      "ipa": "/ɜː/",
+      "anchor": "burger"
+    },
+    "igh": {
+      "ipa": "/aɪ/",
+      "anchor": "night"
+    },
+    "ear": {
+      "ipa": "/ɪə/",
+      "anchor": "ear"
+    },
+    "air": {
+      "ipa": "/eə/",
+      "anchor": "chair"
+    },
+    "ure": {
+      "ipa": "/ʊə/",
+      "anchor": "picture"
+    },
+    "tion": {
+      "ipa": "/ʃən/",
+      "anchor": "station"
+    },
+    "sion": {
+      "ipa": "/ʒən/",
+      "anchor": "vision"
+    }
   }
 }

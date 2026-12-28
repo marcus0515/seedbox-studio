@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { playBeadSlide, playStampThump, playSystemPrompt, playWoodTap, stopVoice } from '../lib/audio';
+import {
+  getSpeechSpeed,
+  playBeadSlide,
+  playStampThump,
+  playSystemPrompt,
+  playWoodTap,
+  setLiveSpeechSpeed,
+  stopVoice,
+  subscribeSpeechSpeed,
+} from '../lib/audio';
 
 interface FocusStageProps {
   title: string;
@@ -17,6 +26,13 @@ interface FocusStageProps {
   children: React.ReactNode;
 }
 
+const SPEED_STEPS: { value: 0.65 | 0.8 | 1.0 | 1.15; label: string }[] = [
+  { value: 0.65, label: '極慢' },
+  { value: 0.8, label: '慢速' },
+  { value: 1.0, label: '標準' },
+  { value: 1.15, label: '較快' },
+];
+
 export const FocusStage: React.FC<FocusStageProps> = ({
   title,
   accent,
@@ -25,7 +41,7 @@ export const FocusStage: React.FC<FocusStageProps> = ({
   totalBeads,
   completedBeads,
   done,
-  stampIcon = '🌱',
+  stampIcon = '木',
   summaryText,
   showBreathingBreak = false,
   onExit,
@@ -34,6 +50,9 @@ export const FocusStage: React.FC<FocusStageProps> = ({
 }) => {
   const [breathing, setBreathing] = useState(false);
   const [breathPhase, setBreathPhase] = useState<'吸氣…' | '呼氣…'>('吸氣…');
+  const [speed, setSpeed] = useState<number>(() => getSpeechSpeed());
+
+  useEffect(() => subscribeSpeechSpeed(setSpeed), []);
 
   useEffect(() => {
     if (completedBeads > 0 && !done) {
@@ -63,6 +82,16 @@ export const FocusStage: React.FC<FocusStageProps> = ({
   useEffect(() => {
     return () => stopVoice();
   }, []);
+
+  const cycleSpeed = () => {
+    playWoodTap();
+    const curIdx = SPEED_STEPS.findIndex((s) => Math.abs(s.value - speed) < 0.05);
+    const next = SPEED_STEPS[(curIdx + 1) % SPEED_STEPS.length];
+    setLiveSpeechSpeed(next.value);
+  };
+
+  const activeSpeedMeta =
+    SPEED_STEPS.find((s) => Math.abs(s.value - speed) < 0.05) ?? SPEED_STEPS[1];
 
   const style = {
     '--accent': accent,
@@ -102,7 +131,17 @@ export const FocusStage: React.FC<FocusStageProps> = ({
           </span>
         </div>
 
-        <span className="stage-title-pill">{title}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            className="wood-btn sm"
+            onClick={cycleSpeed}
+            title="切換中英文語速（極慢 0.65× / 慢速 0.8× / 標準 1.0× / 較快 1.15×）"
+            style={{ whiteSpace: 'nowrap' }}
+          >
+            語速：{activeSpeedMeta.label} {activeSpeedMeta.value}×
+          </button>
+          <span className="stage-title-pill">{title}</span>
+        </div>
       </div>
 
       <div className="stage-board">
@@ -141,7 +180,7 @@ export const FocusStage: React.FC<FocusStageProps> = ({
                   setBreathing(true);
                 }}
               >
-                🫧 已經玩咗幾回合，深呼吸休息 15 秒
+                已經玩咗幾回合，深呼吸休息 15 秒
               </button>
             )}
             <div className="stage-actions" style={{ marginTop: 8 }}>

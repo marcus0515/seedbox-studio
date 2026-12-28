@@ -119,20 +119,9 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     setWhisper({
       text:
         task.kind === 'listen'
-          ? '先細心聽廣東話讀音，再拍出正確中文字木牌！'
-          : task.entry.word.length >= 2
-          ? '點每個木牌可以拆字聽單字讀音，再合埋成個詞讀一次！'
-          : '細心睇清楚字形，聽真人廣東話跟住讀一次！',
+          ? '先撳上面個喇叭聽廣東話讀音，再拍出正確木牌！'
+          : '先俾小朋友自己試讀一次，想核對先撳字卡或喇叭！',
     });
-
-    const t = setTimeout(() => {
-      setSpeaking(true);
-      playVoiceKey(task.entry.audioKey, { text: task.entry.word, lang: 'yue' }, () => {
-        setSpeaking(false);
-        setHeardOnce(true);
-      });
-    }, 220);
-    return () => clearTimeout(t);
   }, [index, task, done]);
 
   const speakWord = () => {

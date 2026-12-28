@@ -128,10 +128,12 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
             <div style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)', marginBottom: 6 }}>
               真人語音語速
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {([
-                [0.85, '慢速清晰 0.85×'],
-                [1.0, '自然標準 1.0×'],
+                [0.65, '極慢 0.65×'],
+                [0.8, '慢速 0.8×'],
+                [1.0, '標準 1.0×'],
+                [1.15, '較快 1.15×'],
               ] as const).map(([spd, lbl]) => (
                 <button
                   key={spd}

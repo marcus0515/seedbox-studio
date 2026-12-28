@@ -170,6 +170,6 @@ export interface AppSettings {
   grade: Grade;
   roundSize: 5 | 8 | 10;
   soundEnabled: boolean;
-  speechSpeed: 0.85 | 1.0;
+  speechSpeed: 0.65 | 0.8 | 1.0 | 1.15;
   calmBreakAfterRounds: number;
 }

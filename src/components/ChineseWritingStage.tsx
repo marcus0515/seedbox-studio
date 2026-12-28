@@ -100,13 +100,9 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
     setDemoStep(null);
     setWhisper(
       mode === 'guided' && paths.length > 0
-        ? `第 1 / ${paths.length} 筆：由圓點順住紅線慢慢寫`
-        : '自己喺田字格寫一次，寫好撳完成！'
+        ? `先試讀「${entry.word}」，再由紅點順住第 1 / ${paths.length} 筆寫`
+        : '先試讀個字，再喺田字格寫一次！'
     );
-    const t = setTimeout(() => {
-      playVoiceKey(entry.audioKey, { text: entry.word, lang: 'yue' });
-    }, 240);
-    return () => clearTimeout(t);
   }, [index, mode, done, entry?.word]);
 
   const toSvgPoint = (e: React.PointerEvent<SVGSVGElement>): Pt => {

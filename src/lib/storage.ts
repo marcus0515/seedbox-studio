@@ -20,7 +20,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   grade: 'K2',
   roundSize: 5,
   soundEnabled: true,
-  speechSpeed: 1.0,
+  speechSpeed: 0.8,
   calmBreakAfterRounds: 3,
 };
 

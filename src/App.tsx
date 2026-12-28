@@ -25,7 +25,8 @@ import { ChineseReadingStage, type ZhWordEntry } from './components/ChineseReadi
 import { ChineseWritingStage } from './components/ChineseWritingStage';
 import { CambridgeStage, SpeakingStage } from './components/CambridgeStage';
 import { PhonicsStage, type PhonicsMode } from './components/PhonicsStage';
-import { MathStage, type MathActivityMode } from './components/MathStage';
+import { MathStage, type MathWorldTopic } from './components/MathStage';
+import { MathHub } from './components/MathHub';
 import { TeacherStage, type TeacherDeckOption } from './components/TeacherStage';
 import { AdultZone } from './components/AdultZone';
 
@@ -99,8 +100,8 @@ type ViewRoute =
       name: 'play_math';
       deckId: string;
       deckTitle: string;
+      topic: MathWorldTopic;
       config?: CourseDeck['math'];
-      mode: MathActivityMode;
       returnTo: 'home' | 'math';
     };
 
@@ -129,7 +130,6 @@ export const App: React.FC = () => {
   const [camPureReading, setCamPureReading] = useState(false);
   const [phonicsLesson, setPhonicsLesson] = useState<string>('all');
   const [phonicsMode, setPhonicsMode] = useState<PhonicsMode>('mix');
-  const [mathMode, setMathMode] = useState<MathActivityMode>('mix');
   const [tutorTab, setTutorTab] = useState<'tutoring' | 'p1'>('tutoring');
 
   // Adult 1.2s long-press lock
@@ -303,9 +303,9 @@ export const App: React.FC = () => {
       setRoute({
         name: 'play_math',
         deckId: 'warmup-math',
-        deckTitle: '今日熱身・蒙特梭利數學教具',
-        config: { countMax: 15, bonds: [5, 6, 8, 10] },
-        mode: 'mix',
+        deckTitle: '今日熱身・青蛙荷葉動畫加減數',
+        topic: 'pond_story',
+        config: { countMax: 15, bonds: [4, 5, 6, 8] },
         returnTo: 'home',
       });
     }
@@ -395,8 +395,8 @@ export const App: React.FC = () => {
       <MathStage
         deckId={route.deckId}
         deckTitle={route.deckTitle}
+        topic={route.topic}
         config={route.config ?? undefined}
-        mode={route.mode}
         roundSize={settings.roundSize}
         showBreathingBreak={showBreathingBreak}
         onRoundFinished={onRoundFinished}
@@ -912,76 +912,21 @@ export const App: React.FC = () => {
 
   if (route.name === 'math') {
     return (
-      <div
-        className="shelf-page"
-        style={
-          {
-            '--accent': 'var(--wood-math)',
-            '--accent-lip': 'var(--wood-math-lip)',
-            '--accent-soft': 'var(--wood-math-soft)',
-          } as React.CSSProperties
+      <MathHub
+        grade={grade}
+        schoolMath={schoolMath}
+        onBack={() => setRoute({ name: 'home' })}
+        onStartMath={({ deckId, deckTitle, topic, config }) =>
+          setRoute({
+            name: 'play_math',
+            deckId,
+            deckTitle,
+            topic,
+            config,
+            returnTo: 'math',
+          })
         }
-      >
-        <div className="subpage-bar">
-          <div className="subpage-heading">
-            <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
-              ← 返回教具架
-            </button>
-            <h1>蒙特梭利實物數學教具（{grade}）</h1>
-          </div>
-        </div>
-
-        <div className="mode-picker-row">
-          <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-            選擇實物教具：
-          </span>
-          {([
-            ['mix', '四合一教具輪換'],
-            ['rods', '紅藍數棒拼長'],
-            ['tenframe', '十格木盤金色珠'],
-            ['scale', '黃銅木天平輕重'],
-            ['geoboard', '木釘板順倒數連線'],
-          ] as const).map(([m, lbl]) => (
-            <button
-              key={m}
-              className={`wood-btn sm${mathMode === m ? ' primary' : ''}`}
-              onClick={() => {
-                playWoodTap();
-                setMathMode(m);
-              }}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
-
-        <div className="deck-shelf">
-          {schoolMath.map((c) => (
-            <button
-              key={c.id}
-              className="deck-block"
-              onClick={() => {
-                playWoodTap();
-                setRoute({
-                  name: 'play_math',
-                  deckId: c.id,
-                  deckTitle: c.topic || c.title,
-                  config: c.math,
-                  mode: mathMode,
-                  returnTo: 'math',
-                });
-              }}
-            >
-              <div className="deck-block-top">
-                <span className="deck-badge">{c.week ? `第 ${c.week} 週` : '數學教具'}</span>
-                <span className="wood-chip">實物操作</span>
-              </div>
-              <h3>{c.topic || c.title}</h3>
-              <p>{c.math?.description || c.title}</p>
-            </button>
-          ))}
-        </div>
-      </div>
+      />
     );
   }
 
@@ -1277,12 +1222,12 @@ export const App: React.FC = () => {
           >
             <div className="tray-photo-frame">
               <img src="/assets/trays/tray_math_rods.webp" alt="蒙特梭利紅藍數棒、金色珠與黃銅天平" />
-              <span className="tray-count-stamp">4 款實物教具</span>
+              <span className="tray-count-stamp">8 大動畫數學世界</span>
             </div>
             <div className="tray-caption">
-              <span className="tray-caption-kicker">MONTESSORI MATH</span>
-              <h3>紅藍數棒 & 數學操作盤</h3>
-              <p>紅藍數棒拼長、十格木盤放金珠、黃銅天平輕重、木釘板拉線連連看。</p>
+              <span className="tray-caption-kicker">ANIMATED MATH STUDIO</span>
+              <h3>數學動畫樂園</h3>
+              <p>火車順倒數、小鳥分與合、青蛙動畫加減數、5 大比較動畫、方位排隊、形狀與規律推理。</p>
             </div>
           </button>
 
