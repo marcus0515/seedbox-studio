@@ -26,11 +26,11 @@ interface FocusStageProps {
   children: React.ReactNode;
 }
 
-const SPEED_STEPS: { value: 0.65 | 0.8 | 1.0 | 1.15; label: string }[] = [
-  { value: 0.65, label: '極慢' },
-  { value: 0.8, label: '慢速' },
-  { value: 1.0, label: '標準' },
-  { value: 1.15, label: '較快' },
+const SPEED_STEPS: { value: 0.65 | 0.8 | 1.0 | 1.15; label: string; display: string }[] = [
+  { value: 0.65, label: '極慢', display: '0.65×' },
+  { value: 0.8, label: '慢速', display: '0.8×' },
+  { value: 1.0, label: '標準', display: '1.0×' },
+  { value: 1.15, label: '較快', display: '1.15×' },
 ];
 
 export const FocusStage: React.FC<FocusStageProps> = ({
@@ -138,7 +138,7 @@ export const FocusStage: React.FC<FocusStageProps> = ({
             title="切換中英文語速（極慢 0.65× / 慢速 0.8× / 標準 1.0× / 較快 1.15×）"
             style={{ whiteSpace: 'nowrap' }}
           >
-            語速：{activeSpeedMeta.label} {activeSpeedMeta.value}×
+            語速：{activeSpeedMeta.label} {activeSpeedMeta.display}
           </button>
           <span className="stage-title-pill">{title}</span>
         </div>

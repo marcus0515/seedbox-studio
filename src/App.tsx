@@ -184,13 +184,16 @@ export const App: React.FC = () => {
     [grade]
   );
   const phonicsCourse = useMemo(() => curriculum.find((c) => c.id === 'k2-school-phonics-fun-1')!, []);
-  const schoolMath = useMemo(
-    () =>
-      curriculum
-        .filter((c) => c.grade === grade && c.source === 'school' && c.subject === 'math')
-        .sort((a, b) => (a.week ?? 99) - (b.week ?? 99)),
-    [grade]
-  );
+  const schoolMath = useMemo(() => {
+    const getWeekNum = (c: CourseDeck) => {
+      if (typeof c.week === 'number') return c.week;
+      const m = c.id.match(/week(\d+)/i);
+      return m ? Number(m[1]) : 99;
+    };
+    return curriculum
+      .filter((c) => c.grade === grade && c.source === 'school' && c.subject === 'math')
+      .sort((a, b) => getWeekNum(a) - getWeekNum(b));
+  }, [grade]);
 
   const startersDecks = useMemo(() => cambridgeData.decks.filter((d) => d.level === 'starters'), []);
   const moversDecks = useMemo(() => cambridgeData.decks.filter((d) => d.level === 'movers'), []);
