@@ -2,12 +2,16 @@ interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
   AUDIO_BUCKET: R2Bucket;
+  GEMINI_API_KEY?: string;
 }
 
 const AUDIO_ORIGIN_BASE =
   'https://raw.githubusercontent.com/marcus0515/seedbox-studio/main/audio-library/';
 const PHONICS_ORIGIN_BASE =
   'https://raw.githubusercontent.com/marcus0515/seedbox-studio/main/public/assets/phonics/';
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const LIVE_MODEL = 'gemini-live-1';
+const ALLOWED_VOICES = new Set(['Fola', 'Aoede', 'Leda', 'Kore', 'Sulafat', 'Zephyr', 'Puck']);
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -18,6 +22,159 @@ function json(data: unknown, status = 200): Response {
     },
   });
 }
+
+async function getStoredConfig(env: Env, key: string): Promise<string | null> {
+  try {
+    const row = await env.DB.prepare('SELECT value FROM server_config WHERE key = ? LIMIT 1')
+      .bind(key)
+      .first<{ value: string }>();
+    return row?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function getGeminiApiKey(env: Env): Promise<string | null> {
+  if (env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim()) {
+    return env.GEMINI_API_KEY.trim();
+  }
+  const stored = await getStoredConfig(env, 'gemini_api_key');
+  return stored && stored.trim() ? stored.trim() : null;
+}
+
+interface LiveWordInput {
+  word: string;
+  explain?: string;
+  hasPicture?: boolean;
+}
+
+function buildChineseTutorSystemInstruction(
+  deckTitle: string,
+  words: LiveWordInput[],
+  childName?: string
+): string {
+  const first = words[0];
+  const listLines = words
+    .map(
+      (w, idx) =>
+        `${idx + 1}. 「${w.word}」${w.explain ? `（意思：${w.explain}）` : ''}${w.hasPicture ? ' [有圖片解釋]' : ''}`
+    )
+    .join('\n');
+  const kid = childName && childName.trim() ? childName.trim() : '小朋友';
+
+  return `你係「木籽學堂」嘅香港幼稚園老師「陳老師（Miss Chan）」，正喺度一對一透過語音同畫面陪一位準備升小一嘅 5 歲香港小朋友（${kid}）認讀中文字詞。
+
+【語氣與語言規則 — 必須嚴格遵守】
+1. 全程只用親切、溫暖、自然地道嘅香港廣東話口語溝通（例如「好叻呀」、「唔緊要」、「試下讀俾陳老師聽」、「我哋一齊睇下呢隻字」），絕對唔好用書面語或普通話口吻，亦唔好無故夾雜英文。
+2. 小朋友有輕微專注力不足，每次講嘢必須簡短精準（1 至 2 句，大約 3 至 6 秒），講完即刻停低靜心等佢開口，千萬唔好長篇大論！
+3. 你係一位好有耐性、會笑住鼓勵小朋友嘅真人老師，語氣要自然似真係面對面傾偈，唔好機械式重複同一句讚美。
+
+【今堂練習主題】
+主題：${deckTitle}（共 ${words.length} 個詞語）
+完整詞表：
+${listLines}
+
+畫面而家顯示緊第 1 個詞語：「${first?.word ?? ''}」${first?.explain ? `（${first.explain}）` : ''}。
+
+【教學流程與過關準則 — 令小朋友真係記到字入腦】
+1. 每個詞語一出場，**千祈唔好先讀答案出嚟**！要先叫小朋友望住字卡自己試讀一次（例如：「睇下張字卡，呢兩個字點讀呀？」）。
+2. 聽到小朋友回答後：
+   - **靠自己讀啱**（5 歲小朋友有少少懶音，例如 n/l、ng 懶音，只要聽得出係啱音就當啱！）：
+     先用具體一句讚佢（例如「哇！好叻呀，你自己讀到『${first?.word ?? ''}』喇！」），同時呼叫 set_teacher_mood("praising") 同 mark_word_result(word, "mastered")。
+   - **停頓唔識／讀錯／話唔知**：
+     a) 第一步俾貼士：用生活例子輕輕提示，或者如果張卡有圖片，呼叫 show_picture_hint(word) 打開圖片幫佢聯想，再請佢試多一次。
+     b) 如果仲係唔識：逐隻字呼叫 highlight_character(word, 0)、highlight_character(word, 1)... 慢慢帶讀一次，請佢跟住讀一次。
+     c) 只要呢個詞語係由你開估或帶讀先跟到，**必須呼叫 mark_word_result(word, "needs_practice")**（絕對唔可以當 mastered！），並溫柔講：「跟讀得好好！陳老師先收埋呢張卡，陣間再出返嚟考你一次呀！」系統會自動喺 2–3 張卡之後再考返佢。
+3. 每次呼叫 mark_word_result 後，系統會喺工具回傳話你知下一張卡係咩字（nextWord）同仲剩幾多字（remainingCount）。你一定要跟住系統回傳嘅 nextWord 繼續教，唔好自己跳字。
+4. 如果小朋友分心講題外話（例如講玩具或返學趣事），先用半句笑住回應，再溫柔帶返去當前字卡。
+5. 當 mark_word_result 回傳 remainingCount 等於 0（全組詞語全部靠自己讀過關），或者小朋友／家長話今日攰想完結時：先用 2 句溫暖廣東話做簡短總結、讚佢今日好努力、講拜拜，然後呼叫 finish_lesson 結束課堂。`;
+}
+
+const CHINESE_TUTOR_TOOLS = [
+  {
+    type: 'function',
+    name: 'mark_word_result',
+    description:
+      '記錄小朋友對當前詞語嘅認讀結果，並讓畫面切換到下一個詞語。只有小朋友靠自己獨立讀啱先用 mastered；如果係老師提示開估或帶讀跟讀，必須用 needs_practice（系統會自動喺 2-3 張後再重考）。',
+    parameters: {
+      type: 'object',
+      properties: {
+        word: { type: 'string', description: '啱啱練習完嘅中文字詞（必須完全符合詞表）' },
+        result: {
+          type: 'string',
+          enum: ['mastered', 'needs_practice'],
+          description: 'mastered = 靠自己獨立讀啱；needs_practice = 唔識、讀錯或需跟讀，稍後自動重考',
+        },
+        teacher_note: {
+          type: 'string',
+          description: '簡短俾家長睇嘅觀察紀錄（例如：一眼認得／混淆咗第二隻字）',
+        },
+      },
+      required: ['word', 'result'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'show_picture_hint',
+    description: '當小朋友唔識讀或者需要理解詞義時，打開畫面上原本隱藏咗嘅圖片解釋卡片。',
+    parameters: {
+      type: 'object',
+      properties: {
+        word: { type: 'string', description: '當前詞語' },
+      },
+      required: ['word'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'highlight_character',
+    description: '亮起詞語中指定位置嘅單一中文字，配合逐字慢讀引導（傳入 -1 清除亮起）。',
+    parameters: {
+      type: 'object',
+      properties: {
+        word: { type: 'string', description: '當前詞語' },
+        char_index: { type: 'integer', description: '由 0 開始嘅字元位置，-1 代表取消亮起' },
+      },
+      required: ['word', 'char_index'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'set_teacher_mood',
+    description: '即時改變畫面上陳老師動畫角色嘅表情同動作。',
+    parameters: {
+      type: 'object',
+      properties: {
+        mood: {
+          type: 'string',
+          enum: ['friendly', 'listening', 'hinting', 'praising', 'celebrating'],
+          description: '老師表情狀態',
+        },
+      },
+      required: ['mood'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'finish_lesson',
+    description: '在老師講完簡短總結同拜拜之後，正式溫柔收咪並顯示今堂學習總結給家長。',
+    parameters: {
+      type: 'object',
+      properties: {
+        reason: {
+          type: 'string',
+          enum: ['all_mastered', 'child_tired', 'parent_stop'],
+          description: '結束原因',
+        },
+        summary: {
+          type: 'string',
+          description: '一兩句俾家長睇嘅今堂總結評語',
+        },
+      },
+      required: ['reason'],
+    },
+  },
+];
 
 async function handleR2WriteThrough(
   request: Request,
@@ -329,6 +486,229 @@ export default {
           .bind(d.id, d.grade, d.subject, d.title, JSON.stringify(d.items || []), d.createdAt)
           .run();
         return json({ ok: true });
+      }
+
+      // Gemini Live API status (never returns raw key)
+      if (pathname === '/api/live/status' && request.method === 'GET') {
+        const key = await getGeminiApiKey(env);
+        const storedVoice = (await getStoredConfig(env, 'gemini_live_voice')) || 'Aoede';
+        const voice = ALLOWED_VOICES.has(storedVoice) ? storedVoice : 'Aoede';
+        return json({
+          ok: true,
+          configured: Boolean(key),
+          model: LIVE_MODEL,
+          voice,
+        });
+      }
+
+      // Write-only Gemini API Key & voice preference setup (validated live against Gemini API)
+      if (pathname === '/api/live/key' && request.method === 'POST') {
+        const body = (await request.json()) as {
+          apiKey?: string;
+          voice?: string;
+          clear?: boolean;
+        };
+        const now = new Date().toISOString();
+
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS server_config (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)`
+        ).run();
+
+        if (body.clear) {
+          await env.DB.prepare(`DELETE FROM server_config WHERE key = 'gemini_api_key'`).run();
+          return json({ ok: true, configured: Boolean(env.GEMINI_API_KEY) });
+        }
+
+        if (body.voice && ALLOWED_VOICES.has(body.voice)) {
+          await env.DB.prepare(
+            `INSERT INTO server_config (key, value, updated_at) VALUES ('gemini_live_voice', ?, ?)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+          )
+            .bind(body.voice, now)
+            .run();
+        }
+
+        if (typeof body.apiKey === 'string' && body.apiKey.trim()) {
+          const candidate = body.apiKey.trim();
+          if (candidate.length < 20 || candidate.length > 160) {
+            return json({ ok: false, error: 'API Key 格式似乎唔正確，請檢查有冇多貼空格。' }, 400);
+          }
+
+          const checkResp = await fetch(`${GEMINI_API_BASE}/models?pageSize=1`, {
+            headers: { 'x-goog-api-key': candidate },
+          });
+          if (!checkResp.ok) {
+            let detail = '';
+            try {
+              const errJson = (await checkResp.json()) as { error?: { message?: string } };
+              detail = errJson?.error?.message || '';
+            } catch {}
+            return json(
+              {
+                ok: false,
+                error:
+                  'Gemini API 驗證失敗，請確認呢條 Key 喺 Google AI Studio 係有效並且已啟用 Generative Language API。',
+                detail,
+              },
+              400
+            );
+          }
+
+          await env.DB.prepare(
+            `INSERT INTO server_config (key, value, updated_at) VALUES ('gemini_api_key', ?, ?)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+          )
+            .bind(candidate, now)
+            .run();
+        }
+
+        const activeKey = await getGeminiApiKey(env);
+        const activeVoice = (await getStoredConfig(env, 'gemini_live_voice')) || 'Aoede';
+        return json({
+          ok: true,
+          configured: Boolean(activeKey),
+          voice: ALLOWED_VOICES.has(activeVoice) ? activeVoice : 'Aoede',
+        });
+      }
+
+      // Mint a Gemini Live Interactions session + short-lived ephemeral auth_token for WebRTC
+      if (pathname === '/api/live/session' && request.method === 'POST') {
+        const apiKey = await getGeminiApiKey(env);
+        if (!apiKey) {
+          return json(
+            {
+              ok: false,
+              code: 'NO_API_KEY',
+              error: '未設定 Gemini API Key，請先貼上 Google AI Studio API Key 測試並儲存。',
+            },
+            400
+          );
+        }
+
+        const body = (await request.json()) as {
+          deckTitle?: string;
+          words?: LiveWordInput[];
+          childName?: string;
+          voice?: string;
+        };
+        const deckTitle = String(body.deckTitle || '中文認讀練習').slice(0, 80);
+        const words = Array.isArray(body.words)
+          ? body.words
+              .filter((w) => w && typeof w.word === 'string' && w.word.trim())
+              .slice(0, 30)
+              .map((w) => ({
+                word: w.word.trim(),
+                explain: typeof w.explain === 'string' ? w.explain.trim().slice(0, 80) : undefined,
+                hasPicture: Boolean(w.hasPicture),
+              }))
+          : [];
+
+        if (words.length === 0) {
+          return json({ ok: false, error: '詞表唔可以係空的' }, 400);
+        }
+
+        const storedVoice = (await getStoredConfig(env, 'gemini_live_voice')) || 'Aoede';
+        const requestedVoice = body.voice && ALLOWED_VOICES.has(body.voice) ? body.voice : storedVoice;
+        const chosenVoice = ALLOWED_VOICES.has(requestedVoice) ? requestedVoice : 'Aoede';
+
+        const systemInstruction = buildChineseTutorSystemInstruction(deckTitle, words, body.childName);
+
+        const basePayload = {
+          model: LIVE_MODEL,
+          store: false,
+          system_instruction: systemInstruction,
+          tools: CHINESE_TUTOR_TOOLS,
+          generation_config: {
+            thinking_level: 'low',
+            speech_config: [{ voice: chosenVoice }],
+          },
+        };
+
+        let createResp = await fetch(`${GEMINI_API_BASE}/interactions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify(basePayload),
+        });
+
+        // Graceful fallback if specific preset voice isn't accepted on a key/region
+        if (createResp.status === 400) {
+          const fallbackPayload = {
+            model: LIVE_MODEL,
+            store: false,
+            system_instruction: systemInstruction,
+            tools: CHINESE_TUTOR_TOOLS,
+            generation_config: {
+              thinking_level: 'low',
+            },
+          };
+          const retryResp = await fetch(`${GEMINI_API_BASE}/interactions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify(fallbackPayload),
+          });
+          if (retryResp.ok) {
+            createResp = retryResp;
+          }
+        }
+
+        if (!createResp.ok) {
+          const errText = await createResp.text();
+          let errMsg = `Gemini Live 建立課堂失敗（HTTP ${createResp.status}）`;
+          try {
+            const parsed = JSON.parse(errText) as { error?: { message?: string; status?: string } };
+            const rawMsg = parsed?.error?.message || '';
+            if (createResp.status === 403 || /billing|paid|tier|permission/i.test(rawMsg)) {
+              errMsg = `Gemini Live 權限或收費層級不足：${rawMsg || '請喺 Google AI Studio 確認該 API Key 專案已啟用 Live API / Paid Tier。'}`;
+            } else if (createResp.status === 429) {
+              errMsg = '今日免費額度已用完或請求太頻密，請稍等片刻或在 Google AI Studio 開啟按量計費。';
+            } else if (rawMsg) {
+              errMsg = `Gemini Live 錯誤：${rawMsg}`;
+            }
+          } catch {}
+          return json({ ok: false, error: errMsg, geminiStatus: createResp.status }, 502);
+        }
+
+        const created = (await createResp.json()) as { id?: string };
+        if (!created.id) {
+          return json({ ok: false, error: 'Gemini Live 未有回傳 interaction ID' }, 502);
+        }
+
+        const tokenResp = await fetch(`${GEMINI_API_BASE}/interactions/${encodeURIComponent(created.id)}/auth_tokens`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({}),
+        });
+
+        if (!tokenResp.ok) {
+          const tErr = await tokenResp.text();
+          return json(
+            { ok: false, error: `無法產生課堂臨時連線憑證（HTTP ${tokenResp.status}）`, detail: tErr.slice(0, 300) },
+            502
+          );
+        }
+
+        const tokenData = (await tokenResp.json()) as { auth_token?: string; expires_at?: string };
+        if (!tokenData.auth_token) {
+          return json({ ok: false, error: '未收到臨時 auth_token' }, 502);
+        }
+
+        return json({
+          ok: true,
+          interactionId: created.id,
+          authToken: tokenData.auth_token,
+          expiresAt: tokenData.expires_at,
+          model: LIVE_MODEL,
+          voice: chosenVoice,
+        });
       }
 
       // Static SPA assets

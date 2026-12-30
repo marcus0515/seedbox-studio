@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { AppSettings, CustomDeck, MemoryRecord } from '../types';
 import {
   loadCustomDecks,
@@ -9,6 +9,7 @@ import {
   todayIsoDate,
 } from '../lib/storage';
 import { playWoodTap } from '../lib/audio';
+import { fetchLiveStatus, saveLiveConfig } from '../lib/geminiLive';
 
 interface AdultZoneProps {
   settings: AppSettings;
@@ -29,6 +30,22 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
   const [customSubject, setCustomSubject] = useState<'chinese' | 'english'>('chinese');
   const [customRaw, setCustomRaw] = useState('');
   const [customDecks, setCustomDecks] = useState<CustomDeck[]>(() => loadCustomDecks());
+
+  // Gemini Live write-only key configuration
+  const [liveConfigured, setLiveConfigured] = useState<boolean | null>(null);
+  const [liveVoice, setLiveVoice] = useState('Aoede');
+  const [liveKeyInput, setLiveKeyInput] = useState('');
+  const [liveBusy, setLiveBusy] = useState(false);
+  const [liveMsg, setLiveMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    fetchLiveStatus()
+      .then((res) => {
+        setLiveConfigured(Boolean(res.configured));
+        if (res.voice) setLiveVoice(res.voice);
+      })
+      .catch(() => setLiveConfigured(false));
+  }, []);
 
   const stamps = useMemo(() => loadStamps(), []);
   const logs = useMemo(() => loadLogs(), []);
@@ -227,6 +244,116 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Gemini Live AI Teacher Key Settings (Write-Only, Stored in Cloudflare D1) */}
+      <div className="wood-panel">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>AI 動畫老師（Gemini Live）設定</h2>
+          <span
+            className="wood-chip"
+            style={{
+              background: liveConfigured ? 'var(--wood-math-soft)' : 'var(--wood-gold-soft)',
+              color: liveConfigured ? 'var(--wood-math)' : '#87540b',
+            }}
+          >
+            {liveConfigured === null
+              ? '檢查中…'
+              : liveConfigured
+              ? '已設定 API Key（安全儲存於雲端）'
+              : '尚未設定 API Key'}
+          </span>
+        </div>
+
+        <p style={{ margin: '0 0 12px', fontSize: '0.88rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
+          「木籽學堂」使用官方 Gemini Live WebRTC 連線，API Key 只會安全存於你個人 Cloudflare 後端（只寫唔讀，瀏覽器永遠睇唔到）。
+          <a
+            href="https://aistudio.google.com/apikey"
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: 'var(--wood-en)', fontWeight: 800, marginLeft: 6, textDecoration: 'underline' }}
+          >
+            前往 Google AI Studio 拎 Key ↗
+          </a>
+        </p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10, marginBottom: 10 }}>
+          <input
+            type="password"
+            className="wood-input"
+            placeholder={liveConfigured ? '如需更換，貼上新嘅 Gemini API Key（AIza...）' : '貼上 Gemini API Key（AIza...）'}
+            value={liveKeyInput}
+            onChange={(e) => setLiveKeyInput(e.target.value)}
+            autoComplete="off"
+          />
+          <button
+            className="wood-btn primary sm"
+            disabled={liveBusy || liveKeyInput.trim().length < 20}
+            onClick={async () => {
+              playWoodTap();
+              setLiveBusy(true);
+              setLiveMsg(null);
+              try {
+                const res = await saveLiveConfig({ apiKey: liveKeyInput.trim(), voice: liveVoice });
+                if (res.ok && res.configured) {
+                  setLiveConfigured(true);
+                  setLiveKeyInput('');
+                  setLiveMsg({ tone: 'ok', text: '驗證成功！已儲存到 Cloudflare 雲端。' });
+                } else {
+                  setLiveMsg({ tone: 'err', text: res.error || '驗證失敗，請檢查 API Key。' });
+                }
+              } catch {
+                setLiveMsg({ tone: 'err', text: '網絡錯誤，請重試。' });
+              } finally {
+                setLiveBusy(false);
+              }
+            }}
+          >
+            {liveBusy ? '驗證中…' : '測試並儲存'}
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)', fontWeight: 700 }}>陳老師預設聲線：</span>
+            {(['Aoede', 'Leda', 'Kore', 'Fola'] as const).map((v) => (
+              <button
+                key={v}
+                className={`filter-tab${liveVoice === v ? ' active' : ''}`}
+                onClick={async () => {
+                  playWoodTap();
+                  setLiveVoice(v);
+                  await saveLiveConfig({ voice: v }).catch(() => {});
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+
+          {liveConfigured && (
+            <button
+              className="wood-btn sm"
+              disabled={liveBusy}
+              onClick={async () => {
+                playWoodTap();
+                setLiveBusy(true);
+                const res = await saveLiveConfig({ clear: true }).catch(() => ({ ok: false, configured: true }));
+                setLiveConfigured(Boolean(res.configured));
+                setLiveMsg({ tone: 'ok', text: '已清除已儲存嘅 API Key。' });
+                setLiveBusy(false);
+              }}
+            >
+              清除已存 Key
+            </button>
+          )}
+        </div>
+
+        {liveMsg && (
+          <div className={`live-alert-box ${liveMsg.tone}`} style={{ marginTop: 10 }}>
+            {liveMsg.text}
+          </div>
+        )}
       </div>
 
       {/* Add Custom P1 Interview Words */}
