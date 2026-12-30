@@ -12,7 +12,6 @@ import {
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
-import { useBattleController } from '../lib/useBattleController';
 
 export type MathWorldTopic =
   | 'week_auto'
@@ -450,13 +449,11 @@ export const MathStage: React.FC<MathStageProps> = ({
   });
 
   const task = tasks[index];
-  const battle = useBattleController('blocks_math', deckId);
 
   useEffect(() => {
     setIndex(0);
     setCompleted(0);
     setDone(false);
-    battle.resetBattle();
   }, [seed]);
 
   useEffect(() => {
@@ -497,7 +494,7 @@ export const MathStage: React.FC<MathStageProps> = ({
     } else if (task.kind === 'patterns') {
       setWhisper({ text: '睇下彩珠嘅排列規律，下一粒應該放邊一粒？' });
     } else if (task.kind === 'garden_count') {
-      setWhisper({ text: '每 5 粒一組好易數！逐粒點士多啤梨再拍出總數！' });
+      setWhisper({ text: '逐粒點士多啤梨摘入木籃，再拍出總數！' });
     }
   }, [index, task, done]);
 
@@ -523,7 +520,7 @@ export const MathStage: React.FC<MathStageProps> = ({
     if (solved) return;
     setSolved(true);
     setWhisper({ text: goodMsg, tone: 'good' });
-    battle.triggerAttack(!showVisualGuide);
+    playChimeGood();
     playRandomPraise('yue');
     recordPracticeAttempt({
       mode: `math_${task?.kind}`,
@@ -549,7 +546,7 @@ export const MathStage: React.FC<MathStageProps> = ({
   };
 
   const failAttempt = (key: string, hintMsg: string) => {
-    battle.triggerDodge();
+    playSoftThud();
     setRetryKey(key);
     setShowVisualGuide(true);
     setWhisper({ text: hintMsg, tone: 'retry' });
@@ -569,7 +566,6 @@ export const MathStage: React.FC<MathStageProps> = ({
       stampIcon="數"
       summaryText={`好專心完成咗「${deckTitle}」全部 ${tasks.length} 個動畫數學挑戰！`}
       showBreathingBreak={showBreathingBreak}
-      battle={battle.getBattleProp(showVisualGuide)}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
     >
@@ -1213,74 +1209,55 @@ export const MathStage: React.FC<MathStageProps> = ({
       )}
 
       {/* ================================================================
-          WORLD 8: STRAWBERRY GARDEN PICK-INTO-BASKET COUNTING (5-Cluster Subitising!)
+          WORLD 8: STRAWBERRY GARDEN PICK-INTO-BASKET COUNTING (1-20 點數)
           ================================================================ */}
       {task?.kind === 'garden_count' && (
         <>
           <div className="rod-track-board" style={{ alignItems: 'center', gap: 10 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-              {Array.from({ length: Math.ceil(task.target / 5) }).map((_, groupIdx) => {
-                const start = groupIdx * 5;
-                const countInGroup = Math.min(5, task.target - start);
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+              {Array.from({ length: task.target }).map((_, i) => {
+                const pickedPos = pickedBerries.indexOf(i);
+                const isPicked = pickedPos !== -1;
                 return (
-                  <div
-                    key={groupIdx}
+                  <button
+                    key={i}
+                    type="button"
+                    className={`wood-btn sm${isPicked ? ' primary' : ''}`}
                     style={{
-                      display: 'flex',
-                      gap: 6,
-                      padding: '6px 8px',
-                      borderRadius: 14,
-                      background: 'rgba(255,253,248,0.85)',
-                      border: '2px dashed #c8b698',
+                      width: 58,
+                      height: 58,
+                      borderRadius: 16,
+                      padding: 0,
+                      background: isPicked ? '#357554' : '#FFFDF8',
+                      borderColor: isPicked ? '#1E4D35' : '#DFD2BC',
+                    }}
+                    onClick={() => {
+                      if (isPicked || solved) return;
+                      const next = [...pickedBerries, i];
+                      setPickedBerries(next);
+                      playWoodTap();
+                      playCantoneseNumber(next.length);
                     }}
                   >
-                    {Array.from({ length: countInGroup }).map((__, offset) => {
-                      const i = start + offset;
-                      const pickedPos = pickedBerries.indexOf(i);
-                      const isPicked = pickedPos !== -1;
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          className={`wood-btn sm${isPicked ? ' primary' : ''}`}
-                          style={{
-                            width: 48,
-                            height: 48,
-                            borderRadius: 14,
-                            padding: 0,
-                            background: isPicked ? '#357554' : '#FFFDF8',
-                            borderColor: isPicked ? '#1E4D35' : '#DFD2BC',
-                          }}
-                          onClick={() => {
-                            if (isPicked || solved) return;
-                            const next = [...pickedBerries, i];
-                            setPickedBerries(next);
-                            playWoodTap();
-                            playCantoneseNumber(next.length);
-                          }}
-                        >
-                          {isPicked ? (
-                            <span className="font-en" style={{ fontSize: '1.25rem', color: '#FFFDF8' }}>
-                              {pickedPos + 1}
-                            </span>
-                          ) : (
-                            <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
-                              <path d="M20 11C12 11 8 18 11 26C13 32 17 36 20 36C23 36 27 32 29 26C32 18 28 11 20 11Z" fill="#C75138" />
-                              <path d="M14 11Q20 6 26 11L20 14Z" fill="#357554" />
-                              <circle cx="16" cy="20" r="1.4" fill="#FDF4DB" />
-                              <circle cx="24" cy="20" r="1.4" fill="#FDF4DB" />
-                              <circle cx="20" cy="27" r="1.4" fill="#FDF4DB" />
-                            </svg>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    {isPicked ? (
+                      <span className="font-en" style={{ fontSize: '1.35rem', color: '#FFFDF8' }}>
+                        {pickedPos + 1}
+                      </span>
+                    ) : (
+                      <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+                        <path d="M20 11C12 11 8 18 11 26C13 32 17 36 20 36C23 36 27 32 29 26C32 18 28 11 20 11Z" fill="#C75138" />
+                        <path d="M14 11Q20 6 26 11L20 14Z" fill="#357554" />
+                        <circle cx="16" cy="20" r="1.4" fill="#FDF4DB" />
+                        <circle cx="24" cy="20" r="1.4" fill="#FDF4DB" />
+                        <circle cx="20" cy="27" r="1.4" fill="#FDF4DB" />
+                      </svg>
+                    )}
+                  </button>
                 );
               })}
             </div>
-            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
-              每組 5 粒超易睇！已摘入木籃：{pickedBerries.length} 粒
+            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
+              已摘入木籃：{pickedBerries.length} 粒（逐粒點就會廣東話報數）
             </span>
           </div>
 
@@ -1294,12 +1271,7 @@ export const MathStage: React.FC<MathStageProps> = ({
                 onClick={() =>
                   n === task.target
                     ? succeed(`花園點數 ${task.target}`, `數得好準！總共有 ${task.target} 粒士多啤梨！`)
-                    : failAttempt(
-                        String(n),
-                        Math.abs(n - task.target) === 1
-                          ? `好接近喇！差 1 粒咋，逐粒點多一次睇真啲！`
-                          : '一組有 5 粒，逐粒點士多啤梨聽廣東話報數，數完再拍答案！'
-                      )
+                    : failAttempt(String(n), '逐粒點士多啤梨聽廣東話報數，數完再拍答案！')
                 }
               >
                 {n}

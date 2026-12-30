@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { pickMonsterForDeck } from '../data/rpgCatalog';
+import React, { useEffect, useState } from 'react';
 import {
   getSpeechSpeed,
   playBeadSlide,
@@ -10,10 +9,6 @@ import {
   stopVoice,
   subscribeSpeechSpeed,
 } from '../lib/audio';
-import { awardBattleReward } from '../lib/rpgStorage';
-import type { BattleRewardSummary, BattleStateProp } from '../types';
-import { BattleArenaBar } from './BattleArenaBar';
-import { TreasureChestModal } from './TreasureChestModal';
 
 interface FocusStageProps {
   title: string;
@@ -26,7 +21,6 @@ interface FocusStageProps {
   stampIcon?: string;
   summaryText?: string;
   showBreathingBreak?: boolean;
-  battle?: BattleStateProp;
   onExit: () => void;
   onPlayAgain: () => void;
   children: React.ReactNode;
@@ -50,7 +44,6 @@ export const FocusStage: React.FC<FocusStageProps> = ({
   stampIcon = '木',
   summaryText,
   showBreathingBreak = false,
-  battle,
   onExit,
   onPlayAgain,
   children,
@@ -58,54 +51,24 @@ export const FocusStage: React.FC<FocusStageProps> = ({
   const [breathing, setBreathing] = useState(false);
   const [breathPhase, setBreathPhase] = useState<'吸氣…' | '呼氣…'>('吸氣…');
   const [speed, setSpeed] = useState<number>(() => getSpeechSpeed());
-  const [reward, setReward] = useState<BattleRewardSummary | null>(null);
-  const maxComboRef = useRef(0);
-  const awardedRef = useRef(false);
 
   useEffect(() => subscribeSpeechSpeed(setSpeed), []);
 
   useEffect(() => {
-    if (battle && battle.combo > maxComboRef.current) {
-      maxComboRef.current = battle.combo;
+    if (completedBeads > 0 && !done) {
+      playBeadSlide();
     }
-  }, [battle?.combo]);
+  }, [completedBeads, done]);
 
   useEffect(() => {
-    if (!done) {
-      awardedRef.current = false;
-      maxComboRef.current = 0;
-      setReward(null);
-      return;
-    }
-    if (!awardedRef.current) {
-      awardedRef.current = true;
+    if (done) {
       playStampThump();
-      if (battle) {
-        const monster = battle.monsterId
-          ? battle.monsterId
-          : pickMonsterForDeck(battle.islandId, battle.deckId).id;
-        const { summary } = awardBattleReward({
-          islandId: battle.islandId,
-          deckId: battle.deckId,
-          monsterId: monster,
-          rightCount: battle.rightCount,
-          totalCount: totalBeads,
-          maxCombo: maxComboRef.current,
-        });
-        setReward(summary);
-      }
       const t = setTimeout(() => {
         playSystemPrompt('round_done');
       }, 360);
       return () => clearTimeout(t);
     }
   }, [done]);
-
-  useEffect(() => {
-    if (completedBeads > 0 && !done && !battle) {
-      playBeadSlide();
-    }
-  }, [completedBeads, done, battle]);
 
   useEffect(() => {
     if (!breathing) return;
@@ -196,39 +159,20 @@ export const FocusStage: React.FC<FocusStageProps> = ({
               onClick={() => {
                 playWoodTap();
                 setBreathing(false);
+                onPlayAgain();
               }}
             >
-              休息完畢，準備好喇！
+              我休息好喇，繼續玩！
             </button>
           </div>
-        ) : done && reward ? (
-          <>
-            <TreasureChestModal
-              reward={reward}
-              summaryText={summaryText}
-              onPlayAgain={onPlayAgain}
-              onExit={onExit}
-            />
-            {showBreathingBreak && (
-              <button
-                className="wood-btn soft sm"
-                onClick={() => {
-                  playWoodTap();
-                  setBreathing(true);
-                }}
-              >
-                🌿 做 10 秒深呼吸小休
-              </button>
-            )}
-          </>
         ) : done ? (
           <div className="stamp-celebration">
-            <div className="stamp-medallion">{stampIcon}</div>
-            <h2 style={{ margin: 0, fontSize: 'clamp(1.4rem, 3vw, 1.9rem)' }}>
-              好叻呀！完成呢一局喇！
+            <div className="wooden-stamp-seal">{stampIcon}</div>
+            <h2 style={{ margin: 0, fontSize: 'clamp(1.5rem, 3.2vw, 2rem)', fontWeight: 900 }}>
+              拎到一粒木籽印仔！
             </h2>
-            <p style={{ margin: 0, color: 'var(--ink-secondary)', maxWidth: 420 }}>
-              {summaryText || '今局表現好專心，已經幫你儲起印仔同溫習紀錄！'}
+            <p style={{ margin: 0, fontSize: '1.05rem', color: 'var(--ink-secondary)' }}>
+              {summaryText || `今次好專心完成咗 ${totalBeads} 粒木珠！`}
             </p>
             {showBreathingBreak && (
               <button
@@ -238,42 +182,34 @@ export const FocusStage: React.FC<FocusStageProps> = ({
                   setBreathing(true);
                 }}
               >
-                🌿 做 10 秒深呼吸小休
+                已經玩咗幾回合，深呼吸休息 15 秒
               </button>
             )}
-            <div className="stage-actions">
+            <div className="stage-actions" style={{ marginTop: 8 }}>
               <button
                 className="wood-btn lg"
                 onClick={() => {
                   playWoodTap();
+                  stopVoice();
                   onExit();
                 }}
               >
-                返回冒險島
+                返去教具架
               </button>
               <button
                 className="wood-btn primary lg"
                 onClick={() => {
                   playWoodTap();
+                  stopVoice();
                   onPlayAgain();
                 }}
               >
-                再玩 5 題！
+                再玩一回合（{totalBeads} 粒珠）
               </button>
             </div>
           </div>
         ) : (
-          <>
-            {battle && (
-              <BattleArenaBar
-                battle={battle}
-                totalBeads={totalBeads}
-                completedBeads={completedBeads}
-                done={done}
-              />
-            )}
-            {children}
-          </>
+          children
         )}
       </div>
     </div>

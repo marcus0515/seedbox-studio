@@ -12,8 +12,6 @@ import { awardRoundStamp, pickAdaptiveItems, recordPracticeAttempt } from '../li
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
 import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
-import { useBattleController } from '../lib/useBattleController';
-import type { IslandId } from '../types';
 
 export interface ZhWordEntry {
   word: string;
@@ -31,8 +29,6 @@ interface ChineseReadingStageProps {
   items: ZhWordEntry[];
   mode: 'mix' | 'cards' | 'listen';
   roundSize: number;
-  islandId?: IslandId;
-  monsterId?: string;
   accent?: string;
   accentLip?: string;
   accentSoft?: string;
@@ -78,8 +74,6 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
   items,
   mode,
   roundSize,
-  islandId = 'forest_zh',
-  monsterId,
   accent = 'var(--wood-zh)',
   accentLip = 'var(--wood-zh-lip)',
   accentSoft = 'var(--wood-zh-soft)',
@@ -103,7 +97,6 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     text: '逐個中文字木牌點一下可以單字聽讀音，再成個詞讀一次！',
   });
   const [rightCount, setRightCount] = useState(0);
-  const battle = useBattleController(islandId, deckId, monsterId);
 
   const totalBeads = useMemo(() => Math.min(roundSize, items.length), [roundSize, items.length]);
   const task = queue[index];
@@ -116,7 +109,6 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     setDone(false);
     setRightCount(0);
     setShowPicture(false);
-    battle.resetBattle();
     preloadAudioKeys(
       nextQ.flatMap((t) => [t.entry.audioKey, t.entry.explainAudioKey, ...(t.entry.charAudioKeys ?? [])])
     );
@@ -209,16 +201,13 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
 
   const handleCardRating = (knew: boolean) => {
     if (knew) {
-      battle.triggerAttack(true);
-      setWhisper({
-        text: battle.superReady ? '🌟 必殺大招命中！呢個字升咗去記憶盒下一格！' : '出招命中！呢個字升咗去記憶盒下一格！',
-        tone: 'good',
-      });
+      playChimeGood();
+      setWhisper({ text: '好叻呀！呢個字升咗去記憶盒下一格！', tone: 'good' });
       playRandomPraise('yue');
       setTimeout(() => advance(true, false), 650);
     } else {
-      battle.triggerDodge();
-      setWhisper({ text: '怪獸閃開咗！已收錄入錯題營，陣間再出場！', tone: 'retry' });
+      playWoodTap();
+      setWhisper({ text: '唔緊要，陣間再見一次就記得喇！', tone: 'retry' });
       playVoiceKey(task.entry.audioKey, { text: task.entry.word, lang: 'yue' });
       setTimeout(() => advance(false, true), 900);
     }
@@ -228,16 +217,16 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
     if (!task || pickedWord === task.entry.word) return;
     if (word === task.entry.word) {
       setPickedWord(word);
-      battle.triggerAttack(wrongWords.length === 0);
-      setWhisper({ text: `命中目標！呢個就係「${task.entry.word}」！`, tone: 'good' });
+      playChimeGood();
+      setWhisper({ text: `答啱喇！呢個就係「${task.entry.word}」！`, tone: 'good' });
       playRandomPraise('yue');
       setTimeout(() => advance(wrongWords.length === 0, wrongWords.length > 0), 950);
     } else {
-      battle.triggerDodge();
+      playSoftThud();
       const nextWrongs = [...wrongWords, word];
       setWrongWords(nextWrongs);
       if (nextWrongs.length >= 2) setShowHint(true);
-      setWhisper({ text: '怪獸閃開咗！再聽多次睇下邊塊木牌呀？', tone: 'retry' });
+      setWhisper({ text: '唔緊要，再聽多次睇下邊塊木牌呀？', tone: 'retry' });
       playGentleRetry('yue').then(() => {
         setTimeout(() => {
           playVoiceKey(task.entry.audioKey, { text: task.entry.word, lang: 'yue' });
@@ -260,7 +249,6 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
       stampIcon="字"
       summaryText={`完成 ${deckTitle}，專心認讀咗 ${rightCount} 個字詞！`}
       showBreathingBreak={showBreathingBreak}
-      battle={battle.getBattleProp(showPicture)}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
     >
@@ -356,13 +344,10 @@ export const ChineseReadingStage: React.FC<ChineseReadingStageProps> = ({
 
           <div className="stage-actions">
             <button className="wood-btn lg" onClick={() => handleCardRating(false)}>
-              未熟（陣間再戰）
+              未熟，再見一次
             </button>
-            <button
-              className={`wood-btn primary lg${battle.superReady ? ' super-btn-glow' : ''}`}
-              onClick={() => handleCardRating(true)}
-            >
-              {battle.superReady ? '🌟 讀到！發動大招' : '⚔️ 讀到！出招攻擊'}
+            <button className="wood-btn primary lg" onClick={() => handleCardRating(true)}>
+              我識讀喇
             </button>
           </div>
         </>

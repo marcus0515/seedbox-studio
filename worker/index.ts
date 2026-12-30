@@ -139,7 +139,7 @@ export default {
 
       // Hydrate all synced state for default child profile
       if (pathname === '/api/state' && request.method === 'GET') {
-        const [memRes, stampsRes, teacherRes, customRes, rpgRes] = await Promise.all([
+        const [memRes, stampsRes, teacherRes, customRes] = await Promise.all([
           env.DB.prepare(
             `SELECT item_key as itemKey, domain, label, meaning, box, seen_count as seenCount,
                     correct_count as correctCount, last_seen as lastSeen, next_due as nextDue
@@ -159,11 +159,6 @@ export default {
             `SELECT id, grade, subject, title, items_json as itemsJson, created_at as createdAt
              FROM custom_decks ORDER BY created_at DESC LIMIT 50`
           ).all(),
-          env.DB.prepare(
-            `SELECT state_json as stateJson FROM rpg_profile WHERE profile_id = 'default' LIMIT 1`
-          )
-            .first()
-            .catch(() => null),
         ]);
 
         const teacherSessions = (teacherRes.results || []).map((r: Record<string, unknown>) => ({
@@ -184,38 +179,12 @@ export default {
           createdAt: r.createdAt,
         }));
 
-        let rpgProfile: unknown = null;
-        if (rpgRes && (rpgRes as Record<string, unknown>).stateJson) {
-          try {
-            rpgProfile = JSON.parse(String((rpgRes as Record<string, unknown>).stateJson));
-          } catch {
-            rpgProfile = null;
-          }
-        }
-
         return json({
           memory: memRes.results || [],
           stamps: stampsRes.results || [],
           teacherSessions,
           customDecks,
-          rpgProfile,
         });
-      }
-
-      // Sync RPG adventure profile (level, coins, companions, tools, monster album, cleared decks)
-      if (pathname === '/api/rpg' && request.method === 'POST') {
-        const body = (await request.json()) as Record<string, unknown>;
-        const now = String(body.updatedAt || new Date().toISOString());
-        await env.DB.prepare(
-          `INSERT INTO rpg_profile (profile_id, state_json, updated_at)
-           VALUES ('default', ?, ?)
-           ON CONFLICT(profile_id) DO UPDATE SET
-             state_json = excluded.state_json,
-             updated_at = excluded.updated_at`
-        )
-          .bind(JSON.stringify(body), now)
-          .run();
-        return json({ ok: true });
       }
 
       // Save practice log + Leitner memory update
