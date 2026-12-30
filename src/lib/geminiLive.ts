@@ -318,7 +318,7 @@ export class LiveTeacherClient {
     const channelOpenPromise = new Promise<void>((resolve, reject) => {
       const timer = window.setTimeout(() => {
         reject(new Error('WebRTC 連線逾時，自動切換東京雲端中轉'));
-      }, 6500);
+      }, 4500);
 
       dc.onopen = () => {
         window.clearTimeout(timer);
@@ -337,9 +337,7 @@ export class LiveTeacherClient {
     });
 
     dc.onmessage = (ev) => {
-      if (typeof ev.data === 'string') {
-        this.handleServerRawMessage(ev.data);
-      }
+      void this.decodeAndHandleMessage(ev.data);
     };
 
     const offer = await pc.createOffer();
@@ -351,7 +349,7 @@ export class LiveTeacherClient {
         resolve();
         return;
       }
-      const t = window.setTimeout(resolve, 1200);
+      const t = window.setTimeout(resolve, 1000);
       pc.onicegatheringstatechange = () => {
         if (pc.iceGatheringState === 'complete') {
           window.clearTimeout(t);
@@ -384,11 +382,27 @@ export class LiveTeacherClient {
     };
   }
 
+  private async decodePayloadToString(data: unknown): Promise<string> {
+    if (typeof data === 'string') return data;
+    if (data instanceof Blob) return await data.text();
+    if (data instanceof ArrayBuffer) return new TextDecoder().decode(data);
+    if (ArrayBuffer.isView(data)) {
+      return new TextDecoder().decode(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+    }
+    return '';
+  }
+
+  private async decodeAndHandleMessage(data: unknown): Promise<void> {
+    const raw = await this.decodePayloadToString(data);
+    if (raw) this.handleServerRawMessage(raw);
+  }
+
   private async connectViaTokyoWebSocketRelay(interactionId: string): Promise<void> {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${proto}//${window.location.host}/api/live/ws`;
 
     const ws = new WebSocket(wsUrl);
+    ws.binaryType = 'arraybuffer';
     this.ws = ws;
 
     await new Promise<void>((resolve, reject) => {
@@ -401,12 +415,12 @@ export class LiveTeacherClient {
       }, 12_000);
 
       ws.onopen = () => {
-        // Attach to the pre-created interaction
-        ws.send(JSON.stringify({ event_type: 'interaction.connect', interaction_id: interactionId }));
+        // Attach to the pre-created interaction (Live Interactions API expects "id")
+        ws.send(JSON.stringify({ event_type: 'interaction.connect', id: interactionId }));
       };
 
-      ws.onmessage = (ev) => {
-        const raw = typeof ev.data === 'string' ? ev.data : '';
+      ws.onmessage = async (ev) => {
+        const raw = await this.decodePayloadToString(ev.data);
         if (!raw) return;
         try {
           const parsed = JSON.parse(raw) as Record<string, unknown>;
@@ -448,9 +462,7 @@ export class LiveTeacherClient {
 
     // Wire ongoing message handler & PCM audio capture + playback
     ws.onmessage = (ev) => {
-      if (typeof ev.data === 'string') {
-        this.handleServerRawMessage(ev.data);
-      }
+      void this.decodeAndHandleMessage(ev.data);
     };
 
     if (this.audioCtx && this.mediaStream) {
