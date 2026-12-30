@@ -446,11 +446,15 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
           audioElement: audioElRef.current,
         },
         {
-          onConnected: () => {
+          onConnected: (transport) => {
             lastActivityRef.current = Date.now();
             idleNudgeSentRef.current = false;
             setPhase('live');
-            setTeacherCaption('陳老師入咗課室喇！');
+            setTeacherCaption(
+              transport === 'ws-relay'
+                ? '陳老師已透過東京專線入課室喇！'
+                : '陳老師入咗課室喇！'
+            );
           },
           onTeacherSpeakingChange: (speaking) => {
             setIsSpeaking(speaking);
@@ -481,6 +485,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
           onToolCall: handleToolCall,
           onError: (msg) => {
             setErrorMsg(msg);
+            setTeacherCaption('哎呀，啱啱連線遇少少問題，請睇下面提示再試一次！');
             void clientRef.current?.stop();
             clientRef.current = null;
             setPhase('lobby');
@@ -492,11 +497,11 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (/Permission denied|NotAllowedError/i.test(msg)) {
-        setErrorMsg('請允許 Safari / 瀏覽器使用麥克風，咁陳老師先聽到小朋友讀字呀！');
-      } else {
-        setErrorMsg(msg);
-      }
+      const friendly = /Permission denied|NotAllowedError/i.test(msg)
+        ? '請允許 Safari / 瀏覽器使用麥克風，咁陳老師先聽到小朋友讀字呀！'
+        : msg;
+      setErrorMsg(friendly);
+      setTeacherCaption('哎呀，暫時未接通課室，睇下下面原因再按一次開始！');
       await client.stop();
       clientRef.current = null;
       setPhase('lobby');
@@ -591,9 +596,14 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
               isSpeaking={isSpeaking}
               isListening={false}
               isConnected={phase === 'connecting'}
-              statusLabel={phase === 'connecting' ? '正在接通課室…' : demoRunning ? '示範講嘢中…' : '陳老師（廣東話）'}
+              statusLabel={phase === 'connecting' ? '正在接通東京專線…' : demoRunning ? '示範講嘢中…' : '陳老師（廣東話）'}
             />
             <div className="live-caption-bubble">{teacherCaption}</div>
+            {errorMsg && (
+              <div className="live-alert-box err" role="alert" style={{ width: '100%', textAlign: 'left' }}>
+                {errorMsg}
+              </div>
+            )}
             <button
               className="wood-btn sm soft"
               disabled={demoRunning || phase === 'connecting'}

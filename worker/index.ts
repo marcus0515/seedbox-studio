@@ -726,6 +726,113 @@ export default {
         });
       }
 
+      // Same-origin WebRTC SDP proxy (runs in Tokyo placement — zero HK geo-block & zero CORS!)
+      if (pathname === '/api/live/webrtc' && request.method === 'POST') {
+        const apiKey = await getGeminiApiKey(env);
+        if (!apiKey) {
+          return json({ ok: false, error: '未設定 Gemini API Key' }, 400);
+        }
+        const body = (await request.json()) as { interactionId?: string; offerSdp?: string };
+        const interactionId = String(body.interactionId || '').trim();
+        const offerSdp = String(body.offerSdp || '');
+        if (!interactionId || !offerSdp) {
+          return json({ ok: false, error: '缺少 interactionId 或 offerSdp' }, 400);
+        }
+
+        const rtcResp = await fetch(
+          `${GEMINI_API_BASE}/interactions/${encodeURIComponent(interactionId)}:webrtc`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify({ offer_sdp: offerSdp }),
+          }
+        );
+
+        if (!rtcResp.ok) {
+          const errText = await rtcResp.text();
+          return json(
+            {
+              ok: false,
+              error: `WebRTC SDP 交換失敗（HTTP ${rtcResp.status}）`,
+              detail: errText.slice(0, 300),
+            },
+            502
+          );
+        }
+
+        const rtcData = (await rtcResp.json()) as { answer_sdp?: string };
+        if (!rtcData.answer_sdp) {
+          return json({ ok: false, error: '伺服器未回傳 answer_sdp' }, 502);
+        }
+        return json({ ok: true, answerSdp: rtcData.answer_sdp });
+      }
+
+      // Same-origin WebSocket relay (runs in Tokyo placement — 100% immune to HK geo/UDP blocks!)
+      if (pathname === '/api/live/ws' && request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
+        const apiKey = await getGeminiApiKey(env);
+        if (!apiKey) {
+          return new Response('Missing Gemini API Key', { status: 400 });
+        }
+
+        const upstreamResp = await fetch(`${GEMINI_API_BASE}/interactions/live`, {
+          headers: {
+            Upgrade: 'websocket',
+            'x-goog-api-key': apiKey,
+          },
+        });
+
+        const upstreamWs = (upstreamResp as unknown as { webSocket?: WebSocket }).webSocket;
+        if (!upstreamWs) {
+          const txt = await upstreamResp.text().catch(() => '');
+          return new Response(`Upstream WS failed (${upstreamResp.status}): ${txt.slice(0, 200)}`, {
+            status: 502,
+          });
+        }
+
+        const pair = new WebSocketPair();
+        const clientWs = pair[0];
+        const serverWs = pair[1];
+
+        serverWs.accept();
+        upstreamWs.accept();
+
+        serverWs.addEventListener('message', (ev) => {
+          try {
+            upstreamWs.send(ev.data);
+          } catch {}
+        });
+        upstreamWs.addEventListener('message', (ev) => {
+          try {
+            serverWs.send(ev.data);
+          } catch {}
+        });
+        serverWs.addEventListener('close', (ev) => {
+          try {
+            upstreamWs.close(ev.code === 1005 ? 1000 : ev.code, ev.reason);
+          } catch {}
+        });
+        upstreamWs.addEventListener('close', (ev) => {
+          try {
+            serverWs.close(ev.code === 1005 ? 1000 : ev.code, ev.reason);
+          } catch {}
+        });
+        serverWs.addEventListener('error', () => {
+          try {
+            upstreamWs.close(1011, 'client_error');
+          } catch {}
+        });
+        upstreamWs.addEventListener('error', () => {
+          try {
+            serverWs.close(1011, 'upstream_error');
+          } catch {}
+        });
+
+        return new Response(null, { status: 101, webSocket: clientWs } as ResponseInit);
+      }
+
       // Static SPA assets
       return env.ASSETS.fetch(request);
     } catch (err) {

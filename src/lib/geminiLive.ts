@@ -1,5 +1,3 @@
-import { GoogleGenAI, InteractionWebRTCTransport } from '@google/genai';
-
 export interface LiveStatusResponse {
   ok: boolean;
   configured: boolean;
@@ -25,8 +23,10 @@ export interface LiveTranscriptEvent {
   isFinal: boolean;
 }
 
+export type LiveTransportMode = 'webrtc' | 'ws-relay';
+
 export interface LiveTeacherCallbacks {
-  onConnected?: () => void;
+  onConnected?: (transport: LiveTransportMode) => void;
   onStatusChange?: (status: string) => void;
   onTeacherSpeakingChange?: (speaking: boolean) => void;
   onAudioLevels?: (levels: { teacherLevel: number; micLevel: number }) => void;
@@ -54,14 +54,13 @@ export async function saveLiveConfig(payload: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json()) as {
+  return (await res.json()) as {
     ok: boolean;
     configured?: boolean;
     voice?: string;
     error?: string;
     detail?: string;
   };
-  return data;
 }
 
 function readRmsLevel(analyser: AnalyserNode | null, buf: Uint8Array<ArrayBuffer> | null): number {
@@ -73,13 +72,49 @@ function readRmsLevel(analyser: AnalyserNode | null, buf: Uint8Array<ArrayBuffer
     sum += centered * centered;
   }
   const rms = Math.sqrt(sum / buf.length);
-  // Boost human voice RMS (~0.02 - 0.25) into smooth 0..1 curve
   return Math.min(1, Math.max(0, (rms - 0.012) * 5.2));
 }
 
+function floatTo16kPcmBase64(input: Float32Array, inputSampleRate: number): string {
+  const targetRate = 16000;
+  const ratio = inputSampleRate / targetRate;
+  const outLen = Math.max(1, Math.floor(input.length / ratio));
+  const pcm16 = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(input.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+    let acc = 0;
+    for (let j = start; j < end; j++) acc += input[j];
+    const sample = Math.max(-1, Math.min(1, acc / (end - start)));
+    pcm16[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+  }
+  const bytes = new Uint8Array(pcm16.buffer);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function decodePcm24kBase64(b64: string): Float32Array {
+  const bin = atob(b64);
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  const view = new DataView(bytes.buffer);
+  const samples = Math.floor(len / 2);
+  const out = new Float32Array(samples);
+  for (let i = 0; i < samples; i++) {
+    out[i] = view.getInt16(i * 2, true) / 32768;
+  }
+  return out;
+}
+
+/**
+ * Dual-transport Gemini Live client built for Hong Kong / iPad Safari reliability:
+ * 1. Primary: Same-origin Tokyo SDP Proxy WebRTC (/api/live/webrtc) — native Opus + hardware AEC
+ * 2. Automatic Fallback: Same-origin Tokyo WebSocket Relay (/api/live/ws) — 100% relayed via Tokyo,
+ *    zero direct HK→Google requests, immune to geo-blocking & restrictive Wi-Fi/NAT!
+ */
 export class LiveTeacherClient {
-  private session: Awaited<ReturnType<GoogleGenAI['interactions']['connect']>> | null = null;
-  private transport: InteractionWebRTCTransport | null = null;
   private mediaStream: MediaStream | null = null;
   private audioEl: HTMLAudioElement | null = null;
   private audioCtx: AudioContext | null = null;
@@ -88,12 +123,28 @@ export class LiveTeacherClient {
   private micBuf: Uint8Array<ArrayBuffer> | null = null;
   private remoteBuf: Uint8Array<ArrayBuffer> | null = null;
   private rafId: number | null = null;
+
+  // WebRTC state
+  private pc: RTCPeerConnection | null = null;
+  private dc: RTCDataChannel | null = null;
+
+  // WebSocket relay state
+  private ws: WebSocket | null = null;
+  private scriptNode: ScriptProcessorNode | null = null;
+  private wsMuteGain: GainNode | null = null;
+  private playbackSources: AudioBufferSourceNode[] = [];
+  private nextPlayTime = 0;
+
+  private activeMode: LiveTransportMode = 'webrtc';
   private stopped = false;
+  private muted = false;
   private smoothTeacher = 0;
   private smoothMic = 0;
   private remoteAttached = false;
   private teacherSpeaking = false;
   private silentFrames = 0;
+  private transcripts = new Map<string, { source: 'user' | 'model'; text: string }>();
+  private callbacks: LiveTeacherCallbacks = {};
 
   async start(
     params: {
@@ -101,15 +152,19 @@ export class LiveTeacherClient {
       words: LiveSessionWord[];
       childName?: string;
       voice?: string;
+      preferRelay?: boolean;
       audioElement: HTMLAudioElement;
     },
     callbacks: LiveTeacherCallbacks
   ): Promise<void> {
     this.stopped = false;
+    this.muted = false;
     this.audioEl = params.audioElement;
     this.remoteAttached = false;
+    this.transcripts.clear();
+    this.callbacks = callbacks;
 
-    // 1. Unlock Web Audio context immediately inside the user click gesture (critical for iPad Safari)
+    // 1. Unlock Web Audio context inside the user click gesture (mandatory on iOS/iPad Safari)
     const AudioCtx =
       window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (AudioCtx) {
@@ -119,7 +174,7 @@ export class LiveTeacherClient {
       }
     }
 
-    // 2. Request microphone with hardware AEC so iPad speaker doesn't echo back into Gemini
+    // 2. Request microphone with hardware AEC so speaker voice does not echo back
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error('呢個瀏覽器唔支援麥克風錄音，請用 iPad Safari 或 Chrome 開啟。');
     }
@@ -133,11 +188,11 @@ export class LiveTeacherClient {
     });
 
     if (this.stopped) {
-      this.cleanupMedia();
+      this.cleanupAll();
       return;
     }
 
-    // Attach local mic analyser for live listening rings
+    // Setup local mic analyser for live listening glow
     if (this.audioCtx) {
       try {
         const micSrc = this.audioCtx.createMediaStreamSource(this.mediaStream);
@@ -146,12 +201,10 @@ export class LiveTeacherClient {
         this.micAnalyser.smoothingTimeConstant = 0.65;
         micSrc.connect(this.micAnalyser);
         this.micBuf = new Uint8Array(new ArrayBuffer(this.micAnalyser.frequencyBinCount));
-      } catch {
-        // Non-fatal
-      }
+      } catch {}
     }
 
-    // 3. Mint ephemeral session token from Cloudflare Worker (API key never touches browser)
+    // 3. Create live interaction on our Tokyo-placed Cloudflare Worker
     const sessResp = await fetch('/api/live/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -166,239 +219,526 @@ export class LiveTeacherClient {
     const sessJson = (await sessResp.json()) as {
       ok: boolean;
       interactionId?: string;
-      authToken?: string;
       error?: string;
     };
 
-    if (!sessResp.ok || !sessJson.ok || !sessJson.interactionId || !sessJson.authToken) {
-      this.cleanupMedia();
-      throw new Error(sessJson.error || '無法建立 Gemini Live 課堂連線');
+    if (!sessResp.ok || !sessJson.ok || !sessJson.interactionId) {
+      this.cleanupAll();
+      throw new Error(sessJson.error || `無法建立課堂（HTTP ${sessResp.status}）`);
     }
 
     if (this.stopped) {
-      this.cleanupMedia();
+      this.cleanupAll();
       return;
     }
 
-    const { interactionId, authToken } = sessJson;
-    const clientAi = new GoogleGenAI({ apiKey: authToken, apiVersion: 'v1beta' });
+    const interactionId = sessJson.interactionId;
+    const firstWord = params.words[0]?.word || '';
 
-    const attachRemoteStream = (stream: MediaStream) => {
-      if (this.remoteAttached || !this.audioCtx) return;
+    // Start 60fps audio level loop for 3D lip-sync & listening halo
+    this.startAudioMeterLoop();
+
+    // 4. Connect via WebRTC (Tokyo SDP proxy) first unless preferRelay is set; auto-fallback to Tokyo WS relay!
+    let connected = false;
+    let lastError = '';
+
+    if (!params.preferRelay && typeof RTCPeerConnection === 'function') {
       try {
-        const remoteSrc = this.audioCtx.createMediaStreamSource(stream);
-        this.remoteAnalyser = this.audioCtx.createAnalyser();
-        this.remoteAnalyser.fftSize = 512;
-        this.remoteAnalyser.smoothingTimeConstant = 0.55;
-        remoteSrc.connect(this.remoteAnalyser);
-        this.remoteBuf = new Uint8Array(new ArrayBuffer(this.remoteAnalyser.frequencyBinCount));
-        this.remoteAttached = true;
-      } catch {
-        // Non-fatal
+        await this.connectViaProxiedWebRTC(interactionId);
+        this.activeMode = 'webrtc';
+        connected = true;
+      } catch (rtcErr) {
+        lastError = rtcErr instanceof Error ? rtcErr.message : String(rtcErr);
+        this.teardownWebRTC();
+      }
+    }
+
+    if (!connected && !this.stopped) {
+      try {
+        await this.connectViaTokyoWebSocketRelay(interactionId);
+        this.activeMode = 'ws-relay';
+        connected = true;
+      } catch (wsErr) {
+        const wsMsg = wsErr instanceof Error ? wsErr.message : String(wsErr);
+        this.cleanupAll();
+        throw new Error(
+          lastError ? `語音連線失敗（WebRTC: ${lastError}；中轉: ${wsMsg}）` : `雲端語音中轉連線失敗：${wsMsg}`
+        );
+      }
+    }
+
+    if (!connected || this.stopped) {
+      this.cleanupAll();
+      return;
+    }
+
+    this.callbacks.onConnected?.(this.activeMode);
+
+    // Kick off Miss Chan's warm opening Cantonese greeting for word #1
+    this.sendJsonEvent({
+      event_type: 'input',
+      content: [
+        {
+          type: 'text',
+          text: `[系統] 課堂正式開始！而家畫面顯示緊第 1 個詞語：「${firstWord}」。請用一句親切地道嘅香港廣東話同小朋友打招呼，然後請佢望住字卡自己試讀呢個詞語（千祈唔好自己讀出答案）。`,
+        },
+      ],
+    });
+  }
+
+  private async connectViaProxiedWebRTC(interactionId: string): Promise<void> {
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+    });
+    this.pc = pc;
+
+    // Attach remote audio track to <audio> + AnalyserNode
+    pc.addEventListener('track', (ev) => {
+      if (ev.track.kind !== 'audio') return;
+      const remoteStream = ev.streams?.[0] || new MediaStream([ev.track]);
+      if (this.audioEl) {
+        this.audioEl.srcObject = remoteStream;
+        void this.audioEl.play().catch(() => {});
+      }
+      this.attachRemoteStreamAnalyser(remoteStream);
+    });
+
+    // Add local mic track
+    if (this.mediaStream) {
+      for (const track of this.mediaStream.getAudioTracks()) {
+        track.enabled = !this.muted;
+        pc.addTrack(track, this.mediaStream);
+      }
+    }
+
+    // Create "events" DataChannel before creating SDP offer
+    const dc = pc.createDataChannel('events');
+    this.dc = dc;
+
+    const channelOpenPromise = new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        reject(new Error('WebRTC 連線逾時，自動切換東京雲端中轉'));
+      }, 6500);
+
+      dc.onopen = () => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+      dc.onerror = () => {
+        window.clearTimeout(timer);
+        reject(new Error('WebRTC 資料通道失敗'));
+      };
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+          window.clearTimeout(timer);
+          reject(new Error(`WebRTC ICE 狀態：${pc.iceConnectionState}`));
+        }
+      };
+    });
+
+    dc.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        this.handleServerRawMessage(ev.data);
       }
     };
 
-    this.transport = new InteractionWebRTCTransport({
-      mediaStream: this.mediaStream,
-      audioElement: params.audioElement,
-      onPeerConnection: (pc) => {
-        pc.addEventListener('track', (ev) => {
-          if (ev.track.kind === 'audio') {
-            const remoteStream = ev.streams?.[0] || new MediaStream([ev.track]);
-            attachRemoteStream(remoteStream);
-          }
-        });
-      },
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    // Wait briefly for ICE gathering so offer SDP includes candidates (improves iPad Safari success)
+    await new Promise<void>((resolve) => {
+      if (pc.iceGatheringState === 'complete') {
+        resolve();
+        return;
+      }
+      const t = window.setTimeout(resolve, 1200);
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState === 'complete') {
+          window.clearTimeout(t);
+          resolve();
+        }
+      };
     });
 
-    // Start 60fps audio level meter loop for lip-sync + mic waves
-    const tickAudio = () => {
+    const offerSdp = pc.localDescription?.sdp || offer.sdp || '';
+    if (!offerSdp) throw new Error('無法產生 WebRTC Offer SDP');
+
+    const rtcResp = await fetch('/api/live/webrtc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ interactionId, offerSdp }),
+    });
+    const rtcJson = (await rtcResp.json()) as { ok: boolean; answerSdp?: string; error?: string };
+    if (!rtcResp.ok || !rtcJson.ok || !rtcJson.answerSdp) {
+      throw new Error(rtcJson.error || `SDP 交換失敗（HTTP ${rtcResp.status}）`);
+    }
+
+    await pc.setRemoteDescription({ type: 'answer', sdp: rtcJson.answerSdp });
+    await channelOpenPromise;
+
+    // Monitor unexpected close after connected
+    dc.onclose = () => {
+      if (!this.stopped && this.activeMode === 'webrtc') {
+        this.callbacks.onEnded?.('webrtc_closed');
+      }
+    };
+  }
+
+  private async connectViaTokyoWebSocketRelay(interactionId: string): Promise<void> {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${proto}//${window.location.host}/api/live/ws`;
+
+    const ws = new WebSocket(wsUrl);
+    this.ws = ws;
+
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timer = window.setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          reject(new Error('雲端中轉連線逾時'));
+        }
+      }, 12_000);
+
+      ws.onopen = () => {
+        // Attach to the pre-created interaction
+        ws.send(JSON.stringify({ event_type: 'interaction.connect', interaction_id: interactionId }));
+      };
+
+      ws.onmessage = (ev) => {
+        const raw = typeof ev.data === 'string' ? ev.data : '';
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw) as Record<string, unknown>;
+          if (!settled && parsed.event_type === 'interaction.connected') {
+            settled = true;
+            window.clearTimeout(timer);
+            resolve();
+            return;
+          }
+          if (!settled && parsed.event_type === 'error') {
+            settled = true;
+            window.clearTimeout(timer);
+            const errObj = parsed.error as { message?: string } | undefined;
+            reject(new Error(errObj?.message || 'Live 伺服器回傳錯誤'));
+            return;
+          }
+        } catch {}
+        this.handleServerRawMessage(raw);
+      };
+
+      ws.onerror = () => {
+        if (!settled) {
+          settled = true;
+          window.clearTimeout(timer);
+          reject(new Error('無法連接東京語音中轉伺服器'));
+        }
+      };
+
+      ws.onclose = (ev) => {
+        if (!settled) {
+          settled = true;
+          window.clearTimeout(timer);
+          reject(new Error(`語音中轉中斷（code ${ev.code}）`));
+        } else if (!this.stopped) {
+          this.callbacks.onEnded?.('ws_closed');
+        }
+      };
+    });
+
+    // Wire ongoing message handler & PCM audio capture + playback
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        this.handleServerRawMessage(ev.data);
+      }
+    };
+
+    if (this.audioCtx && this.mediaStream) {
+      if (this.audioCtx.state === 'suspended') {
+        await this.audioCtx.resume().catch(() => {});
+      }
+      // Create remote analyser for 24kHz PCM playback -> drives 60fps 3D lip-sync!
+      this.remoteAnalyser = this.audioCtx.createAnalyser();
+      this.remoteAnalyser.fftSize = 512;
+      this.remoteAnalyser.smoothingTimeConstant = 0.55;
+      this.remoteAnalyser.connect(this.audioCtx.destination);
+      this.remoteBuf = new Uint8Array(new ArrayBuffer(this.remoteAnalyser.frequencyBinCount));
+      this.remoteAttached = true;
+      this.nextPlayTime = this.audioCtx.currentTime;
+
+      // Capture mic -> downsample to 16kHz PCM -> stream via input.audio.append
+      const micSource = this.audioCtx.createMediaStreamSource(this.mediaStream);
+      const processor = this.audioCtx.createScriptProcessor(4096, 1, 1);
+      const muteGain = this.audioCtx.createGain();
+      muteGain.gain.value = 0;
+
+      processor.onaudioprocess = (e) => {
+        if (this.stopped || this.muted || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+        const input = e.inputBuffer.getChannelData(0);
+        const b64 = floatTo16kPcmBase64(input, this.audioCtx!.sampleRate);
+        try {
+          this.ws.send(JSON.stringify({ event_type: 'input.audio.append', data: b64 }));
+        } catch {}
+      };
+
+      micSource.connect(processor);
+      processor.connect(muteGain);
+      muteGain.connect(this.audioCtx.destination);
+      this.scriptNode = processor;
+      this.wsMuteGain = muteGain;
+    }
+  }
+
+  private playPcm24kChunk(b64: string): void {
+    if (!this.audioCtx || !this.remoteAnalyser || this.stopped) return;
+    if (this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {});
+    }
+    try {
+      const floatSamples = decodePcm24kBase64(b64);
+      if (floatSamples.length === 0) return;
+      const buf = this.audioCtx.createBuffer(1, floatSamples.length, 24000);
+      buf.getChannelData(0).set(floatSamples);
+
+      const src = this.audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.remoteAnalyser);
+
+      const now = this.audioCtx.currentTime;
+      const startAt = Math.max(now + 0.01, this.nextPlayTime);
+      src.start(startAt);
+      this.nextPlayTime = startAt + buf.duration;
+      this.playbackSources.push(src);
+      src.onended = () => {
+        this.playbackSources = this.playbackSources.filter((s) => s !== src);
+      };
+    } catch {}
+  }
+
+  private flushPlaybackQueue(): void {
+    for (const s of this.playbackSources) {
+      try {
+        s.stop();
+      } catch {}
+    }
+    this.playbackSources = [];
+    if (this.audioCtx) {
+      this.nextPlayTime = this.audioCtx.currentTime;
+    }
+  }
+
+  private attachRemoteStreamAnalyser(stream: MediaStream): void {
+    if (this.remoteAttached || !this.audioCtx) return;
+    try {
+      const remoteSrc = this.audioCtx.createMediaStreamSource(stream);
+      this.remoteAnalyser = this.audioCtx.createAnalyser();
+      this.remoteAnalyser.fftSize = 512;
+      this.remoteAnalyser.smoothingTimeConstant = 0.55;
+      remoteSrc.connect(this.remoteAnalyser);
+      this.remoteBuf = new Uint8Array(new ArrayBuffer(this.remoteAnalyser.frequencyBinCount));
+      this.remoteAttached = true;
+    } catch {}
+  }
+
+  private startAudioMeterLoop(): void {
+    if (this.rafId !== null) window.cancelAnimationFrame(this.rafId);
+    const tick = () => {
       if (this.stopped) return;
       if (!this.remoteAttached && this.audioEl?.srcObject instanceof MediaStream) {
-        attachRemoteStream(this.audioEl.srcObject);
+        this.attachRemoteStreamAnalyser(this.audioEl.srcObject);
       }
 
       const rawTeacher = readRmsLevel(this.remoteAnalyser, this.remoteBuf);
-      const rawMic = readRmsLevel(this.micAnalyser, this.micBuf);
+      const rawMic = this.muted ? 0 : readRmsLevel(this.micAnalyser, this.micBuf);
 
       this.smoothTeacher = this.smoothTeacher * 0.52 + rawTeacher * 0.48;
       this.smoothMic = this.smoothMic * 0.65 + rawMic * 0.35;
 
-      if (this.smoothTeacher > 0.06) {
+      if (this.smoothTeacher > 0.055) {
         this.silentFrames = 0;
         if (!this.teacherSpeaking) {
           this.teacherSpeaking = true;
-          callbacks.onTeacherSpeakingChange?.(true);
+          this.callbacks.onTeacherSpeakingChange?.(true);
         }
       } else {
         this.silentFrames += 1;
         if (this.teacherSpeaking && this.silentFrames > 14) {
           this.teacherSpeaking = false;
-          callbacks.onTeacherSpeakingChange?.(false);
+          this.callbacks.onTeacherSpeakingChange?.(false);
         }
       }
 
-      callbacks.onAudioLevels?.({
+      this.callbacks.onAudioLevels?.({
         teacherLevel: this.smoothTeacher,
         micLevel: this.smoothMic,
       });
-      this.rafId = window.requestAnimationFrame(tickAudio);
+      this.rafId = window.requestAnimationFrame(tick);
     };
-    this.rafId = window.requestAnimationFrame(tickAudio);
+    this.rafId = window.requestAnimationFrame(tick);
+  }
 
-    // 4. Connect WebRTC session and run event loop (with automatic reconnect support)
-    const runLoop = async () => {
-      const transcripts = new Map<string, { source: 'user' | 'model'; text: string }>();
-
-      while (!this.stopped) {
-        let shouldReconnect = false;
-        try {
-          const session = await clientAi.interactions.connect(
-            interactionId,
-            {
-              transport: this.transport!,
-              api_version: 'v1beta',
-            },
-            { timeout_ms: 30_000 }
-          );
-          this.session = session;
-          callbacks.onConnected?.();
-
-          // Trigger Chen Lo-si's warm opening greeting for word #1
-          const firstWord = params.words[0]?.word || '';
-          await session.send(
-            `[系統] 課堂正式開始！而家畫面顯示緊第 1 個詞語：「${firstWord}」。請用一句親切地道嘅香港廣東話同小朋友打招呼，然後請佢望住字卡自己試讀呢個詞語（千祈唔好自己讀出答案）。`
-          );
-
-          for await (const rawEvent of session.receive()) {
-            if (this.stopped) break;
-            const ev = rawEvent as unknown as Record<string, unknown>;
-            const etype = String(ev.event_type || '');
-
-            if (etype === 'output.transcript.start') {
-              const tid = String(ev.transcript_id || '');
-              const src = ev.source === 'user' ? 'user' : 'model';
-              transcripts.set(tid, { source: src, text: '' });
-            } else if (etype === 'output.transcript.delta') {
-              const tid = String(ev.transcript_id || '');
-              const text = typeof ev.text === 'string' ? ev.text : '';
-              const isInterim = ev.transcription_type === 'interim';
-              const entry = transcripts.get(tid);
-              if (entry && text) {
-                if (!isInterim) {
-                  entry.text += text;
-                  callbacks.onTranscript?.({ source: entry.source, text: entry.text, isFinal: false });
-                } else {
-                  callbacks.onTranscript?.({ source: entry.source, text: entry.text + text, isFinal: false });
-                }
-              }
-            } else if (etype === 'output.transcript.stop') {
-              const tid = String(ev.transcript_id || '');
-              const entry = transcripts.get(tid);
-              if (entry) {
-                if (entry.text.trim()) {
-                  callbacks.onTranscript?.({ source: entry.source, text: entry.text.trim(), isFinal: true });
-                }
-                transcripts.delete(tid);
-              }
-            } else if (etype === 'function_call') {
-              const callId = String(ev.call_id || '');
-              const name = String(ev.name || '');
-              const args =
-                ev.arguments && typeof ev.arguments === 'object'
-                  ? (ev.arguments as Record<string, unknown>)
-                  : {};
-              try {
-                const result = (await callbacks.onToolCall?.({ callId, name, arguments: args })) ?? { ok: true };
-                if (!this.stopped) {
-                  await session.send({
-                    event_type: 'function_result',
-                    call_id: callId,
-                    name,
-                    is_error: false,
-                    result,
-                  } as unknown as string);
-                }
-              } catch (toolErr) {
-                if (!this.stopped) {
-                  await session.send({
-                    event_type: 'function_result',
-                    call_id: callId,
-                    name,
-                    is_error: true,
-                    result: { error: String(toolErr) },
-                  } as unknown as string);
-                }
-              }
-            } else if (etype === 'interaction.status_update') {
-              const st = String(ev.status || '');
-              callbacks.onStatusChange?.(st);
-            } else if (etype === 'interaction.requires_reconnection') {
-              shouldReconnect = true;
-              try {
-                session.detach();
-              } catch {}
-              break;
-            } else if (etype === 'interaction.completed' || etype === 'interaction.cancelled') {
-              callbacks.onEnded?.(etype);
-              return;
-            } else if (etype === 'error') {
-              const errObj = ev.error as { message?: string } | undefined;
-              callbacks.onError?.(errObj?.message || '即時語音連線發生錯誤');
-              return;
-            }
-          }
-        } catch (err) {
-          if (!this.stopped) {
-            callbacks.onError?.(err instanceof Error ? err.message : String(err));
-          }
-          return;
-        }
-
-        if (!shouldReconnect) break;
+  private sendJsonEvent(payload: Record<string, unknown>): void {
+    if (this.stopped) return;
+    const raw = JSON.stringify(payload);
+    try {
+      if (this.activeMode === 'webrtc' && this.dc && this.dc.readyState === 'open') {
+        this.dc.send(raw);
+      } else if (this.activeMode === 'ws-relay' && this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.ws.send(raw);
       }
-    };
+    } catch {}
+  }
 
-    void runLoop();
+  private handleServerRawMessage(raw: string): void {
+    if (this.stopped) return;
+    let ev: Record<string, unknown>;
+    try {
+      ev = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    // Handle batched events wrapper if ever received
+    if (Array.isArray(ev.events)) {
+      for (const item of ev.events) {
+        if (item && typeof item === 'object') {
+          this.handleParsedEvent(item as Record<string, unknown>);
+        }
+      }
+      return;
+    }
+    this.handleParsedEvent(ev);
+  }
+
+  private handleParsedEvent(ev: Record<string, unknown>): void {
+    const etype = String(ev.event_type || '');
+
+    if (etype === 'output.audio.append' && typeof ev.data === 'string') {
+      this.playPcm24kChunk(ev.data);
+    } else if (etype === 'output.interrupted') {
+      this.flushPlaybackQueue();
+    } else if (etype === 'output.transcript.start') {
+      const tid = String(ev.transcript_id || '');
+      const src = ev.source === 'user' ? 'user' : 'model';
+      this.transcripts.set(tid, { source: src, text: '' });
+    } else if (etype === 'output.transcript.delta') {
+      const tid = String(ev.transcript_id || '');
+      const text = typeof ev.text === 'string' ? ev.text : '';
+      const isInterim = ev.transcription_type === 'interim';
+      const entry = this.transcripts.get(tid);
+      if (entry && text) {
+        if (!isInterim) {
+          entry.text += text;
+          this.callbacks.onTranscript?.({ source: entry.source, text: entry.text, isFinal: false });
+        } else {
+          this.callbacks.onTranscript?.({ source: entry.source, text: entry.text + text, isFinal: false });
+        }
+      }
+    } else if (etype === 'output.transcript.stop') {
+      const tid = String(ev.transcript_id || '');
+      const entry = this.transcripts.get(tid);
+      if (entry) {
+        if (entry.text.trim()) {
+          this.callbacks.onTranscript?.({ source: entry.source, text: entry.text.trim(), isFinal: true });
+        }
+        this.transcripts.delete(tid);
+      }
+    } else if (etype === 'function_call') {
+      const callId = String(ev.call_id || '');
+      const name = String(ev.name || '');
+      const args =
+        ev.arguments && typeof ev.arguments === 'object' ? (ev.arguments as Record<string, unknown>) : {};
+      void (async () => {
+        try {
+          const result = (await this.callbacks.onToolCall?.({ callId, name, arguments: args })) ?? { ok: true };
+          if (!this.stopped) {
+            this.sendJsonEvent({
+              event_type: 'function_result',
+              call_id: callId,
+              name,
+              is_error: false,
+              result,
+            });
+          }
+        } catch (toolErr) {
+          if (!this.stopped) {
+            this.sendJsonEvent({
+              event_type: 'function_result',
+              call_id: callId,
+              name,
+              is_error: true,
+              result: { error: String(toolErr) },
+            });
+          }
+        }
+      })();
+    } else if (etype === 'interaction.status_update') {
+      this.callbacks.onStatusChange?.(String(ev.status || ''));
+    } else if (etype === 'interaction.completed' || etype === 'interaction.cancelled') {
+      this.callbacks.onEnded?.(etype);
+    } else if (etype === 'error') {
+      const errObj = ev.error as { message?: string } | undefined;
+      this.callbacks.onError?.(errObj?.message || '即時語音連線發生錯誤');
+    }
   }
 
   setMuted(muted: boolean): void {
-    try {
-      this.transport?.setAudioEnabled(!muted);
-    } catch {}
+    this.muted = muted;
+    if (this.mediaStream) {
+      for (const t of this.mediaStream.getAudioTracks()) {
+        t.enabled = !muted;
+      }
+    }
+    if (this.activeMode === 'ws-relay' && muted) {
+      this.sendJsonEvent({ event_type: 'input.audio.stop' });
+    }
   }
 
   async sendSystemNote(text: string): Promise<void> {
-    if (!this.session || this.stopped) return;
-    try {
-      await this.session.send(text);
-    } catch {}
+    if (this.stopped) return;
+    this.sendJsonEvent({
+      event_type: 'input',
+      content: [{ type: 'text', text }],
+    });
   }
 
   async stop(): Promise<void> {
     if (this.stopped) return;
+    this.sendJsonEvent({ event_type: 'interaction.complete' });
     this.stopped = true;
-    try {
-      if (this.session) {
-        await Promise.race([
-          this.session.complete().catch(() => {}),
-          new Promise((r) => window.setTimeout(r, 1200)),
-        ]);
-      }
-    } catch {}
-    this.session = null;
-    this.cleanupMedia();
+    await new Promise((r) => window.setTimeout(r, 120));
+    this.cleanupAll();
   }
 
-  private cleanupMedia(): void {
+  private teardownWebRTC(): void {
+    try {
+      this.dc?.close();
+    } catch {}
+    this.dc = null;
+    try {
+      this.pc?.close();
+    } catch {}
+    this.pc = null;
+  }
+
+  private cleanupAll(): void {
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.flushPlaybackQueue();
+    this.teardownWebRTC();
     try {
-      this.transport?.close();
+      this.ws?.close(1000, 'done');
     } catch {}
-    this.transport = null;
+    this.ws = null;
+    try {
+      this.scriptNode?.disconnect();
+      this.wsMuteGain?.disconnect();
+    } catch {}
+    this.scriptNode = null;
+    this.wsMuteGain = null;
+
     if (this.mediaStream) {
       for (const t of this.mediaStream.getTracks()) {
         try {
