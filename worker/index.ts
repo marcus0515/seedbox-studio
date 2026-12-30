@@ -289,6 +289,21 @@ export default {
         );
       }
 
+      if (pathname.startsWith('/assets/teacher/')) {
+        const fname = pathname.slice('/assets/teacher/'.length);
+        if (!/^[a-z0-9_-]+\.webp$/i.test(fname)) {
+          return new Response('Invalid teacher image', { status: 400 });
+        }
+        return handleR2WriteThrough(
+          request,
+          env,
+          ctx,
+          `teacher/${fname}`,
+          `https://raw.githubusercontent.com/marcus0515/seedbox-studio/main/public/assets/teacher/${fname}`,
+          'image/webp'
+        );
+      }
+
       // Health check
       if (pathname === '/api/health') {
         return json({ ok: true, app: 'seedbox-studio', ts: new Date().toISOString() });

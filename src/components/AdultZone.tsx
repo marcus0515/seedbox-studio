@@ -281,7 +281,7 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
           <input
             type="password"
             className="wood-input"
-            placeholder={liveConfigured ? '如需更換，貼上新嘅 Gemini API Key（AIza...）' : '貼上 Gemini API Key（AIza...）'}
+            placeholder={liveConfigured ? '如需更換，貼上新嘅 Gemini API Key（AQ. 或 AIza...）' : '貼上 Gemini API Key（AQ. 或 AIza...）'}
             value={liveKeyInput}
             onChange={(e) => setLiveKeyInput(e.target.value)}
             autoComplete="off"

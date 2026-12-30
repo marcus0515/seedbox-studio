@@ -704,7 +704,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                   <input
                     type="password"
                     className="wood-input"
-                    placeholder="貼上 AIza... 開頭嘅 Gemini API Key"
+                    placeholder="貼上 Gemini API Key（AQ. 或 AIza 開頭）"
                     value={apiKeyDraft}
                     onChange={(e) => setApiKeyDraft(e.target.value)}
                     autoComplete="off"

@@ -2086,122 +2086,220 @@ button {
   border: 1.5px solid #bdd7c7;
 }
 
-/* Animated Teacher Portrait */
+/* 3D Pixar Animated Teacher Video-Call Portrait */
 .teacher-avatar-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  width: 100%;
 }
 
-.teacher-portrait-stage {
+.teacher-video-shell {
   position: relative;
-  width: clamp(168px, 22vw, 226px);
+  width: clamp(220px, 26vw, 286px);
+  aspect-ratio: 1 / 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 
-.teacher-avatar-wrap.compact .teacher-portrait-stage {
-  width: 148px;
+.teacher-avatar-wrap.compact .teacher-video-shell {
+  width: 176px;
 }
 
-.teacher-aura {
+.teacher-video-glow {
   position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(201, 143, 34, 0.28) 0%, rgba(184, 70, 48, 0.14) 55%, transparent 72%);
-  transition: transform 90ms ease-out, opacity 140ms ease-out;
+  inset: -8px;
+  border-radius: 34px;
+  background: radial-gradient(circle, rgba(201, 143, 34, 0.34) 0%, rgba(184, 70, 48, 0.16) 56%, transparent 76%);
+  transition: transform 95ms ease-out, opacity 150ms ease-out;
   pointer-events: none;
 }
 
-.teacher-aura.listening {
-  background: radial-gradient(circle, rgba(46, 109, 77, 0.28) 0%, rgba(46, 109, 77, 0.12) 56%, transparent 74%);
+.teacher-video-glow.listening {
+  background: radial-gradient(circle, rgba(46, 109, 77, 0.36) 0%, rgba(46, 109, 77, 0.14) 58%, transparent 76%);
 }
 
-.teacher-avatar-svg {
-  width: 100%;
-  height: auto;
-  display: block;
+.teacher-video-frame {
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 8px 18px rgba(74, 53, 35, 0.14));
+  width: 100%;
+  height: 100%;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #e9decb;
+  border: 3px solid #d4be9a;
+  box-shadow: 0 12px 28px rgba(58, 41, 26, 0.18), 0 4px 0 #c2a982;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.teacher-breath {
-  animation: teacherBreath 3.6s ease-in-out infinite;
-  transform-origin: 110px 180px;
+.teacher-video-frame.speaking {
+  border-color: var(--wood-zh);
+  box-shadow: 0 14px 32px rgba(184, 70, 48, 0.22), 0 4px 0 var(--wood-zh-lip);
 }
 
-@keyframes teacherBreath {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-2.2px); }
+.teacher-video-frame.listening {
+  border-color: var(--wood-math);
+  box-shadow: 0 14px 30px rgba(46, 109, 77, 0.2), 0 4px 0 var(--wood-math-lip);
 }
 
-.teacher-hand-hint {
-  animation: teacherPoint 1.4s ease-in-out infinite;
-  transform-origin: 170px 175px;
-}
-
-@keyframes teacherPoint {
-  0%, 100% { transform: translateX(0px) rotate(0deg); }
-  50% { transform: translateX(5px) rotate(-4deg); }
-}
-
-.teacher-hand-clap {
-  animation: teacherClap 0.75s ease-in-out infinite;
-  transform-origin: 110px 176px;
-}
-
-@keyframes teacherClap {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-4px) scale(1.04); }
-}
-
-.teacher-status-pill {
+.teacher-3d-motion-layer {
   position: relative;
-  z-index: 2;
-  margin-top: -16px;
+  width: 100%;
+  height: 100%;
+  transition: transform 110ms ease-out;
+  will-change: transform;
+  animation: teacherIdleFloat 5.2s ease-in-out infinite;
+}
+
+@keyframes teacherIdleFloat {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.015); }
+}
+
+.teacher-3d-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.teacher-3d-frame.base {
+  opacity: 1;
+}
+
+.teacher-3d-frame.overlay {
+  opacity: 0;
+  transition: opacity 55ms linear;
+  will-change: opacity;
+}
+
+.teacher-3d-frame.overlay.active {
+  opacity: 1;
+}
+
+.teacher-live-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: #fffdf8;
-  border: 1.5px solid var(--card-edge);
-  box-shadow: 0 3px 10px rgba(42, 32, 23, 0.09);
-  font-size: 0.78rem;
+  background: rgba(34, 26, 20, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.teacher-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #46d185;
+  animation: pulseDot 1.3s ease-in-out infinite;
+}
+
+.teacher-live-tag.speaking .teacher-live-dot {
+  background: #ff7961;
+}
+
+.teacher-praise-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.teacher-praise-sparkles .spark {
+  position: absolute;
+  color: #ffd86b;
+  font-size: 1.35rem;
+  text-shadow: 0 2px 8px rgba(180, 118, 12, 0.55);
+  animation: sparklePop 1.1s ease-in-out infinite;
+}
+
+.teacher-praise-sparkles .s1 { top: 14%; left: 12%; animation-delay: 0s; }
+.teacher-praise-sparkles .s2 { top: 18%; right: 12%; animation-delay: 0.25s; font-size: 1.1rem; }
+.teacher-praise-sparkles .s3 { top: 44%; right: 9%; animation-delay: 0.5s; font-size: 1rem; }
+
+@keyframes sparklePop {
+  0%, 100% { transform: scale(0.8) translateY(2px); opacity: 0.55; }
+  50% { transform: scale(1.22) translateY(-4px); opacity: 1; }
+}
+
+.teacher-glass-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 14px rgba(42, 32, 23, 0.16);
+  font-size: 0.8rem;
   font-weight: 800;
   color: var(--ink-primary);
-  white-space: nowrap;
 }
 
-.teacher-status-pill.speaking {
-  border-color: var(--wood-zh);
+.teacher-glass-bar.speaking {
   color: var(--wood-zh);
+  background: rgba(255, 250, 246, 0.94);
 }
 
-.teacher-status-pill.listening {
-  border-color: var(--wood-math);
+.teacher-glass-bar.listening {
   color: var(--wood-math);
+  background: rgba(246, 253, 248, 0.94);
 }
 
-.teacher-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.teacher-eq {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 16px;
+}
+
+.teacher-eq i {
+  display: block;
+  width: 3px;
+  min-height: 4px;
+  border-radius: 99px;
   background: var(--ink-muted);
+  transition: height 65ms ease-out;
 }
 
-.teacher-status-pill.speaking .teacher-status-dot {
+.teacher-glass-bar.speaking .teacher-eq i {
   background: var(--wood-zh);
-  animation: pulseDot 0.9s ease-in-out infinite;
 }
 
-.teacher-status-pill.listening .teacher-status-dot {
+.teacher-glass-bar.listening .teacher-eq i {
   background: var(--wood-math);
-  animation: pulseDot 1.4s ease-in-out infinite;
+}
+
+.teacher-glass-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @keyframes pulseDot {
@@ -2684,14 +2782,29 @@ button {
     padding: 10px 12px;
     gap: 10px;
   }
-  .live-teacher-pane .teacher-portrait-stage {
-    width: 106px;
+  .live-teacher-pane .teacher-avatar-wrap {
+    width: auto;
     flex-shrink: 0;
   }
-  .live-teacher-pane .teacher-status-pill {
-    font-size: 0.68rem;
-    padding: 3px 8px;
-    margin-top: -12px;
+  .live-teacher-pane .teacher-video-shell {
+    width: 122px;
+  }
+  .live-teacher-pane .teacher-video-frame {
+    border-radius: 20px;
+  }
+  .live-teacher-pane .teacher-glass-bar {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    padding: 3px 7px;
+    font-size: 0.66rem;
+    gap: 4px;
+  }
+  .live-teacher-pane .teacher-live-tag {
+    top: 6px;
+    left: 6px;
+    padding: 2px 6px;
+    font-size: 0.58rem;
   }
   .live-caption-bubble {
     font-size: 0.82rem;
