@@ -10,6 +10,7 @@ import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
 import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
+import { useBattleController } from '../lib/useBattleController';
 
 export interface WritingCharEntry {
   word: string;
@@ -91,6 +92,7 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
   const [whisper, setWhisper] = useState('跟住發光嘅紅線，由圓點開始一筆一筆劃！');
   const drawingRef = useRef(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const battle = useBattleController('forest_zh', deckId, 'zh_inkblob');
 
   const entry = items[index];
   const paths = entry?.paths ?? [];
@@ -148,9 +150,9 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
       meaning: entry.meaning,
       correct: true,
     });
-    playChimeGood();
+    battle.triggerAttack(true);
     playSystemPrompt('write_done');
-    setWhisper(`太棒喇！「${entry.word}」寫完喇！`);
+    setWhisper(`出招命中！「${entry.word}」寫得超靚！`);
 
     const nextDone = completed + 1;
     setCompleted(nextDone);
@@ -195,7 +197,7 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
         setWhisper(`好叻！繼續第 ${nextStroke + 1} / ${paths.length} 筆`);
       }
     } else {
-      playSoftThud();
+      battle.triggerDodge();
       setWhisper('慢慢沿住發光紅線由圓點劃去尾端，再試一次！');
     }
   };
@@ -234,11 +236,13 @@ export const ChineseWritingStage: React.FC<ChineseWritingStageProps> = ({
       stampIcon="✍️"
       summaryText={`完成了 ${deckTitle} 全部 ${totalBeads} 個生字書寫！`}
       showBreathingBreak={showBreathingBreak}
+      battle={battle.getBattleProp(showPicture || demoStep !== null)}
       onExit={onExit}
       onPlayAgain={() => {
         setIndex(0);
         setCompleted(0);
         setDone(false);
+        battle.resetBattle();
       }}
     >
       {entry && (

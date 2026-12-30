@@ -4,8 +4,10 @@ import type {
   DailyStamp,
   MemoryRecord,
   PracticeLog,
+  RpgProfile,
   TeacherSession,
 } from '../types';
+import { mergeServerRpgProfile } from './rpgStorage';
 
 const KEYS = {
   settings: 'seedbox_settings_v1',
@@ -205,7 +207,11 @@ export async function hydrateFromServer() {
       logs?: PracticeLog[];
       teacherSessions?: TeacherSession[];
       customDecks?: CustomDeck[];
+      rpgProfile?: Partial<RpgProfile> | null;
     };
+    if (data.rpgProfile) {
+      mergeServerRpgProfile(data.rpgProfile);
+    }
     if (Array.isArray(data.memory) && data.memory.length > 0) {
       const local = loadMemoryMap();
       for (const m of data.memory) {

@@ -15,6 +15,7 @@ interface AdultZoneProps {
   onUpdateSettings: (next: AppSettings) => void;
   onReviewWeakChinese: (words: string[]) => void;
   onReviewWeakCambridge: (words: string[]) => void;
+  onResetRpg?: () => void;
   onBack: () => void;
 }
 
@@ -23,6 +24,7 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
   onUpdateSettings,
   onReviewWeakChinese,
   onReviewWeakCambridge,
+  onResetRpg,
   onBack,
 }) => {
   const [customTitle, setCustomTitle] = useState('');
@@ -70,7 +72,7 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
       <div className="subpage-bar">
         <div className="subpage-heading">
           <button className="wood-btn sm" onClick={onBack}>
-            ← 返去小朋友教具架
+            ← 返回冒險島
           </button>
           <h1>大人專區 · 學習紀錄與設定</h1>
         </div>
@@ -261,10 +263,31 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
             儲存字卡組
           </button>
           <span style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
-            已自訂 {customDecks.length} 組字卡（會出現喺中文教具箱）
+            已自訂 {customDecks.length} 組字卡（會出現喺字詞森林島）
           </span>
         </div>
       </div>
+
+      {onResetRpg && (
+        <div className="wood-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <strong style={{ display: 'block' }}>重置冒險島 RPG 等級與金松果</strong>
+            <span style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
+              只重置小夥伴解鎖、金松果與怪獸圖鑑，唔會刪除已學字詞記憶紀錄。
+            </span>
+          </div>
+          <button
+            className="wood-btn sm"
+            onClick={() => {
+              if (window.confirm('確定要重置冒險島等級、金松果與圖鑑？')) {
+                onResetRpg();
+              }
+            }}
+          >
+            重置 RPG 進度
+          </button>
+        </div>
+      )}
     </div>
   );
 };

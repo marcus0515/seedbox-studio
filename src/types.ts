@@ -178,3 +178,119 @@ export interface AppSettings {
   speechSpeed: 0.65 | 0.8 | 1.0 | 1.15;
   calmBreakAfterRounds: number;
 }
+
+/* =====================================================================
+   木籽冒險島 (Seedbox Island) RPG Game-Based Learning Types
+   ===================================================================== */
+export type IslandId = 'forest_zh' | 'sky_en' | 'blocks_math' | 'star_p1';
+
+export type CompanionId =
+  | 'fox'
+  | 'bear'
+  | 'bunny'
+  | 'owl'
+  | 'hedgehog'
+  | 'squirrel'
+  | 'deer'
+  | 'dragon';
+
+export type ToolId =
+  | 'slingshot'
+  | 'giant_pencil'
+  | 'number_rod'
+  | 'cantonese_horn'
+  | 'phonics_fork'
+  | 'ruler_sword'
+  | 'star_lens'
+  | 'abacus_shield'
+  | 'leaf_wand'
+  | 'rainbow_crown';
+
+export interface CompanionDef {
+  id: CompanionId;
+  name: string;
+  species: string;
+  title: string;
+  superName: string;
+  superDesc: string;
+  cost: number;
+  unlockHint: string;
+  accent: string;
+  bg: string;
+}
+
+export interface ToolDef {
+  id: ToolId;
+  name: string;
+  desc: string;
+  cost: number;
+  element: 'leaf' | 'sky' | 'wood' | 'star';
+  accent: string;
+}
+
+export interface MonsterDef {
+  id: string;
+  islandId: IslandId;
+  name: string;
+  title: string;
+  isBoss?: boolean;
+  color: string;
+  accent: string;
+  shape: 'tanuki' | 'inkblob' | 'shroom' | 'cloud' | 'bat' | 'bubble' | 'gear' | 'scale' | 'trainling' | 'snowman' | 'heartling' | 'boss_dragon' | 'boss_eagle' | 'boss_golem' | 'boss_king';
+  quote: string;
+}
+
+export interface BattleEvent {
+  type: 'hit' | 'crit' | 'super' | 'dodge';
+  damage?: number;
+  seq: number;
+}
+
+export interface BattleStateProp {
+  islandId: IslandId;
+  monsterId?: string;
+  deckId: string;
+  combo: number;
+  superCharge: number; // 0..3
+  hintPaused: boolean;
+  lastEvent: BattleEvent | null;
+  rightCount: number;
+}
+
+export interface DailyQuestProgress {
+  date: string;
+  battlesWon: number;
+  claimedSlots: number[]; // e.g., [1, 2, 3]
+}
+
+export interface RpgProfile {
+  level: number;
+  xp: number;
+  coins: number;
+  arcadeTickets: number;
+  totalWins: number;
+  streakDays: number;
+  lastPlayDate: string;
+  activeCompanionId: CompanionId;
+  activeToolId: ToolId;
+  unlockedCompanions: CompanionId[];
+  unlockedTools: ToolId[];
+  collectedMonsters: string[];
+  clearedDecks: Record<string, { stars: number; bestScore: number; plays: number }>;
+  dailyQuest: DailyQuestProgress;
+  updatedAt: string;
+}
+
+export interface BattleRewardSummary {
+  xpGained: number;
+  coinsGained: number;
+  ticketGained: number;
+  leveledUp: boolean;
+  newLevel: number;
+  starsEarned: number;
+  monster: MonsterDef;
+  isNewMonster: boolean;
+  unlockedCompanion?: CompanionDef | null;
+  unlockedTool?: ToolDef | null;
+}
+

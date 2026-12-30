@@ -14,6 +14,7 @@ import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
 import { PictureFrameIcon, resolvePicUrl, WordPictureCard } from './WordPictureReveal';
+import { useBattleController } from '../lib/useBattleController';
 
 export type PhonicsMode = 'mix' | 'picture' | 'word' | 'beginning';
 
@@ -108,6 +109,7 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
     text: '先撳喇叭聽英文發音，再拍出答案！',
   });
+  const battle = useBattleController('sky_en', 'phonics-fun-1', 'en_bat');
 
   const task = tasks[index];
 
@@ -116,6 +118,7 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
     setCompleted(0);
     setDone(false);
     setShowPicture(false);
+    battle.resetBattle();
     preloadAudioKeys(tasks.map((t) => t.item.audioKey));
   }, [seed, tasks]);
 
@@ -149,11 +152,11 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
     if (!task || !heard || picked) return;
     if (key === task.answerKey) {
       setPicked(key);
-      playChimeGood();
+      battle.triggerAttack(wrongs.length === 0);
       if (task.kind === 'beginning') {
-        setWhisper({ text: `答啱喇！${task.item.word} → ${task.answerKey}`, tone: 'good' });
+        setWhisper({ text: `出招命中！${task.item.word} → ${task.answerKey}`, tone: 'good' });
       } else {
-        setWhisper({ text: `Well done! ${task.item.word}`, tone: 'good' });
+        setWhisper({ text: `Hit! Well done, ${task.item.word}!`, tone: 'good' });
       }
       playRandomPraise('en');
       recordPracticeAttempt({
@@ -178,9 +181,9 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
         }
       }, 920);
     } else {
-      playSoftThud();
+      battle.triggerDodge();
       setWrongs((prev) => [...prev, key]);
-      setWhisper({ text: '再細心聽多次開頭讀音，一定搵到！', tone: 'retry' });
+      setWhisper({ text: '怪獸閃開咗！再細心聽多次開頭讀音！', tone: 'retry' });
       if (task.kind === 'beginning') {
         playLetterSound(key);
       } else {
@@ -203,8 +206,9 @@ export const PhonicsStage: React.FC<PhonicsStageProps> = ({
       completedBeads={completed}
       done={done}
       stampIcon="🔤"
-      summaryText={`Phonics 拼讀完成！聽音辨字越嚟越準！`}
+      summaryText={`Phonics 拼讀大捷！聽音辨字越嚟越準！`}
       showBreathingBreak={showBreathingBreak}
+      battle={battle.getBattleProp(showPicture)}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
     >

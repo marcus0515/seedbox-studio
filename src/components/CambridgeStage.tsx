@@ -21,6 +21,7 @@ import {
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
 import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
+import { useBattleController } from '../lib/useBattleController';
 
 const camMeta = cambridgeRaw as unknown as {
   phonemeAudio?: Record<string, string>;
@@ -183,6 +184,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
 
   const [spellTiles, setSpellTiles] = useState<{ chunk: PhonicsChunk; id: number; used: boolean }[]>([]);
   const [typedChunks, setTypedChunks] = useState<{ chunk: PhonicsChunk; tileId: number }[]>([]);
+  const battle = useBattleController('sky_en', deckId);
 
   const totalBeads = Math.min(roundSize, eligible.length || 1);
   const word = queue[index];
@@ -212,6 +214,7 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     setCompleted(0);
     setDone(false);
     setShowPicture(false);
+    battle.resetBattle();
     preloadAudioKeys(nextQ.flatMap((w) => [w.audioKey, w.zhAudioKey]));
   }, [seed, eligible, roundSize]);
 
@@ -326,14 +329,14 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
     if (!word || picked) return;
     if (w.word === word.word) {
       setPicked(w.word);
-      playChimeGood();
-      setWhisper({ text: `答啱喇！${w.word}（${w.meaningZh}）`, tone: 'good' });
+      battle.triggerAttack(wrongPicks.length === 0);
+      setWhisper({ text: `命中目標！${w.word}（${w.meaningZh}）`, tone: 'good' });
       playRandomPraise('en');
       setTimeout(() => advance(wrongPicks.length === 0, wrongPicks.length > 0), 950);
     } else {
-      playSoftThud();
+      battle.triggerDodge();
       setWrongPicks((prev) => [...prev, w.word]);
-      setWhisper({ text: '再聽多次英式讀音，睇清楚開頭同尾音！', tone: 'retry' });
+      setWhisper({ text: '怪獸閃開咗！再聽多次英式讀音，睇清楚開頭同尾音！', tone: 'retry' });
       playGentleRetry('en');
     }
   };
@@ -353,13 +356,13 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
       setTypedChunks(nextTyped);
       setSpellTiles((prev) => prev.map((t) => (t.id === tileId ? { ...t, used: true } : t)));
       if (nextTyped.length === spellTargetChunks.length) {
-        playChimeGood();
-        setWhisper({ text: `拼啱咗！${word.word}（${word.meaningZh}）`, tone: 'good' });
+        battle.triggerAttack(true);
+        setWhisper({ text: `拼啱出招！${word.word}（${word.meaningZh}）`, tone: 'good' });
         setTimeout(() => playVoiceKey(word.audioKey, { text: word.word, lang: 'en' }), 420);
         setTimeout(() => advance(true, false), 1400);
       }
     } else {
-      playSoftThud();
+      battle.triggerDodge();
       setWhisper({
         text: `提示：下一塊發音積木係「${expected.t}」，再試試！`,
         tone: 'retry',
@@ -377,8 +380,9 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
       completedBeads={completed}
       done={done}
       stampIcon="英"
-      summaryText={`完成 Cambridge ${deckTitle} 記憶訓練！未記熟嘅字會留喺第 1 格下次重溫。`}
+      summaryText={`完成 Cambridge ${deckTitle} 冒險訓練！未記熟嘅字會收錄入錯題營。`}
       showBreathingBreak={showBreathingBreak}
+      battle={battle.getBattleProp(showPicture || showSplit)}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
     >
@@ -505,21 +509,21 @@ export const CambridgeStage: React.FC<CambridgeStageProps> = ({
             <button
               className="wood-btn lg"
               onClick={() => {
-                playWoodTap();
-                advance(false, true);
+                battle.triggerDodge();
+                setTimeout(() => advance(false, true), 420);
               }}
             >
-              未記熟（留第 1 格）
+              未熟（陣間再戰）
             </button>
             <button
-              className="wood-btn primary lg"
+              className={`wood-btn primary lg${battle.superReady ? ' super-btn-glow' : ''}`}
               onClick={() => {
-                playChimeGood();
+                battle.triggerAttack(true);
                 playRandomPraise('en');
                 setTimeout(() => advance(true, false), 550);
               }}
             >
-              自己讀到，下一字
+              {battle.superReady ? '🌟 讀到！發動大招' : '⚔️ 讀到！出招攻擊'}
             </button>
           </div>
         </>
@@ -718,6 +722,7 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
   const [recUrl, setRecUrl] = useState<string | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const battle = useBattleController('star_p1', 'p1-speaking', 'p1_mic');
 
   const item = roundPrompts[index];
 
@@ -765,10 +770,10 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
       correct: great,
     });
     if (great) {
-      playChimeGood();
+      battle.triggerAttack(true);
       playRandomPraise('en');
     } else {
-      playWoodTap();
+      battle.triggerAttack(false);
     }
     const nextC = completed + 1;
     setCompleted(nextC);
@@ -794,11 +799,13 @@ export const SpeakingStage: React.FC<SpeakingStageProps> = ({
       done={done}
       stampIcon="講"
       summaryText="升小一英文面試口語熱身完成！越講越有自信！"
+      battle={battle.getBattleProp(showSample)}
       onExit={onExit}
       onPlayAgain={() => {
         setIndex(0);
         setCompleted(0);
         setDone(false);
+        battle.resetBattle();
       }}
     >
       {item && (
