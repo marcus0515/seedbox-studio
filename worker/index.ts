@@ -622,9 +622,9 @@ export default {
           return json({ ok: false, error: '詞表唔可以係空的' }, 400);
         }
 
-        const storedVoice = (await getStoredConfig(env, 'gemini_live_voice')) || 'Aoede';
+        const storedVoice = (await getStoredConfig(env, 'gemini_live_voice')) || DEFAULT_VOICE;
         const requestedVoice = body.voice && ALLOWED_VOICES.has(body.voice) ? body.voice : storedVoice;
-        const chosenVoice = ALLOWED_VOICES.has(requestedVoice) ? requestedVoice : 'Aoede';
+        const chosenVoice = ALLOWED_VOICES.has(requestedVoice) ? requestedVoice : DEFAULT_VOICE;
 
         const systemInstruction = buildChineseTutorSystemInstruction(deckTitle, words, body.childName);
 
@@ -635,7 +635,15 @@ export default {
           tools: CHINESE_TUTOR_TOOLS,
           generation_config: {
             thinking_level: 'low',
-            speech_config: [{ voice: chosenVoice }],
+            speech_config: [{ voice: chosenVoice, language: 'yue-HK' }],
+            audio_config: {
+              input_stream: 'audio/pcm;rate=16000',
+              vad_mode: 'auto',
+              start_of_speech_sensitivity: 'high',
+              end_of_speech_sensitivity: 'high',
+              silence_duration_ms: 650,
+              prefix_padding_ms: 300,
+            },
           },
         };
 
@@ -648,7 +656,7 @@ export default {
           body: JSON.stringify(basePayload),
         });
 
-        // Graceful fallback if specific preset voice isn't accepted on a key/region
+        // Graceful fallback if specific preset voice/language combo isn't accepted
         if (createResp.status === 400) {
           const fallbackPayload = {
             model: LIVE_MODEL,
@@ -657,6 +665,15 @@ export default {
             tools: CHINESE_TUTOR_TOOLS,
             generation_config: {
               thinking_level: 'low',
+              speech_config: [{ voice: DEFAULT_VOICE, language: 'yue-HK' }],
+              audio_config: {
+                input_stream: 'audio/pcm;rate=16000',
+                vad_mode: 'auto',
+                start_of_speech_sensitivity: 'high',
+                end_of_speech_sensitivity: 'high',
+                silence_duration_ms: 650,
+                prefix_padding_ms: 300,
+              },
             },
           };
           const retryResp = await fetch(`${GEMINI_API_BASE}/interactions`, {

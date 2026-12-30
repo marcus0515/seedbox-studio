@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { playChimeGood, playVoiceKey, playWoodTap } from '../lib/audio';
 import {
   fetchLiveStatus,
+  listAudioInputDevices,
   LiveTeacherClient,
   saveLiveConfig,
+  type AudioInputOption,
   type LiveToolCall,
 } from '../lib/geminiLive';
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
@@ -36,10 +38,11 @@ interface WordTracker {
 }
 
 const VOICE_OPTIONS: { id: string; label: string }[] = [
-  { id: 'Aoede', label: '陳老師・溫柔女聲（推薦）' },
-  { id: 'Leda', label: '陳老師・親切輕柔' },
-  { id: 'Kore', label: '陳老師・清晰活潑' },
-  { id: 'Fola', label: '陳老師・自然標準' },
+  { id: 'yue-hk-advisor-1', label: '純正粵語女聲（最標準・推薦）' },
+  { id: 'Aoede', label: '溫柔年輕女聲（粵語調校）' },
+  { id: 'Leda', label: '親切輕柔女聲（粵語調校）' },
+  { id: 'Kore', label: '活潑明亮女聲（粵語調校）' },
+  { id: 'yue-hk-concierge-1', label: '純正粵語男聲（標準）' },
 ];
 
 export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
@@ -56,7 +59,11 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
 
   const [selectedDeckId, setSelectedDeckId] = useState(defaultDeckId);
   const [subsetMode, setSubsetMode] = useState<'all' | 'quick5'>('all');
-  const [voice, setVoice] = useState('Aoede');
+  const [voice, setVoice] = useState('yue-hk-advisor-1');
+  const [micDevices, setMicDevices] = useState<AudioInputOption[]>([]);
+  const [selectedMicId, setSelectedMicId] = useState('default');
+  const [activeMicLabel, setActiveMicLabel] = useState('');
+  const [chunksSent, setChunksSent] = useState(0);
 
   // Key configuration state
   const [keyChecking, setKeyChecking] = useState(true);
@@ -125,6 +132,9 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
       .finally(() => {
         if (alive) setKeyChecking(false);
       });
+    listAudioInputDevices().then((list) => {
+      if (alive && list.length > 0) setMicDevices(list);
+    });
     return () => {
       alive = false;
     };
@@ -443,18 +453,25 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
             hasPicture: Boolean(w.picUrl || w.swatch),
           })),
           voice,
+          micDeviceId: selectedMicId,
+          transportPreference: 'ws-relay',
           audioElement: audioElRef.current,
         },
         {
-          onConnected: (transport) => {
+          onConnected: (transport, micLabel) => {
             lastActivityRef.current = Date.now();
             idleNudgeSentRef.current = false;
+            setActiveMicLabel(micLabel);
             setPhase('live');
             setTeacherCaption(
               transport === 'ws-relay'
-                ? '陳老師已透過東京專線入課室喇！'
+                ? '陳老師已接通東京專線入課室喇！'
                 : '陳老師入咗課室喇！'
             );
+            // Refresh device labels now that mic permission is granted
+            listAudioInputDevices().then((list) => {
+              if (list.length > 0) setMicDevices(list);
+            });
           },
           onTeacherSpeakingChange: (speaking) => {
             setIsSpeaking(speaking);
@@ -465,9 +482,10 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
               setMood((prev) => (prev === 'praising' || prev === 'hinting' ? 'listening' : prev));
             }
           },
-          onAudioLevels: ({ teacherLevel, micLevel: nextMic }) => {
+          onAudioLevels: ({ teacherLevel, micLevel: nextMic, chunksSent: sent }) => {
             setMouthLevel(teacherLevel);
             setMicLevel(nextMic);
+            setChunksSent(sent);
             if (nextMic > 0.14) {
               lastActivityRef.current = Date.now();
               idleNudgeSentRef.current = false;
@@ -638,7 +656,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
               </label>
 
               <label className="live-field">
-                <span>老師聲線</span>
+                <span>老師聲線（粵語）</span>
                 <select
                   className="wood-input"
                   value={voice}
@@ -659,6 +677,27 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                 </select>
               </label>
             </div>
+
+            {micDevices.length > 0 && (
+              <label className="live-field">
+                <span>收音麥克風（電腦有多個咪時請揀啱你講緊嘢嗰個）</span>
+                <select
+                  className="wood-input"
+                  value={selectedMicId}
+                  onChange={(e) => setSelectedMicId(e.target.value)}
+                  disabled={phase === 'connecting'}
+                >
+                  <option value="default">系統預設麥克風</option>
+                  {micDevices
+                    .filter((d) => d.deviceId && d.deviceId !== 'default')
+                    .map((d) => (
+                      <option key={d.deviceId} value={d.deviceId}>
+                        {d.label}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
 
             <div className="live-subset-row">
               <button
@@ -743,7 +782,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                     : `開始跟陳老師上堂（${activeWords.length} 字免撳掣）`}
                 </button>
                 <span className="live-ready-hint">
-                  Gemini Live 已就緒 · iPad 請取消側邊靜音掣以確保有聲
+                  東京粵語專線已就緒 · 上堂時底部會有綠色收音條顯示麥克風音量
                 </span>
               </div>
             )}
@@ -803,18 +842,30 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                     ) : (
                       <span className="live-prompt-tag">望住字卡，讀俾陳老師聽呀！</span>
                     )}
-                    {(currentEntry.picUrl || currentEntry.swatch) && (
+                    <div className="live-card-meta-actions">
                       <button
-                        className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
+                        className="pic-toggle-btn"
                         onClick={() => {
                           playWoodTap();
-                          setShowPicture((v) => !v);
+                          playVoiceKey(currentEntry.audioKey, { text: currentEntry.word, lang: 'yue' });
                         }}
+                        title="播放錄音室標準香港廣東話示範"
                       >
-                        <PictureFrameIcon size={16} />
-                        {showPicture ? '收起圖片' : '睇圖片解釋'}
+                        🔊 標準香港讀音
                       </button>
-                    )}
+                      {(currentEntry.picUrl || currentEntry.swatch) && (
+                        <button
+                          className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
+                          onClick={() => {
+                            playWoodTap();
+                            setShowPicture((v) => !v);
+                          }}
+                        >
+                          <PictureFrameIcon size={16} />
+                          {showPicture ? '收起圖片' : '睇圖片解釋'}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Giant Montessori Character Tiles */}
@@ -856,11 +907,28 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
             </section>
           </div>
 
-          {/* Minimal Bottom Parent Safety Controls */}
+          {/* Minimal Bottom Live Mic Meter + Parent Controls */}
           <footer className="live-bottom-bar">
-            <span className="live-handsfree-note">
-              小朋友唔使撳掣，直接講就得 · 家長可隨時微調：
-            </span>
+            <div className="live-mic-meter-box" title={`使用中麥克風：${activeMicLabel || '系統預設'}`}>
+              <span className="live-mic-label">
+                {isMuted ? '🔇 已靜音' : `🎙️ ${activeMicLabel || '收音中'}`}
+              </span>
+              <div className="live-mic-track" aria-label="即時麥克風音量">
+                <div
+                  className="live-mic-fill"
+                  style={{ width: `${isMuted ? 0 : Math.min(100, Math.round(micLevel * 100))}%` }}
+                />
+              </div>
+              {!isMuted && (
+                <span className="live-mic-pill">
+                  {micLevel > 0.12
+                    ? '聽到你把聲 ✓'
+                    : chunksSent > 5
+                    ? '收音連線正常'
+                    : '準備收音…'}
+                </span>
+              )}
+            </div>
             <div className="live-parent-actions">
               <button className="wood-btn sm" onClick={handleParentSkipNext}>
                 下一個字 →

@@ -2830,4 +2830,58 @@ button {
   }
 }
 
+/* Live Microphone Meter Bar */
+.live-mic-meter-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.live-mic-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.live-mic-track {
+  width: 96px;
+  height: 10px;
+  border-radius: 999px;
+  background: #e9dfd0;
+  border: 1px solid #d5c5ad;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.live-mic-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3c9c6b 0%, #2e6d4d 100%);
+  transition: width 70ms ease-out;
+}
+
+.live-mic-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--wood-math-soft);
+  color: var(--wood-math);
+  white-space: nowrap;
+}
+
+.live-card-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+
 

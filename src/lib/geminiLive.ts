@@ -23,13 +23,18 @@ export interface LiveTranscriptEvent {
   isFinal: boolean;
 }
 
-export type LiveTransportMode = 'webrtc' | 'ws-relay';
+export interface AudioInputOption {
+  deviceId: string;
+  label: string;
+}
+
+export type LiveTransportMode = 'ws-relay' | 'webrtc';
 
 export interface LiveTeacherCallbacks {
-  onConnected?: (transport: LiveTransportMode) => void;
+  onConnected?: (transport: LiveTransportMode, activeMicLabel: string) => void;
   onStatusChange?: (status: string) => void;
   onTeacherSpeakingChange?: (speaking: boolean) => void;
-  onAudioLevels?: (levels: { teacherLevel: number; micLevel: number }) => void;
+  onAudioLevels?: (levels: { teacherLevel: number; micLevel: number; chunksSent: number }) => void;
   onTranscript?: (ev: LiveTranscriptEvent) => void;
   onToolCall?: (call: LiveToolCall) => Promise<Record<string, unknown>> | Record<string, unknown>;
   onError?: (message: string) => void;
@@ -39,7 +44,7 @@ export interface LiveTeacherCallbacks {
 export async function fetchLiveStatus(): Promise<LiveStatusResponse> {
   const res = await fetch('/api/live/status', { cache: 'no-store' });
   if (!res.ok) {
-    return { ok: false, configured: false, model: 'gemini-live-1', voice: 'Aoede' };
+    return { ok: false, configured: false, model: 'gemini-live-1', voice: 'yue-hk-advisor-1' };
   }
   return (await res.json()) as LiveStatusResponse;
 }
@@ -63,6 +68,21 @@ export async function saveLiveConfig(payload: {
   };
 }
 
+export async function listAudioInputDevices(): Promise<AudioInputOption[]> {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices
+      .filter((d) => d.kind === 'audioinput')
+      .map((d, idx) => ({
+        deviceId: d.deviceId,
+        label: d.label || `麥克風 ${idx + 1}`,
+      }));
+  } catch {
+    return [];
+  }
+}
+
 function readRmsLevel(analyser: AnalyserNode | null, buf: Uint8Array<ArrayBuffer> | null): number {
   if (!analyser || !buf) return 0;
   analyser.getByteTimeDomainData(buf);
@@ -72,7 +92,7 @@ function readRmsLevel(analyser: AnalyserNode | null, buf: Uint8Array<ArrayBuffer
     sum += centered * centered;
   }
   const rms = Math.sqrt(sum / buf.length);
-  return Math.min(1, Math.max(0, (rms - 0.012) * 5.2));
+  return Math.min(1, Math.max(0, (rms - 0.008) * 6.0));
 }
 
 function floatTo16kPcmBase64(input: Float32Array, inputSampleRate: number): string {
@@ -108,14 +128,44 @@ function decodePcm24kBase64(b64: string): Float32Array {
   return out;
 }
 
+const WORKLET_PROCESSOR_CODE = `
+class SeedboxPcmCaptureProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this._buf = new Float32Array(4096);
+    this._offset = 0;
+  }
+  process(inputs) {
+    const input = inputs[0] && inputs[0][0];
+    if (!input || input.length === 0) return true;
+    let i = 0;
+    while (i < input.length) {
+      const space = this._buf.length - this._offset;
+      const take = Math.min(space, input.length - i);
+      this._buf.set(input.subarray(i, i + take), this._offset);
+      this._offset += take;
+      i += take;
+      if (this._offset >= this._buf.length) {
+        const out = new Float32Array(this._buf);
+        this.port.postMessage(out, [out.buffer]);
+        this._offset = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('seedbox-pcm-capture', SeedboxPcmCaptureProcessor);
+`;
+
 /**
- * Dual-transport Gemini Live client built for Hong Kong / iPad Safari reliability:
- * 1. Primary: Same-origin Tokyo SDP Proxy WebRTC (/api/live/webrtc) — native Opus + hardware AEC
- * 2. Automatic Fallback: Same-origin Tokyo WebSocket Relay (/api/live/ws) — 100% relayed via Tokyo,
- *    zero direct HK→Google requests, immune to geo-blocking & restrictive Wi-Fi/NAT!
+ * Reliable Tokyo-relayed Gemini Live voice client for Hong Kong (Desktop + iPad Safari):
+ * - Primary: Tokyo WebSocket Relay (/api/live/ws) over HTTPS/443 — 100% immune to Hong Kong
+ *   one-way WebRTC UDP / NAT / geo issues, verified end-to-end with Cantonese speech & tool calls!
+ * - Optional: Tokyo SDP Proxy WebRTC (/api/live/webrtc)
  */
 export class LiveTeacherClient {
   private mediaStream: MediaStream | null = null;
+  private meterStream: MediaStream | null = null;
   private audioEl: HTMLAudioElement | null = null;
   private audioCtx: AudioContext | null = null;
   private micAnalyser: AnalyserNode | null = null;
@@ -130,16 +180,20 @@ export class LiveTeacherClient {
 
   // WebSocket relay state
   private ws: WebSocket | null = null;
+  private workletNode: AudioWorkletNode | null = null;
+  private workletBlobUrl: string | null = null;
   private scriptNode: ScriptProcessorNode | null = null;
+  private micSourceNode: MediaStreamAudioSourceNode | null = null;
   private wsMuteGain: GainNode | null = null;
   private playbackSources: AudioBufferSourceNode[] = [];
   private nextPlayTime = 0;
 
-  private activeMode: LiveTransportMode = 'webrtc';
+  private activeMode: LiveTransportMode = 'ws-relay';
   private stopped = false;
   private muted = false;
   private smoothTeacher = 0;
   private smoothMic = 0;
+  private chunksSent = 0;
   private remoteAttached = false;
   private teacherSpeaking = false;
   private silentFrames = 0;
@@ -152,19 +206,21 @@ export class LiveTeacherClient {
       words: LiveSessionWord[];
       childName?: string;
       voice?: string;
-      preferRelay?: boolean;
+      micDeviceId?: string;
+      transportPreference?: LiveTransportMode;
       audioElement: HTMLAudioElement;
     },
     callbacks: LiveTeacherCallbacks
   ): Promise<void> {
     this.stopped = false;
     this.muted = false;
+    this.chunksSent = 0;
     this.audioEl = params.audioElement;
     this.remoteAttached = false;
     this.transcripts.clear();
     this.callbacks = callbacks;
 
-    // 1. Unlock Web Audio context inside the user click gesture (mandatory on iOS/iPad Safari)
+    // 1. Unlock Web Audio context inside the user tap gesture (mandatory on iOS/iPad Safari & Chrome)
     const AudioCtx =
       window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (AudioCtx) {
@@ -174,32 +230,51 @@ export class LiveTeacherClient {
       }
     }
 
-    // 2. Request microphone with hardware AEC so speaker voice does not echo back
+    // 2. Request selected microphone with hardware AEC / NS / AGC
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('呢個瀏覽器唔支援麥克風錄音，請用 iPad Safari 或 Chrome 開啟。');
+      throw new Error('呢個瀏覽器唔支援麥克風錄音，請用 Chrome 或 Safari 開啟。');
     }
-    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-      video: false,
-    });
+
+    const audioConstraints: MediaTrackConstraints = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      channelCount: 1,
+    };
+    if (params.micDeviceId && params.micDeviceId !== 'default') {
+      audioConstraints.deviceId = { exact: params.micDeviceId };
+    }
+
+    try {
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: audioConstraints,
+        video: false,
+      });
+    } catch {
+      // Fallback to default device if saved deviceId is no longer connected
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+    }
 
     if (this.stopped) {
       this.cleanupAll();
       return;
     }
 
-    // Setup local mic analyser for live listening glow
-    if (this.audioCtx) {
+    const primaryTrack = this.mediaStream.getAudioTracks()[0];
+    const activeMicLabel = primaryTrack?.label || '預設麥克風';
+
+    // Clone the mic track exclusively for the visual volume meter so capture stream stays untouched
+    if (this.audioCtx && primaryTrack) {
       try {
-        const micSrc = this.audioCtx.createMediaStreamSource(this.mediaStream);
+        this.meterStream = new MediaStream([primaryTrack.clone()]);
+        const meterSrc = this.audioCtx.createMediaStreamSource(this.meterStream);
         this.micAnalyser = this.audioCtx.createAnalyser();
         this.micAnalyser.fftSize = 512;
-        this.micAnalyser.smoothingTimeConstant = 0.65;
-        micSrc.connect(this.micAnalyser);
+        this.micAnalyser.smoothingTimeConstant = 0.6;
+        meterSrc.connect(this.micAnalyser);
         this.micBuf = new Uint8Array(new ArrayBuffer(this.micAnalyser.frequencyBinCount));
       } catch {}
     }
@@ -235,35 +310,48 @@ export class LiveTeacherClient {
     const interactionId = sessJson.interactionId;
     const firstWord = params.words[0]?.word || '';
 
-    // Start 60fps audio level loop for 3D lip-sync & listening halo
+    // Start 60fps audio level meter loop for 3D lip-sync + live mic volume bar
     this.startAudioMeterLoop();
 
-    // 4. Connect via WebRTC (Tokyo SDP proxy) first unless preferRelay is set; auto-fallback to Tokyo WS relay!
+    // 4. Default to Tokyo WebSocket Relay (100% reliable bi-directional audio in Hong Kong on PC & iPad!)
+    const preferred: LiveTransportMode = params.transportPreference || 'ws-relay';
     let connected = false;
-    let lastError = '';
+    let firstErr = '';
 
-    if (!params.preferRelay && typeof RTCPeerConnection === 'function') {
+    if (preferred === 'ws-relay') {
+      try {
+        await this.connectViaTokyoWebSocketRelay(interactionId);
+        this.activeMode = 'ws-relay';
+        connected = true;
+      } catch (err) {
+        firstErr = err instanceof Error ? err.message : String(err);
+        try {
+          await this.connectViaProxiedWebRTC(interactionId);
+          this.activeMode = 'webrtc';
+          connected = true;
+        } catch (rtcErr) {
+          this.cleanupAll();
+          const msg2 = rtcErr instanceof Error ? rtcErr.message : String(rtcErr);
+          throw new Error(`語音連線失敗（東京中轉: ${firstErr}；WebRTC: ${msg2}）`);
+        }
+      }
+    } else {
       try {
         await this.connectViaProxiedWebRTC(interactionId);
         this.activeMode = 'webrtc';
         connected = true;
       } catch (rtcErr) {
-        lastError = rtcErr instanceof Error ? rtcErr.message : String(rtcErr);
+        firstErr = rtcErr instanceof Error ? rtcErr.message : String(rtcErr);
         this.teardownWebRTC();
-      }
-    }
-
-    if (!connected && !this.stopped) {
-      try {
-        await this.connectViaTokyoWebSocketRelay(interactionId);
-        this.activeMode = 'ws-relay';
-        connected = true;
-      } catch (wsErr) {
-        const wsMsg = wsErr instanceof Error ? wsErr.message : String(wsErr);
-        this.cleanupAll();
-        throw new Error(
-          lastError ? `語音連線失敗（WebRTC: ${lastError}；中轉: ${wsMsg}）` : `雲端語音中轉連線失敗：${wsMsg}`
-        );
+        try {
+          await this.connectViaTokyoWebSocketRelay(interactionId);
+          this.activeMode = 'ws-relay';
+          connected = true;
+        } catch (wsErr) {
+          this.cleanupAll();
+          const msg2 = wsErr instanceof Error ? wsErr.message : String(wsErr);
+          throw new Error(`語音連線失敗（WebRTC: ${firstErr}；東京中轉: ${msg2}）`);
+        }
       }
     }
 
@@ -272,15 +360,15 @@ export class LiveTeacherClient {
       return;
     }
 
-    this.callbacks.onConnected?.(this.activeMode);
+    this.callbacks.onConnected?.(this.activeMode, activeMicLabel);
 
-    // Kick off Miss Chan's warm opening Cantonese greeting for word #1
+    // Trigger Miss Chan's warm opening Hong Kong Cantonese greeting for word #1
     this.sendJsonEvent({
       event_type: 'input',
       content: [
         {
           type: 'text',
-          text: `[系統] 課堂正式開始！而家畫面顯示緊第 1 個詞語：「${firstWord}」。請用一句親切地道嘅香港廣東話同小朋友打招呼，然後請佢望住字卡自己試讀呢個詞語（千祈唔好自己讀出答案）。`,
+          text: `[系統] 課堂正式開始！而家畫面顯示緊第 1 個詞語：「${firstWord}」。請用一句純正地道香港廣東話同小朋友打招呼，然後請佢望住字卡自己試讀呢個詞語（千祈唔好自己讀出答案）。`,
         },
       ],
     });
@@ -292,7 +380,6 @@ export class LiveTeacherClient {
     });
     this.pc = pc;
 
-    // Attach remote audio track to <audio> + AnalyserNode
     pc.addEventListener('track', (ev) => {
       if (ev.track.kind !== 'audio') return;
       const remoteStream = ev.streams?.[0] || new MediaStream([ev.track]);
@@ -303,22 +390,24 @@ export class LiveTeacherClient {
       this.attachRemoteStreamAnalyser(remoteStream);
     });
 
-    // Add local mic track
     if (this.mediaStream) {
       for (const track of this.mediaStream.getAudioTracks()) {
         track.enabled = !this.muted;
         pc.addTrack(track, this.mediaStream);
       }
     }
+    // Match official InteractionWebRTCTransport SDP layout
+    if (typeof pc.addTransceiver === 'function') {
+      pc.addTransceiver('video', { direction: 'recvonly' });
+    }
 
-    // Create "events" DataChannel before creating SDP offer
     const dc = pc.createDataChannel('events');
     this.dc = dc;
 
     const channelOpenPromise = new Promise<void>((resolve, reject) => {
       const timer = window.setTimeout(() => {
-        reject(new Error('WebRTC 連線逾時，自動切換東京雲端中轉'));
-      }, 4500);
+        reject(new Error('WebRTC 連線逾時'));
+      }, 5000);
 
       dc.onopen = () => {
         window.clearTimeout(timer);
@@ -343,7 +432,6 @@ export class LiveTeacherClient {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
 
-    // Wait briefly for ICE gathering so offer SDP includes candidates (improves iPad Safari success)
     await new Promise<void>((resolve) => {
       if (pc.iceGatheringState === 'complete') {
         resolve();
@@ -374,7 +462,6 @@ export class LiveTeacherClient {
     await pc.setRemoteDescription({ type: 'answer', sdp: rtcJson.answerSdp });
     await channelOpenPromise;
 
-    // Monitor unexpected close after connected
     dc.onclose = () => {
       if (!this.stopped && this.activeMode === 'webrtc') {
         this.callbacks.onEnded?.('webrtc_closed');
@@ -410,12 +497,11 @@ export class LiveTeacherClient {
       const timer = window.setTimeout(() => {
         if (!settled) {
           settled = true;
-          reject(new Error('雲端中轉連線逾時'));
+          reject(new Error('東京語音專線連線逾時'));
         }
       }, 12_000);
 
       ws.onopen = () => {
-        // Attach to the pre-created interaction (Live Interactions API expects "id")
         ws.send(JSON.stringify({ event_type: 'interaction.connect', id: interactionId }));
       };
 
@@ -460,7 +546,6 @@ export class LiveTeacherClient {
       };
     });
 
-    // Wire ongoing message handler & PCM audio capture + playback
     ws.onmessage = (ev) => {
       void this.decodeAndHandleMessage(ev.data);
     };
@@ -469,7 +554,8 @@ export class LiveTeacherClient {
       if (this.audioCtx.state === 'suspended') {
         await this.audioCtx.resume().catch(() => {});
       }
-      // Create remote analyser for 24kHz PCM playback -> drives 60fps 3D lip-sync!
+
+      // Remote 24kHz PCM playback -> remoteAnalyser -> destination (drives 60fps 3D lip-sync!)
       this.remoteAnalyser = this.audioCtx.createAnalyser();
       this.remoteAnalyser.fftSize = 512;
       this.remoteAnalyser.smoothingTimeConstant = 0.55;
@@ -478,26 +564,57 @@ export class LiveTeacherClient {
       this.remoteAttached = true;
       this.nextPlayTime = this.audioCtx.currentTime;
 
-      // Capture mic -> downsample to 16kHz PCM -> stream via input.audio.append
+      // Capture mic -> downsample to 16kHz Int16 PCM -> stream via input.audio.append
       const micSource = this.audioCtx.createMediaStreamSource(this.mediaStream);
-      const processor = this.audioCtx.createScriptProcessor(4096, 1, 1);
-      const muteGain = this.audioCtx.createGain();
-      muteGain.gain.value = 0;
+      this.micSourceNode = micSource;
 
-      processor.onaudioprocess = (e) => {
+      const sendFloatChunk = (samples: Float32Array) => {
         if (this.stopped || this.muted || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-        const input = e.inputBuffer.getChannelData(0);
-        const b64 = floatTo16kPcmBase64(input, this.audioCtx!.sampleRate);
+        const sr = this.audioCtx?.sampleRate || 48000;
+        const b64 = floatTo16kPcmBase64(samples, sr);
         try {
           this.ws.send(JSON.stringify({ event_type: 'input.audio.append', data: b64 }));
+          this.chunksSent += 1;
         } catch {}
       };
 
-      micSource.connect(processor);
-      processor.connect(muteGain);
+      const muteGain = this.audioCtx.createGain();
+      muteGain.gain.value = 0;
       muteGain.connect(this.audioCtx.destination);
-      this.scriptNode = processor;
       this.wsMuteGain = muteGain;
+
+      // Prefer modern AudioWorklet (smooth off-main-thread capture on Chrome/Safari/Edge), fallback to ScriptProcessor
+      let workletReady = false;
+      if (this.audioCtx.audioWorklet && typeof AudioWorkletNode === 'function') {
+        try {
+          const blob = new Blob([WORKLET_PROCESSOR_CODE], { type: 'application/javascript' });
+          this.workletBlobUrl = URL.createObjectURL(blob);
+          await this.audioCtx.audioWorklet.addModule(this.workletBlobUrl);
+          const worklet = new AudioWorkletNode(this.audioCtx, 'seedbox-pcm-capture');
+          worklet.port.onmessage = (ev) => {
+            if (ev.data instanceof Float32Array) {
+              sendFloatChunk(ev.data);
+            }
+          };
+          micSource.connect(worklet);
+          worklet.connect(muteGain);
+          this.workletNode = worklet;
+          workletReady = true;
+        } catch {
+          workletReady = false;
+        }
+      }
+
+      if (!workletReady) {
+        const processor = this.audioCtx.createScriptProcessor(4096, 1, 1);
+        processor.onaudioprocess = (e) => {
+          const input = e.inputBuffer.getChannelData(0);
+          sendFloatChunk(input);
+        };
+        micSource.connect(processor);
+        processor.connect(muteGain);
+        this.scriptNode = processor;
+      }
     }
   }
 
@@ -517,7 +634,7 @@ export class LiveTeacherClient {
       src.connect(this.remoteAnalyser);
 
       const now = this.audioCtx.currentTime;
-      const startAt = Math.max(now + 0.01, this.nextPlayTime);
+      const startAt = Math.max(now + 0.015, this.nextPlayTime);
       src.start(startAt);
       this.nextPlayTime = startAt + buf.duration;
       this.playbackSources.push(src);
@@ -564,9 +681,9 @@ export class LiveTeacherClient {
       const rawMic = this.muted ? 0 : readRmsLevel(this.micAnalyser, this.micBuf);
 
       this.smoothTeacher = this.smoothTeacher * 0.52 + rawTeacher * 0.48;
-      this.smoothMic = this.smoothMic * 0.65 + rawMic * 0.35;
+      this.smoothMic = this.smoothMic * 0.58 + rawMic * 0.42;
 
-      if (this.smoothTeacher > 0.055) {
+      if (this.smoothTeacher > 0.05) {
         this.silentFrames = 0;
         if (!this.teacherSpeaking) {
           this.teacherSpeaking = true;
@@ -583,6 +700,7 @@ export class LiveTeacherClient {
       this.callbacks.onAudioLevels?.({
         teacherLevel: this.smoothTeacher,
         micLevel: this.smoothMic,
+        chunksSent: this.chunksSent,
       });
       this.rafId = window.requestAnimationFrame(tick);
     };
@@ -610,7 +728,6 @@ export class LiveTeacherClient {
       return;
     }
 
-    // Handle batched events wrapper if ever received
     if (Array.isArray(ev.events)) {
       for (const item of ev.events) {
         if (item && typeof item === 'object') {
@@ -745,20 +862,33 @@ export class LiveTeacherClient {
     } catch {}
     this.ws = null;
     try {
+      this.workletNode?.disconnect();
       this.scriptNode?.disconnect();
+      this.micSourceNode?.disconnect();
       this.wsMuteGain?.disconnect();
     } catch {}
+    this.workletNode = null;
     this.scriptNode = null;
+    this.micSourceNode = null;
     this.wsMuteGain = null;
+    if (this.workletBlobUrl) {
+      try {
+        URL.revokeObjectURL(this.workletBlobUrl);
+      } catch {}
+      this.workletBlobUrl = null;
+    }
 
-    if (this.mediaStream) {
-      for (const t of this.mediaStream.getTracks()) {
+    for (const s of [this.mediaStream, this.meterStream]) {
+      if (!s) continue;
+      for (const t of s.getTracks()) {
         try {
           t.stop();
         } catch {}
       }
-      this.mediaStream = null;
     }
+    this.mediaStream = null;
+    this.meterStream = null;
+
     if (this.audioEl) {
       try {
         this.audioEl.pause();

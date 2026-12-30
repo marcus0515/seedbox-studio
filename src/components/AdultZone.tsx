@@ -316,7 +316,12 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)', fontWeight: 700 }}>陳老師預設聲線：</span>
-            {(['Aoede', 'Leda', 'Kore', 'Fola'] as const).map((v) => (
+            {([
+              ['yue-hk-advisor-1', '純正粵語女聲'],
+              ['Aoede', '溫柔女聲'],
+              ['Leda', '親切女聲'],
+              ['yue-hk-concierge-1', '純正粵語男聲'],
+            ] as const).map(([v, label]) => (
               <button
                 key={v}
                 className={`filter-tab${liveVoice === v ? ' active' : ''}`}
@@ -326,7 +331,7 @@ export const AdultZone: React.FC<AdultZoneProps> = ({
                   await saveLiveConfig({ voice: v }).catch(() => {});
                 }}
               >
-                {v}
+                {label}
               </button>
             ))}
           </div>
