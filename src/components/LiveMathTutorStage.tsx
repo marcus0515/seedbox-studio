@@ -33,7 +33,7 @@ interface LiveMathTutorStageProps {
 }
 
 export const LiveMathTutorStage: React.FC<LiveMathTutorStageProps> = ({
-  initialLang = 'both',
+  initialLang = 'en',
   onLangChange,
   onExit,
 }) => {
@@ -73,10 +73,10 @@ export const LiveMathTutorStage: React.FC<LiveMathTutorStageProps> = ({
   }, [speechRate]);
 
   const [teacherCaption, setTeacherCaption] = useState(
-    '準備好就按開始！支援廣東話（AI 陳老師）、英式英語（Miss Emma）或雙語交替升小一面試，開口答或者點數字掣都得！'
+    'Ready! Tap Start and Miss Emma will read each maths question aloud right away in clear British English!'
   );
   const [kidCaption, setKidCaption] = useState('');
-  const [parentTip, setParentTip] = useState('答錯第 1 次唔會直接開答案，會先亮起實物幫手引導小朋友自己數！');
+  const [parentTip, setParentTip] = useState('一開波 Miss Emma 會即刻自動讀題，唔使小朋友自己睇字！答錯第 1 次會打開實物幫手引導數。');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [micDevices, setMicDevices] = useState<MicDeviceOption[]>([]);
   const [selectedMicId, setSelectedMicId] = useState('');
@@ -92,12 +92,12 @@ export const LiveMathTutorStage: React.FC<LiveMathTutorStageProps> = ({
     });
   }, []);
 
-  // Determine active language ('zh' | 'en') for a given question index
+  // Determine active language ('zh' | 'en') for a given question index (English FIRST!)
   const getTurnLang = useCallback((index: number, mode: MathLangMode): 'zh' | 'en' => {
-    if (mode === 'zh') return 'zh';
     if (mode === 'en') return 'en';
-    // Bilingual alternating interview: even => Cantonese (Miss Chan), odd => English (Miss Emma)
-    return index % 2 === 0 ? 'zh' : 'en';
+    if (mode === 'zh') return 'zh';
+    // Bilingual alternating interview: English FIRST (Miss Emma on even turns, Miss Chan on odd turns)
+    return index % 2 === 0 ? 'en' : 'zh';
   }, []);
 
   const activeTurnLang: 'zh' | 'en' = getTurnLang(qIdx, langMode);
@@ -660,14 +660,21 @@ export const LiveMathTutorStage: React.FC<LiveMathTutorStageProps> = ({
                 </p>
 
                 <div className="live-field">
-                  <span>揀今次面試語言模式</span>
+                  <span>揀今次面試語言模式（預設英文優先）</span>
                   <div className="math-lang-pills full">
+                    <button
+                      type="button"
+                      className={`math-lang-pill ${langMode === 'en' ? 'active' : ''}`}
+                      onClick={() => switchLang('en')}
+                    >
+                      🇬🇧 Full English (Miss Emma)
+                    </button>
                     <button
                       type="button"
                       className={`math-lang-pill ${langMode === 'both' ? 'active' : ''}`}
                       onClick={() => switchLang('both')}
                     >
-                      🇭🇰🇬🇧 雙語交替（陳老師 ↔ Miss Emma）
+                      🇬🇧🇭🇰 英中交替（Miss Emma ↔ 陳老師）
                     </button>
                     <button
                       type="button"
@@ -675,13 +682,6 @@ export const LiveMathTutorStage: React.FC<LiveMathTutorStageProps> = ({
                       onClick={() => switchLang('zh')}
                     >
                       🇭🇰 全廣東話（陳老師）
-                    </button>
-                    <button
-                      type="button"
-                      className={`math-lang-pill ${langMode === 'en' ? 'active' : ''}`}
-                      onClick={() => switchLang('en')}
-                    >
-                      🇬🇧 Full English (Miss Emma)
                     </button>
                   </div>
                 </div>

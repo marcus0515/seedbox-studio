@@ -33,7 +33,18 @@ interface MathHubProps {
   onBack: () => void;
 }
 
-const LEGACY_EXTRA_WORLDS: {
+const COMPARE_CONCEPT_META: Record<
+  string,
+  { topic: MathWorldTopic; label: string }
+> = {
+  weight: { topic: 'compare_weight', label: '⚖️ Light / Heavy' },
+  length: { topic: 'compare_length', label: '📏 Longest / Shortest' },
+  height: { topic: 'compare_height', label: '🏗️ Tall / Short' },
+  size: { topic: 'compare_size', label: '🎈 Biggest / Smallest' },
+  quantity: { topic: 'compare_quantity', label: '🫧 More / Less' },
+};
+
+const EXTRA_THEMES: {
   id: MathWorldTopic;
   kicker: string;
   title: string;
@@ -42,30 +53,30 @@ const LEGACY_EXTRA_WORLDS: {
 }[] = [
   {
     id: 'compare_all',
-    kicker: '5 CONCEPTS · LIGHT / LONG / TALL / BIG / MORE',
-    title: '輕重・長短・高矮・大小・多少',
-    desc: '5 大比較概念（搖搖板輕重、鉛筆長短、積木塔高矮、氣球大小、波子多少）。',
-    badge: '第二階段升級預定',
+    kicker: 'LIGHT · LONG · TALL · BIG · MORE',
+    title: 'Compare: Weight, Length, Height, Size & Quantity',
+    desc: '輕重、長短、高矮、大小、多少 5 大概念（英文自動讀題）。',
+    badge: '5 大比較',
   },
   {
     id: 'patterns',
     kicker: 'LOGIC PATTERNS',
-    title: '彩珠規律推理（ABAB / ABC）',
-    desc: '順序推理下一粒形狀同顏色，升小一面試邏輯熱身。',
-    badge: '升小一邏輯',
+    title: 'Patterns (ABAB / AAB / ABC)',
+    desc: '彩珠規律推理，升小一面試邏輯練習。',
+    badge: '規律推理',
   },
   {
     id: 'bus_queue',
     kicker: 'SPATIAL POSITION',
-    title: '動物排隊・方位次序',
-    desc: '辨認「最前面」、「中間」、「最後面」位置。',
+    title: 'Position: Front, Middle & Back',
+    desc: '動物排隊辨認前、中、後位置。',
     badge: '空間方位',
   },
   {
     id: 'shapes',
     kicker: 'GEOMETRY',
-    title: '形狀建築師',
-    desc: '辨認圓形、三角形、正方形、長方形同星形。',
+    title: '2D Shapes Recognition',
+    desc: 'Circle, Triangle, Square, Rectangle, Star 圖形辨認。',
     badge: '圖形認知',
   },
 ];
@@ -80,7 +91,8 @@ export const MathHub: React.FC<MathHubProps> = ({
   onStartLegacyMath,
   onBack,
 }) => {
-  const [tab, setTab] = useState<'core' | 'weeks' | 'more'>('core');
+  // DEFAULT TAB: School Weekly Progress FIRST!
+  const [tab, setTab] = useState<'weeks' | 'extra'>('weeks');
   const [speakingTermId, setSpeakingTermId] = useState<string | null>(null);
 
   const radarEntries = useMemo(() => {
@@ -101,36 +113,6 @@ export const MathHub: React.FC<MathHubProps> = ({
     }
   };
 
-  const openSchoolWeekSmart = (c: CourseDeck) => {
-    playWoodTap();
-    const m = c.math;
-    // Route school weeks with Number Bonds or Counting straight into the new Bilingual CPA Lab!
-    if (m && ((m.bonds && m.bonds.length > 0) || (m.bond && m.bond >= 3))) {
-      onStartCpaLab({
-        mode: 'bonds_cpa',
-        deckId: c.id,
-        deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}${c.topic || c.title}`,
-        config: m,
-      });
-      return;
-    }
-    if (m && (m.direction || m.type === 'ordering' || m.type === 'counting')) {
-      onStartCpaLab({
-        mode: 'numline_cpa',
-        deckId: c.id,
-        deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}${c.topic || c.title}`,
-        config: m,
-      });
-      return;
-    }
-    onStartLegacyMath({
-      deckId: c.id,
-      deckTitle: c.topic || c.title,
-      topic: 'week_auto',
-      config: c.math,
-    });
-  };
-
   return (
     <div
       className="shelf-page"
@@ -147,40 +129,34 @@ export const MathHub: React.FC<MathHubProps> = ({
           <button className="wood-btn sm" onClick={() => { playWoodTap(); onBack(); }}>
             ← 返回教具架
           </button>
-          <h1>雙語蒙特梭利數學室 · Bilingual Math（{grade}）</h1>
+          <h1>英文優先數學室 · Montessori Math（{grade}）</h1>
         </div>
-        <div className="math-lang-pills" role="group" aria-label="數學雙語模式">
+        <div className="math-lang-pills" role="group" aria-label="數學教學語言">
           <button
             type="button"
-            className={`math-lang-pill ${mathLang === 'zh' ? 'active' : ''}`}
-            onClick={() => { playWoodTap(); onChangeMathLang('zh'); }}
+            className={`math-lang-pill ${mathLang === 'en' ? 'active' : ''}`}
+            onClick={() => { playWoodTap(); onChangeMathLang('en'); }}
           >
-            🇭🇰 中文（陳老師）
+            🇬🇧 English（預設）
           </button>
           <button
             type="button"
             className={`math-lang-pill ${mathLang === 'both' ? 'active' : ''}`}
             onClick={() => { playWoodTap(); onChangeMathLang('both'); }}
           >
-            🇭🇰🇬🇧 中英雙語
+            🇬🇧🇭🇰 英中對照
           </button>
           <button
             type="button"
-            className={`math-lang-pill ${mathLang === 'en' ? 'active' : ''}`}
-            onClick={() => { playWoodTap(); onChangeMathLang('en'); }}
+            className={`math-lang-pill ${mathLang === 'zh' ? 'active' : ''}`}
+            onClick={() => { playWoodTap(); onChangeMathLang('zh'); }}
           >
-            🇬🇧 EN (Miss Emma)
+            🇭🇰 廣東話
           </button>
         </div>
       </div>
 
       <div className="filter-tabs">
-        <button
-          className={`filter-tab${tab === 'core' ? ' active' : ''}`}
-          onClick={() => { playWoodTap(); setTab('core'); }}
-        >
-          🌟 4 大核心雙語概念（CPA 動手＋AI 面試）
-        </button>
         <button
           className={`filter-tab${tab === 'weeks' ? ' active' : ''}`}
           onClick={() => { playWoodTap(); setTab('weeks'); }}
@@ -188,16 +164,127 @@ export const MathHub: React.FC<MathHubProps> = ({
           📅 學校每週進度（{grade} · {schoolMath.length} 單元）
         </button>
         <button
-          className={`filter-tab${tab === 'more' ? ' active' : ''}`}
-          onClick={() => { playWoodTap(); setTab('more'); }}
+          className={`filter-tab${tab === 'extra' ? ' active' : ''}`}
+          onClick={() => { playWoodTap(); setTab('extra'); }}
         >
-          🧩 其他主題（比較・方位・規律・圖形）
+          🌟 其他延伸主題 & 升小一面試
         </button>
       </div>
 
-      {tab === 'core' && (
+      {/* TAB 1 (DEFAULT): SCHOOL WEEKLY PROGRESS FIRST */}
+      {tab === 'weeks' && (
         <div className="math-core-stack">
-          {/* HERO: Module 4 — Bilingual AI Math Tutor & HK P1 Interviewer */}
+          <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))' }}>
+            {schoolMath.map((c) => {
+              const m = c.math;
+              const hasBonds = Boolean(m && ((m.bonds && m.bonds.length > 0) || (m.bond && m.bond >= 3)));
+              const hasCount = Boolean(m && (m.direction || m.type === 'ordering' || m.type === 'counting'));
+              const compareKeys = (m?.concepts || []).filter((k) => k in COMPARE_CONCEPT_META);
+              if (m?.height && !compareKeys.includes('height')) compareKeys.push('height');
+
+              const bondLabel =
+                m?.bonds && m.bonds.length > 1
+                  ? `${m.bonds[0]}–${m.bonds[m.bonds.length - 1]}`
+                  : String(m?.bond || m?.bonds?.[0] || '');
+
+              const countDirLabel =
+                m?.direction === 'backward'
+                  ? `Count Back 1–${m.countMax ?? 20}`
+                  : m?.direction === 'both'
+                    ? `Count On/Back 1–${m.countMax ?? 40}`
+                    : `Count On 1–${m?.countMax ?? m?.maxNumber ?? 20}`;
+
+              return (
+                <div key={c.id} className="deck-block" style={{ cursor: 'default', gap: 10 }}>
+                  <div className="deck-block-top">
+                    <span className="deck-badge">{c.week ? `Week ${c.week} · 第 ${c.week} 週` : `${grade} 單元`}</span>
+                    <span className="wood-chip">🔊 自動讀題</span>
+                  </div>
+                  <h3>{c.topic || c.title}</h3>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                    {hasBonds && (
+                      <button
+                        type="button"
+                        className="school-week-action-btn primary"
+                        onClick={() => {
+                          playWoodTap();
+                          onStartCpaLab({
+                            mode: 'bonds_cpa',
+                            deckId: `${c.id}-bonds`,
+                            deckTitle: `Week ${c.week ?? ''} · Number Bonds (${bondLabel})`,
+                            config: m,
+                          });
+                        }}
+                      >
+                        🪵 Number Bonds ({bondLabel})
+                      </button>
+                    )}
+
+                    {hasCount && (
+                      <button
+                        type="button"
+                        className="school-week-action-btn"
+                        onClick={() => {
+                          playWoodTap();
+                          onStartCpaLab({
+                            mode: 'numline_cpa',
+                            deckId: `${c.id}-count`,
+                            deckTitle: `Week ${c.week ?? ''} · ${countDirLabel}`,
+                            config: m,
+                          });
+                        }}
+                      >
+                        🚂 {countDirLabel}
+                      </button>
+                    )}
+
+                    {compareKeys.map((ck) => {
+                      const cm = COMPARE_CONCEPT_META[ck];
+                      return (
+                        <button
+                          key={ck}
+                          type="button"
+                          className="school-week-action-btn"
+                          onClick={() => {
+                            playWoodTap();
+                            onStartLegacyMath({
+                              deckId: `${c.id}-${ck}`,
+                              deckTitle: `Week ${c.week ?? ''} · ${cm.label}`,
+                              topic: cm.topic,
+                              config: m,
+                            });
+                          }}
+                        >
+                          {cm.label}
+                        </button>
+                      );
+                    })}
+
+                    {!hasBonds && !hasCount && compareKeys.length === 0 && (
+                      <button
+                        type="button"
+                        className="school-week-action-btn primary"
+                        onClick={() => {
+                          playWoodTap();
+                          onStartLegacyMath({
+                            deckId: c.id,
+                            deckTitle: c.topic || c.title,
+                            topic: 'week_auto',
+                            config: c.math,
+                          });
+                        }}
+                      >
+                        ▶ Start Practice · 開始本週練習
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Compact AI Miss Emma English Math Tutor entry below School Weeks */}
           <button
             type="button"
             className="math-ai-hero-card"
@@ -207,45 +294,49 @@ export const MathHub: React.FC<MathHubProps> = ({
             }}
           >
             <div className="math-ai-hero-avatars">
-              <img src="/assets/teacher/chan_a_idle.webp" alt="AI 陳老師" />
               <img src="/assets/teacher/emma_a_idle.webp" alt="AI Miss Emma" />
+              <img src="/assets/teacher/chan_a_idle.webp" alt="AI 陳老師" />
             </div>
             <div className="math-ai-hero-body">
-              <span className="live-trial-pill">王牌模組 ④ · 廣東話陳老師 ↔ 英文 Miss Emma</span>
-              <h3>AI 雙語數學對話＆升小一模擬面試</h3>
+              <span className="live-trial-pill">🎙️ 英文優先 · Miss Emma 自動出題講解</span>
+              <h3>AI Miss Emma 1-on-1 English Math Practice</h3>
               <p>
-                專攻香港雙語學校同升小一面試！支援<strong>純廣東話、純英文或雙語交替出題</strong>；答錯唔會直接開答案，而係即時亮起實物幫手引導小朋友自己數出原理！
+                一入去 Miss Emma 即刻用純正英式英語讀出數學題目（亦支援切換中英雙語或廣東話），答錯會打開實物教具一步步帶小朋友數！
               </p>
             </div>
-            <span className="week-mode-cta">立即開始 AI 數學對話 →</span>
+            <span className="week-mode-cta">Start with Miss Emma →</span>
           </button>
 
-          {/* 3 CORE CPA HANDS-ON STUDIOS */}
-          <div className="math-cpa-grid">
-            <button
-              type="button"
-              className="math-cpa-card"
-              onClick={() => {
-                playWoodTap();
-                onStartCpaLab({
-                  mode: 'bonds_cpa',
-                  deckId: 'cpa-bonds-3-10',
-                  deckTitle: '動手分與合（3–10）',
-                  config: { bonds: [4, 5, 6, 7, 8, 9, 10] },
-                });
-              }}
-            >
-              <div className="math-cpa-card-top">
-                <span className="deck-badge">核心 ① · CPA 三步</span>
-                <span className="wood-chip font-en">Number Bonds 3–10</span>
+          {radarEntries.length > 0 && (
+            <section className="math-radar-panel">
+              <h4>📊 家長概念強弱雷達（一眼睇邊個學校 Concept 最需要重溫）</h4>
+              <div className="math-radar-chips">
+                {radarEntries.map(({ id, stat }) => {
+                  const total = stat.correct + stat.wrong;
+                  const pct = Math.round((stat.correct / Math.max(1, total)) * 100);
+                  const needsWork = pct < 75;
+                  return (
+                    <div key={id} className={`math-radar-chip ${needsWork ? 'weak' : 'strong'}`}>
+                      <span>{needsWork ? '⚠️ 待加強' : '✅ 已掌握'}</span>
+                      <strong>
+                        {MATH_CONCEPT_LABELS[id].en} · {MATH_CONCEPT_LABELS[id].zh}
+                      </strong>
+                      <small>
+                        {pct}% ({stat.correct}/{total})
+                      </small>
+                    </div>
+                  );
+                })}
               </div>
-              <h3>🪵 動手分與合（木珠 → 學校工作紙）</h3>
-              <p>
-                唔靠 4 選 1 撞彩！先親手將蒙特梭利木珠分入左右木碗，同步亮起學校工作紙「分與合框」同橫式（<code>3 + ? = 7</code>），再進入工作紙實戰！
-              </p>
-              <span className="math-cpa-cta">開始動手分木珠 →</span>
-            </button>
+            </section>
+          )}
+        </div>
+      )}
 
+      {/* TAB 2: EXTRA THEMES, WORD PROBLEMS & P1 INTERVIEW */}
+      {tab === 'extra' && (
+        <div className="math-core-stack">
+          <div className="math-cpa-grid">
             <button
               type="button"
               className="math-cpa-card"
@@ -254,19 +345,41 @@ export const MathHub: React.FC<MathHubProps> = ({
                 onStartCpaLab({
                   mode: 'story_cpa',
                   deckId: 'cpa-story-real',
-                  deckTitle: '實景加減應用題（一共・仲剩・多幾多）',
+                  deckTitle: 'Real-Life Story Problems (+ / − / How Many More)',
                 });
               }}
             >
               <div className="math-cpa-card-top">
-                <span className="deck-badge">核心 ② · 實景應用</span>
-                <span className="wood-chip font-en">Story + / − / Compare</span>
+                <span className="deck-badge">實景應用題</span>
+                <span className="wood-chip font-en">🔊 Auto-Read EN</span>
               </div>
-              <h3>🍎 實景加減應用題＆逆向思考</h3>
+              <h3>🍎 Story Problems (+ / − / How Many More)</h3>
               <p>
-                全真生活相片操練「一共 / altogether」、「仲剩 / left」、升小一必考「比一比多幾多 / how many more」同逆向填空，附帶雙語關鍵詞拆解！
+                全真生活相片操練 <em>altogether</em>、<em>left</em>、<em>how many more</em> 同逆向填空，自動讀題！
               </p>
-              <span className="math-cpa-cta">開始拆解應用題 →</span>
+              <span className="math-cpa-cta">Start Story Problems →</span>
+            </button>
+
+            <button
+              type="button"
+              className="math-cpa-card"
+              onClick={() => {
+                playWoodTap();
+                onStartCpaLab({
+                  mode: 'bonds_cpa',
+                  deckId: 'cpa-bonds-3-10',
+                  deckTitle: 'Hands-On Number Bonds (3–10)',
+                  config: { bonds: [4, 5, 6, 7, 8, 9, 10] },
+                });
+              }}
+            >
+              <div className="math-cpa-card-top">
+                <span className="deck-badge">綜合分與合</span>
+                <span className="wood-chip font-en">3–10 Mixed</span>
+              </div>
+              <h3>🪵 Number Bonds 3–10 (Beads → Worksheet)</h3>
+              <p>親手撥動木珠同步連結學校工作紙分與合框，鞏固 3–10 全部組合。</p>
+              <span className="math-cpa-cta">Start Number Bonds →</span>
             </button>
 
             <button
@@ -277,29 +390,53 @@ export const MathHub: React.FC<MathHubProps> = ({
                 onStartCpaLab({
                   mode: 'numline_cpa',
                   deckId: 'cpa-numline-50',
-                  deckTitle: '順數・倒數數線 & 十位個位棒（1–50）',
-                  config: { countMax: 40, direction: 'both' },
+                  deckTitle: 'Number Line 1–50 & Tens/Ones',
+                  config: { countMax: 50, direction: 'both' },
                 });
               }}
             >
               <div className="math-cpa-card-top">
-                <span className="deck-badge">核心 ③ · 數感位值</span>
+                <span className="deck-badge">順倒數與位值</span>
                 <span className="wood-chip font-en">1–50 & Tens/Ones</span>
               </div>
-              <h3>🚂 順倒數過十位 & 十位個位棒</h3>
-              <p>
-                專治倒數過十位（<code>21 → 20 → 19</code>）易卡關！配合蒙特梭利「金色十位棒＋個位木珠」親手砌數字，加上升小一快問 <em>before / between</em>！
-              </p>
-              <span className="math-cpa-cta">開始數線與位值 →</span>
+              <h3>🚂 Count On / Back & Tens/Ones Builder</h3>
+              <p>專練過十位倒數（21 → 20 → 19）、<em>before / between</em> 同金色十位棒位值。</p>
+              <span className="math-cpa-cta">Start Number Line →</span>
             </button>
           </div>
 
-          {/* BILINGUAL MATH KEYWORD BRIDGE WALL */}
+          <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+            {EXTRA_THEMES.map((w) => (
+              <button
+                key={w.id}
+                className="deck-block"
+                style={{ gap: 10, padding: '16px 18px' }}
+                onClick={() => {
+                  playWoodTap();
+                  onStartLegacyMath({
+                    deckId: `world-${w.id}`,
+                    deckTitle: w.title,
+                    topic: w.id,
+                    config: { countMax: 20, bonds: [4, 5, 6, 7, 8, 10], direction: 'both' },
+                  });
+                }}
+              >
+                <div className="deck-block-top">
+                  <span className="tray-caption-kicker">{w.kicker}</span>
+                  <span className="wood-chip">{w.badge}</span>
+                </div>
+                <h3>{w.title}</h3>
+                <p>{w.desc}</p>
+              </button>
+            ))}
+          </div>
+
+          {/* Bilingual Math Vocabulary Wall */}
           <section className="math-terms-panel">
             <div className="math-terms-header">
               <div>
-                <h4>🇭🇰🇬🇧 中英雙語數學關鍵詞對照牆（解決雙語轉台唔明題目！）</h4>
-                <p>點按「中」聽陳老師純正廣東話，點按「EN」聽 Miss Emma 純正英式發音：</p>
+                <h4>🇬🇧🇭🇰 英中數學關鍵詞對照牆（點按即播 Miss Emma 英文／陳老師廣東話）</h4>
+                <p>幫小朋友打通學校英文數學字眼同中文意思：</p>
               </div>
             </div>
             <div className="math-terms-grid">
@@ -308,19 +445,12 @@ export const MathHub: React.FC<MathHubProps> = ({
                   <div className="math-term-top">
                     <span className="math-term-symbol">{term.symbol}</span>
                     <div className="math-term-words">
-                      <strong>{term.zh}</strong>
-                      <span className="font-en">{term.en}</span>
+                      <strong className="font-en">{term.en}</strong>
+                      <span>{term.zh}</span>
                     </div>
                   </div>
                   <div className="math-term-tip">{term.tipZh}</div>
                   <div className="math-term-audio-row">
-                    <button
-                      type="button"
-                      className={`term-audio-btn ${speakingTermId === `${term.id}:zh` ? 'speaking' : ''}`}
-                      onClick={() => void playTermAudio(term.id, term.zh.split('/')[0].trim(), 'zh')}
-                    >
-                      🔊 中
-                    </button>
                     <button
                       type="button"
                       className={`term-audio-btn en ${speakingTermId === `${term.id}:en` ? 'speaking' : ''}`}
@@ -328,122 +458,18 @@ export const MathHub: React.FC<MathHubProps> = ({
                     >
                       🔊 EN
                     </button>
+                    <button
+                      type="button"
+                      className={`term-audio-btn ${speakingTermId === `${term.id}:zh` ? 'speaking' : ''}`}
+                      onClick={() => void playTermAudio(term.id, term.zh.split('/')[0].trim(), 'zh')}
+                    >
+                      🔊 中
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
           </section>
-
-          {/* PARENT CONCEPT WEAKNESS RADAR */}
-          {radarEntries.length > 0 && (
-            <section className="math-radar-panel">
-              <h4>📊 家長概念強弱雷達（一眼睇邊個 Concept 最需要重溫）</h4>
-              <div className="math-radar-chips">
-                {radarEntries.map(({ id, stat }) => {
-                  const total = stat.correct + stat.wrong;
-                  const pct = Math.round((stat.correct / Math.max(1, total)) * 100);
-                  const needsWork = pct < 75;
-                  return (
-                    <div key={id} className={`math-radar-chip ${needsWork ? 'weak' : 'strong'}`}>
-                      <span>{needsWork ? '⚠️ 待加強' : '✅ 已掌握'}</span>
-                      <strong>{MATH_CONCEPT_LABELS[id].zh}</strong>
-                      <small>{pct}% ({stat.correct}/{total})</small>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </div>
-      )}
-
-      {tab === 'weeks' && (
-        <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))' }}>
-          {schoolMath.map((c) => {
-            const m = c.math;
-            const hasBonds = Boolean(m && ((m.bonds && m.bonds.length > 0) || (m.bond && m.bond >= 3)));
-            const hasCount = Boolean(m && (m.direction || m.type === 'ordering' || m.type === 'counting'));
-            return (
-              <div key={c.id} className="deck-block" style={{ cursor: 'default' }}>
-                <div className="deck-block-top">
-                  <span className="deck-badge">{c.week ? `第 ${c.week} 週` : `${grade} 單元`}</span>
-                  <span className="wood-chip">{hasBonds || hasCount ? '✨ 已接駁 CPA 雙語室' : '學校同步'}</span>
-                </div>
-                <h3>{c.topic || c.title}</h3>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                  {hasBonds && (
-                    <button
-                      type="button"
-                      className="pic-toggle-btn"
-                      onClick={() =>
-                        onStartCpaLab({
-                          mode: 'bonds_cpa',
-                          deckId: `${c.id}-bonds`,
-                          deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}分與合`,
-                          config: m,
-                        })
-                      }
-                    >
-                      🪵 練本週分與合
-                    </button>
-                  )}
-                  {hasCount && (
-                    <button
-                      type="button"
-                      className="pic-toggle-btn"
-                      onClick={() =>
-                        onStartCpaLab({
-                          mode: 'numline_cpa',
-                          deckId: `${c.id}-count`,
-                          deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}順倒數數線`,
-                          config: m,
-                        })
-                      }
-                    >
-                      🚂 練本週順／倒數
-                    </button>
-                  )}
-                  {!hasBonds && !hasCount && (
-                    <button
-                      type="button"
-                      className="pic-toggle-btn"
-                      onClick={() => openSchoolWeekSmart(c)}
-                    >
-                      開始本週練習 →
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {tab === 'more' && (
-        <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-          {LEGACY_EXTRA_WORLDS.map((w) => (
-            <button
-              key={w.id}
-              className="deck-block"
-              style={{ gap: 10, padding: '16px 18px' }}
-              onClick={() => {
-                playWoodTap();
-                onStartLegacyMath({
-                  deckId: `world-${w.id}`,
-                  deckTitle: w.title,
-                  topic: w.id,
-                  config: { countMax: 20, bonds: [4, 5, 6, 7, 8, 10], direction: 'both' },
-                });
-              }}
-            >
-              <div className="deck-block-top">
-                <span className="tray-caption-kicker">{w.kicker}</span>
-                <span className="wood-chip">{w.badge}</span>
-              </div>
-              <h3>{w.title}</h3>
-              <p>{w.desc}</p>
-            </button>
-          ))}
         </div>
       )}
     </div>

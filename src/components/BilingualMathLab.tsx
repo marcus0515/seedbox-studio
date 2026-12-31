@@ -13,7 +13,7 @@ import {
   type StoryCpaTask,
 } from '../data/bilingualMath';
 import { playChimeGood, playGentleRetry, playWoodTap } from '../lib/audio';
-import { speakMathPrompt, stopMathSpeech } from '../lib/mathTutor';
+import { fetchMathTtsBlobUrl, speakMathPrompt, stopMathSpeech } from '../lib/mathTutor';
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 
 export type CpaLabMode = 'bonds_cpa' | 'story_cpa' | 'numline_cpa';
@@ -32,17 +32,17 @@ interface BilingualMathLabProps {
 
 const MODE_META: Record<CpaLabMode, { kicker: string; titleZh: string; titleEn: string }> = {
   bonds_cpa: {
-    kicker: 'CPA NUMBER BONDS · 動手分與合',
+    kicker: 'MONTESSORI NUMBER BONDS · 動手分與合',
     titleZh: '動手分與合（木珠 → 工作紙）',
-    titleEn: 'Hands-On Number Bonds (3–10)',
+    titleEn: 'Hands-On Number Bonds',
   },
   story_cpa: {
-    kicker: 'CPA STORY PROBLEMS · 實景加減應用題',
+    kicker: 'REAL-LIFE STORY PROBLEMS · 實景加減應用題',
     titleZh: '實景加減應用題（一共・仲剩・多幾多）',
     titleEn: 'Real-Life Story Problems (+ / −)',
   },
   numline_cpa: {
-    kicker: 'CPA NUMBER SENSE · 順倒數與位值',
+    kicker: 'NUMBER LINE & PLACE VALUE · 順倒數與位值',
     titleZh: '順數・倒數數線 & 十位個位棒',
     titleEn: 'Number Line & Tens/Ones Builder',
   },
@@ -53,13 +53,14 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
   deckId,
   deckTitle,
   config,
-  initialLang = 'both',
+  initialLang = 'en',
   onLangChange,
   onOpenAiInterview,
   onRoundFinished,
   onExit,
 }) => {
   const [lang, setLang] = useState<MathLangMode>(initialLang);
+  const [autoRead, setAutoRead] = useState(true);
   const [sessionSeed, setSessionSeed] = useState(0);
   const [idx, setIdx] = useState(0);
   const [solved, setSolved] = useState(false);
@@ -120,6 +121,35 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
     }
     return () => stopMathSpeech();
   }, [idx, sessionSeed, mode, currentTask]);
+
+  // AUTO-READ EVERY MATH QUESTION ALOUD IMMEDIATELY (English-first by default!) + prefetch next question for 0ms
+  useEffect(() => {
+    if (!currentTask || finished || !autoRead) return;
+    let cancelled = false;
+    const speakLang: 'en' | 'zh' = lang === 'zh' ? 'zh' : 'en';
+    const text = speakLang === 'en' ? currentTask.promptEn : currentTask.promptZh;
+
+    // Prefetch next question audio in background so clicking Next speaks in 0ms!
+    const nextTask = tasks[idx + 1];
+    if (nextTask) {
+      const nextText = speakLang === 'en' ? nextTask.promptEn : nextTask.promptZh;
+      void fetchMathTtsBlobUrl(nextText, speakLang);
+    }
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      setIsSpeakingPrompt(true);
+      void speakMathPrompt(text, speakLang, 1.04).finally(() => {
+        if (!cancelled) setIsSpeakingPrompt(false);
+      });
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      stopMathSpeech();
+    };
+  }, [currentTask, idx, lang, autoRead, finished, tasks]);
 
   const switchLang = (next: MathLangMode) => {
     playWoodTap();
@@ -438,8 +468,17 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
             <span>{displayLeft}</span>
             <span className="eq-op">+</span>
             <span>{displayRight}</span>
-            <span className="eq-op">=</span>
-            <span className="eq-total">{t.total}</span>
+            {isHandsOn && leftBeads + rightBeads !== t.total ? (
+              <>
+                <span className="eq-op">→</span>
+                <span className="eq-goal">Goal: {t.total}</span>
+              </>
+            ) : (
+              <>
+                <span className="eq-op">=</span>
+                <span className="eq-total">{t.total}</span>
+              </>
+            )}
           </div>
 
           {!isHandsOn && !solved && (
@@ -915,32 +954,43 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         <div className="stage-title-wrap">
           <div className="stage-kicker">{meta.kicker}</div>
           <h2 className="stage-title">
-            {lang === 'en' ? meta.titleEn : deckTitle || meta.titleZh}
+            {deckTitle || (lang === 'zh' ? meta.titleZh : meta.titleEn)}
           </h2>
         </div>
 
         <div className="stage-topbar-right">
+          <button
+            type="button"
+            className="speed-pill-btn"
+            onClick={() => {
+              playWoodTap();
+              setAutoRead((a) => !a);
+            }}
+            title="開題時自動讀出題目"
+          >
+            {autoRead ? '🔊 自動讀題：開' : '🔇 自動讀題：關'}
+          </button>
           <div className="math-lang-pills" role="group" aria-label="數學教學語言切換">
             <button
               type="button"
-              className={`math-lang-pill ${lang === 'zh' ? 'active' : ''}`}
-              onClick={() => switchLang('zh')}
+              className={`math-lang-pill ${lang === 'en' ? 'active' : ''}`}
+              onClick={() => switchLang('en')}
             >
-              🇭🇰 中文
+              🇬🇧 English
             </button>
             <button
               type="button"
               className={`math-lang-pill ${lang === 'both' ? 'active' : ''}`}
               onClick={() => switchLang('both')}
             >
-              🇭🇰🇬🇧 雙語
+              🇬🇧🇭🇰 英中
             </button>
             <button
               type="button"
-              className={`math-lang-pill ${lang === 'en' ? 'active' : ''}`}
-              onClick={() => switchLang('en')}
+              className={`math-lang-pill ${lang === 'zh' ? 'active' : ''}`}
+              onClick={() => switchLang('zh')}
             >
-              🇬🇧 EN
+              🇭🇰 中文
             </button>
           </div>
         </div>
@@ -949,8 +999,8 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
       <div className="cpa-main-card">
         <div className="live-progress-strip">
           <span>
-            第 <strong>{idx + 1}</strong> / {tasks.length} 題 ·{' '}
-            <em>{lang === 'en' ? currentTask.stageLabelEn : currentTask.stageLabelZh}</em>
+            Q <strong>{idx + 1}</strong> / {tasks.length} ·{' '}
+            <em>{lang === 'zh' ? currentTask.stageLabelZh : currentTask.stageLabelEn}</em>
           </span>
           <div className="live-progress-bar">
             <div
@@ -960,15 +1010,27 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           </div>
         </div>
 
-        {/* Bilingual Prompt Header with Authentic Cantonese (Miss Chan) & British (Miss Emma) Voice Buttons */}
+        {/* English-First Prompt Header — Auto-Read Aloud Immediately on Every Question! */}
         <div className="cpa-prompt-box">
           <div className="cpa-prompt-texts">
-            {(lang === 'zh' || lang === 'both') && <p className="cpa-prompt-zh">{currentTask.promptZh}</p>}
             {(lang === 'en' || lang === 'both') && (
-              <p className={`cpa-prompt-en ${lang === 'both' ? 'sub' : ''}`}>{currentTask.promptEn}</p>
+              <p className="cpa-prompt-zh">{currentTask.promptEn}</p>
+            )}
+            {(lang === 'zh' || lang === 'both') && (
+              <p className={`cpa-prompt-en ${lang === 'both' ? 'sub' : ''}`}>{currentTask.promptZh}</p>
             )}
           </div>
           <div className="cpa-voice-btns">
+            {(lang === 'en' || lang === 'both') && (
+              <button
+                type="button"
+                className="pic-toggle-btn"
+                disabled={isSpeakingPrompt}
+                onClick={() => void speakCurrent('en')}
+              >
+                {isSpeakingPrompt ? '🔊 Reading…' : '🔊 Listen Again (Miss Emma)'}
+              </button>
+            )}
             {(lang === 'zh' || lang === 'both') && (
               <button
                 type="button"
@@ -977,16 +1039,6 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                 onClick={() => void speakCurrent('zh')}
               >
                 🔊 陳老師讀題
-              </button>
-            )}
-            {(lang === 'en' || lang === 'both') && (
-              <button
-                type="button"
-                className="pic-toggle-btn"
-                disabled={isSpeakingPrompt}
-                onClick={() => void speakCurrent('en')}
-              >
-                🔊 Miss Emma
               </button>
             )}
           </div>
@@ -1001,14 +1053,14 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         {(feedbackZh || feedbackEn) && (
           <div className={`cpa-feedback-banner ${solved ? 'ok' : 'hint'}`}>
             <div>
-              {(lang === 'zh' || lang === 'both') && <div>{feedbackZh}</div>}
-              {(lang === 'en' || lang === 'both') && (
-                <div className="cpa-fb-en">{feedbackEn}</div>
+              {(lang === 'en' || lang === 'both') && <div>{feedbackEn}</div>}
+              {(lang === 'zh' || lang === 'both') && (
+                <div className={lang === 'both' ? 'cpa-fb-en' : ''}>{feedbackZh}</div>
               )}
             </div>
             {solved && (
               <button type="button" className="btn-primary-wood" onClick={goNext}>
-                {idx + 1 >= tasks.length ? '睇今輪成績 →' : '下一題 →'}
+                {idx + 1 >= tasks.length ? 'See Results · 睇成績 →' : 'Next · 下一題 →'}
               </button>
             )}
           </div>

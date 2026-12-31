@@ -10,6 +10,8 @@ import {
   playWoodTap,
 } from '../lib/audio';
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
+import type { MathLangMode } from '../data/bilingualMath';
+import { speakMathPrompt, stopMathSpeech } from '../lib/mathTutor';
 import { FocusStage } from './FocusStage';
 import { SpeakerIcon } from './MontessoriIcons';
 
@@ -34,6 +36,7 @@ interface MathStageProps {
   deckTitle: string;
   topic: MathWorldTopic;
   config?: MathConfig;
+  mathLang?: MathLangMode;
   roundSize: number;
   showBreathingBreak?: boolean;
   onRoundFinished?: () => void;
@@ -428,6 +431,7 @@ export const MathStage: React.FC<MathStageProps> = ({
   deckTitle,
   topic,
   config,
+  mathLang = 'en',
   roundSize,
   showBreathingBreak = false,
   onRoundFinished,
@@ -445,7 +449,7 @@ export const MathStage: React.FC<MathStageProps> = ({
   const [pickedBerries, setPickedBerries] = useState<number[]>([]);
   const [showVisualGuide, setShowVisualGuide] = useState(false);
   const [whisper, setWhisper] = useState<{ text: string; tone?: 'good' | 'retry' }>({
-    text: '睇清楚動畫，再揀正確答案！',
+    text: 'Listen carefully and tap the right answer!',
   });
 
   const task = tasks[index];
@@ -464,39 +468,88 @@ export const MathStage: React.FC<MathStageProps> = ({
     setShowVisualGuide(false);
     setAnimKey((k) => k + 1);
 
+    let textEn = '';
+    let textZh = '';
+
     if (task.kind === 'train') {
-      setWhisper({
-        text:
-          task.direction === 'backward'
-            ? '倒數小火車：由大數到細，邊一卡車廂唔見咗？'
-            : '順數小火車：由細數到大，邊一卡車廂唔見咗？',
-      });
+      textEn =
+        task.direction === 'backward'
+          ? 'Count backwards! Which number is missing on the train?'
+          : 'Count forwards! Which number is missing on the train?';
+      textZh =
+        task.direction === 'backward'
+          ? '倒數小火車：由大數到細，邊一卡車廂唔見咗？'
+          : '順數小火車：由細數到大，邊一卡車廂唔見咗？';
     } else if (task.kind === 'birds_bond') {
-      setWhisper({
-        text:
-          task.askSide === 'left'
-            ? `原本有 ${task.total} 隻小鳥，${task.rightFly} 隻飛咗去右邊樹，左邊剩幾多隻？`
-            : `總共有 ${task.total} 隻小鳥，左邊留低 ${task.leftStay} 隻，飛咗幾多隻去右邊？`,
-      });
+      textEn =
+        task.askSide === 'left'
+          ? `There are ${task.total} birds. ${task.rightFly} fly away. How many birds stay on the left?`
+          : `There are ${task.total} birds altogether. ${task.leftStay} stay on the left. How many fly to the right?`;
+      textZh =
+        task.askSide === 'left'
+          ? `原本有 ${task.total} 隻小鳥，${task.rightFly} 隻飛咗去右邊樹，左邊剩幾多隻？`
+          : `總共有 ${task.total} 隻小鳥，左邊留低 ${task.leftStay} 隻，飛咗幾多隻去右邊？`;
     } else if (task.kind === 'pond_story') {
-      setWhisper({
-        text:
-          task.op === 'add'
-            ? `荷葉原本有 ${task.startCount} 隻青蛙，跳多 ${task.delta} 隻上嚟，一共幾多隻？`
-            : `荷葉原本有 ${task.startCount} 隻青蛙，跳走咗 ${task.delta} 隻，仲剩幾多隻？`,
-      });
+      textEn =
+        task.op === 'add'
+          ? `There are ${task.startCount} frogs. ${task.delta} more hop on. How many frogs altogether?`
+          : `There are ${task.startCount} frogs. ${task.delta} hop away. How many frogs are left?`;
+      textZh =
+        task.op === 'add'
+          ? `荷葉原本有 ${task.startCount} 隻青蛙，跳多 ${task.delta} 隻上嚟，一共幾多隻？`
+          : `荷葉原本有 ${task.startCount} 隻青蛙，跳走咗 ${task.delta} 隻，仲剩幾多隻？`;
     } else if (task.kind === 'compare') {
-      setWhisper({ text: task.promptZh });
+      const enMap: Record<CompareSubtype, [string, string]> = {
+        weight: ['Which side is heavier? Tap the heavy side!', 'Which side is lighter? Tap the light side!'],
+        length: ['Which pencil is longer? Tap the longest pencil!', 'Which pencil is shorter? Tap the shortest pencil!'],
+        height: ['Which tower is taller? Tap the tall tower!', 'Which tower is shorter? Tap the short tower!'],
+        size: ['Which balloon is bigger? Tap the biggest balloon!', 'Which balloon is smaller? Tap the smallest balloon!'],
+        quantity: ['Which jar has more marbles? Tap more!', 'Which jar has fewer marbles? Tap less!'],
+      };
+      textEn = task.askMore ? enMap[task.subtype][0] : enMap[task.subtype][1];
+      textZh = task.promptZh;
     } else if (task.kind === 'bus_queue') {
-      setWhisper({ text: task.promptZh });
+      textEn =
+        task.askType === 'front'
+          ? 'Which animal is in front, closest to the bus? Tap it!'
+          : task.askType === 'middle'
+            ? 'Which animal is in the middle? Tap it!'
+            : 'Which animal is at the back of the queue? Tap it!';
+      textZh = task.promptZh;
     } else if (task.kind === 'shapes') {
-      setWhisper({ text: `睇下中間個木框，邊一塊係「${task.targetName}」？` });
+      const shapeEn: Record<ShapeKind, string> = {
+        circle: 'circle',
+        triangle: 'triangle',
+        square: 'square',
+        rectangle: 'rectangle',
+        star: 'star',
+      };
+      textEn = `Look at the wooden frame! Which shape is the ${shapeEn[task.target]}?`;
+      textZh = `睇下中間個木框，邊一塊係「${task.targetName}」？`;
     } else if (task.kind === 'patterns') {
-      setWhisper({ text: '睇下彩珠嘅排列規律，下一粒應該放邊一粒？' });
+      textEn = 'Look at the bead pattern! Which bead comes next?';
+      textZh = '睇下彩珠嘅排列規律，下一粒應該放邊一粒？';
     } else if (task.kind === 'garden_count') {
-      setWhisper({ text: '逐粒點士多啤梨摘入木籃，再拍出總數！' });
+      textEn = 'Tap each strawberry to count them, then choose the total!';
+      textZh = '逐粒點士多啤梨摘入木籃，再拍出總數！';
     }
-  }, [index, task, done]);
+
+    const displayWhisper =
+      mathLang === 'zh' ? textZh : mathLang === 'both' ? `${textEn}（${textZh}）` : textEn;
+    setWhisper({ text: displayWhisper });
+
+    // Auto-read aloud immediately (English-first via Miss Emma, or Cantonese if mathLang === 'zh')!
+    const speakLang: 'en' | 'zh' = mathLang === 'zh' ? 'zh' : 'en';
+    const speakText = speakLang === 'en' ? textEn : textZh;
+    const timer = window.setTimeout(() => {
+      void speakMathPrompt(speakText, speakLang, 1.04);
+    }, 120);
+
+    return () => {
+      window.clearTimeout(timer);
+      stopMathSpeech();
+    };
+  }, [index, task, done, mathLang]);
 
   const speakCurrentQuestion = () => {
     if (!task) return;

@@ -5753,3 +5753,39 @@ button {
   }
 }
 
+.school-week-action-btn {
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1.5px solid #cbb694;
+  background: #fffdf8;
+  color: var(--ink-primary);
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: 0 3px 0 #d5c1a0;
+  cursor: pointer;
+  transition: transform 110ms ease;
+}
+
+.school-week-action-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #d5c1a0;
+}
+
+.school-week-action-btn.primary {
+  background: #2f6c4e;
+  border-color: #21523a;
+  color: #fff;
+  box-shadow: 0 3px 0 #1b432f;
+}
+
+.eq-goal {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #9e5c1b;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: #fff4de;
+  border: 1.5px dashed #d89b44;
+}
+
+

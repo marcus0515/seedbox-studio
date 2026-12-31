@@ -171,7 +171,7 @@ export const App: React.FC = () => {
   const [enStudioTab, setEnStudioTab] = useState<'trinity' | 'phonics' | 'school' | 'cambridge'>('trinity');
   const [camSubLevel, setCamSubLevel] = useState<'starters' | 'movers'>('starters');
   const [tutorTab, setTutorTab] = useState<'tutoring' | 'p1'>('tutoring');
-  const [mathLang, setMathLang] = useState<MathLangMode>('both');
+  const [mathLang, setMathLang] = useState<MathLangMode>('en');
 
   // Adult 1.2s long-press lock
   const [holdPct, setHoldPct] = useState(0);
@@ -776,6 +776,7 @@ export const App: React.FC = () => {
         deckTitle={route.deckTitle}
         topic={route.topic}
         config={route.config ?? undefined}
+        mathLang={mathLang}
         roundSize={settings.roundSize}
         showBreathingBreak={showBreathingBreak}
         onRoundFinished={onRoundFinished}
