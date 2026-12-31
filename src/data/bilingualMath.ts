@@ -587,11 +587,11 @@ export function generateNumberLineSession(config?: MathConfig): NumberLineCpaTas
       targetNumber: ans,
       answer: ans,
       promptZh: isBwd
-        ? `倒數（越數越細）：${nums[0]}、${nums[1]}…… 空位應該填邊個數字？`
-        : `順數（越數越大）：${nums[0]}、${nums[1]}…… 空位應該填邊個數字？`,
+        ? `由 ${nums[0]} 開始倒數（越數越細），空位應該填邊個數字？`
+        : `由 ${nums[0]} 開始順數（越數越大），空位應該填邊個數字？`,
       promptEn: isBwd
-        ? `Count backwards! ${nums[0]}, ${nums[1]}... Which number is missing?`
-        : `Count forwards! ${nums[0]}, ${nums[1]}... Which number is missing?`,
+        ? `Count backwards from ${nums[0]}! Which number is missing on the track?`
+        : `Count forwards from ${nums[0]}! Which number is missing on the track?`,
       hintZh: isBwd
         ? `倒數係每次細 1 個！睇住「${prevNum}」，比 ${prevNum} 細 1 個係幾多？`
         : `順數係每次大 1 個！睇住「${prevNum}」，比 ${prevNum} 大 1 個係幾多？`,
