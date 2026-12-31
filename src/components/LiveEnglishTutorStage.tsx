@@ -68,15 +68,17 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isCapturingVoice, setIsCapturingVoice] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
   const [currentWord, setCurrentWord] = useState('');
   const [showPicture, setShowPicture] = useState(false);
   const [showPhonicsSplit, setShowPhonicsSplit] = useState(false);
+  const [hintStage, setHintStage] = useState<0 | 1 | 2 | 3>(0);
   const [activeChunkIdx, setActiveChunkIdx] = useState<number | null>(null);
   const [trackers, setTrackers] = useState<Record<string, EnWordTracker>>({});
   const [teacherCaption, setTeacherCaption] = useState(
-    '準備好就按開始！Miss Emma 會用純正英式英語陪小朋友讀晒全組生字。'
+    '準備好就按開始！Miss Emma 會耐心等小朋友慢慢逐粒音拼讀，唔識先出純音提示，再唔識先開實景相片！'
   );
   const [kidCaption, setKidCaption] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -109,6 +111,7 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
     engineRef.current = null;
     setIsSpeaking(false);
     setIsListening(false);
+    setIsCapturingVoice(false);
     setIsThinking(false);
     setMicLevel(0);
     setLipSync({ rms: 0, lowRatio: 0, highRatio: 0 });
@@ -156,43 +159,59 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
     await playBritishWord(preset.text, { playbackRate: speechRateRef.current });
   }, []);
 
-  /** Play Synthetic Phonics pure sound blend + whole British word through Miss Emma's lip-sync engine! */
-  const modelWordWithPhonics = useCallback(async (entry?: EnglishWordEntry, withPhonics = true) => {
+  /**
+   * Play ONLY pure Synthetic Phonics individual sounds (e.g. /s/ - /ɒ/ - /k/ - /s/)
+   * WITHOUT giving away the blended whole word, so the child gets to blend it themselves!
+   */
+  const playPhonicsSoundsOnly = useCallback(async (entry?: EnglishWordEntry) => {
     if (!entry || stoppedRef.current) return;
     const engine = engineRef.current;
     const rate = speechRateRef.current;
-
-    if (withPhonics) {
-      setShowPhonicsSplit(true);
-      const chunks = segmentWordSyntheticPhonics(entry.word);
-      for (let i = 0; i < chunks.length; i++) {
-        if (stoppedRef.current) break;
-        setActiveChunkIdx(i);
-        const pUrl = getSyntheticPhonicsAudioUrl(chunks[i].sound);
-        if (engine) {
-          const ok = await engine.playAudioUrl(pUrl, Math.min(1.0, rate + 0.08));
-          if (!ok) await playPurePhoneme(chunks[i].sound, Math.min(1.0, rate + 0.08));
-        } else {
-          await playPurePhoneme(chunks[i].sound, Math.min(1.0, rate + 0.08));
-        }
-        await new Promise((r) => window.setTimeout(r, 140));
+    setShowPhonicsSplit(true);
+    const chunks = segmentWordSyntheticPhonics(entry.word);
+    for (let i = 0; i < chunks.length; i++) {
+      if (stoppedRef.current) break;
+      setActiveChunkIdx(i);
+      const pUrl = getSyntheticPhonicsAudioUrl(chunks[i].sound);
+      if (engine) {
+        const ok = await engine.playAudioUrl(pUrl, Math.min(1.0, rate + 0.05));
+        if (!ok) await playPurePhoneme(chunks[i].sound, Math.min(1.0, rate + 0.05));
+      } else {
+        await playPurePhoneme(chunks[i].sound, Math.min(1.0, rate + 0.05));
       }
-      setActiveChunkIdx(-1);
-      await new Promise((r) => window.setTimeout(r, 160));
-    }
-
-    if (!stoppedRef.current) {
-      if (entry.audioKey && engine) {
-        const ok = await engine.playAudioUrl(getAudioUrl(entry.audioKey), rate);
-        if (ok) {
-          setActiveChunkIdx(null);
-          return;
-        }
-      }
-      await playBritishWord(entry.word, { audioKey: entry.audioKey, playbackRate: rate });
+      await new Promise((r) => window.setTimeout(r, 170));
     }
     setActiveChunkIdx(null);
   }, []);
+
+  /** Play Synthetic Phonics pure sound blend + whole British word through Miss Emma's lip-sync engine! */
+  const modelWordWithPhonics = useCallback(
+    async (entry?: EnglishWordEntry, withPhonics = true) => {
+      if (!entry || stoppedRef.current) return;
+      const engine = engineRef.current;
+      const rate = speechRateRef.current;
+
+      if (withPhonics) {
+        await playPhonicsSoundsOnly(entry);
+        if (stoppedRef.current) return;
+        setActiveChunkIdx(-1);
+        await new Promise((r) => window.setTimeout(r, 160));
+      }
+
+      if (!stoppedRef.current) {
+        if (entry.audioKey && engine) {
+          const ok = await engine.playAudioUrl(getAudioUrl(entry.audioKey), rate);
+          if (ok) {
+            setActiveChunkIdx(null);
+            return;
+          }
+        }
+        await playBritishWord(entry.word, { audioKey: entry.audioKey, playbackRate: rate });
+      }
+      setActiveChunkIdx(null);
+    },
+    [playPhonicsSoundsOnly]
+  );
 
   const playInstantPresetTurn = useCallback(
     async (
@@ -235,6 +254,22 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
     [modelWordWithPhonics, resumeHandsFreeListening]
   );
 
+  const handleManualSoundsOnly = useCallback(
+    async (entry?: EnglishWordEntry) => {
+      if (!entry || stoppedRef.current || turnBusyRef.current) return;
+      turnBusyRef.current = true;
+      setIsListening(false);
+      engineRef.current?.pauseListening();
+      try {
+        await playPhonicsSoundsOnly(entry);
+      } finally {
+        turnBusyRef.current = false;
+        if (!stoppedRef.current) resumeHandsFreeListening();
+      }
+    },
+    [playPhonicsSoundsOnly, resumeHandsFreeListening]
+  );
+
   const handleTapSinglePhoneme = useCallback(
     async (soundKey: string, chunkIdx: number) => {
       if (stoppedRef.current || turnBusyRef.current) return;
@@ -246,7 +281,7 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
         const engine = engineRef.current;
         const url = getSyntheticPhonicsAudioUrl(soundKey);
         if (engine) {
-          const ok = await engine.playAudioUrl(url, Math.min(1.0, speechRateRef.current + 0.08));
+          const ok = await engine.playAudioUrl(url, Math.min(1.0, speechRateRef.current + 0.05));
           if (!ok) await playPurePhoneme(soundKey);
         } else {
           await playPurePhoneme(soundKey);
@@ -275,8 +310,43 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
         return;
       }
 
+      // Gentle staged idle nudge: after 14s silence, give PURE SOUND hint FIRST (NO picture!), then picture on next silence
       if (eventType === 'idle_nudge') {
-        await playInstantPresetTurn('nudge_1', 'hinting', 'hint');
+        turnBusyRef.current = true;
+        setIsListening(false);
+        engineRef.current?.pauseListening();
+        try {
+          if (attemptsOnCurrentRef.current <= 0) {
+            setShowPicture(false);
+            setShowPhonicsSplit(true);
+            setHintStage(1);
+            attemptsOnCurrentRef.current = 1;
+            setMood('hinting');
+            setGesture('hint');
+            setTeacherCaption(ENGLISH_VOICE_PRESETS.hint_sound_1.text);
+            await speakPreset('hint_sound_1');
+            if (!stoppedRef.current) {
+              await new Promise((r) => window.setTimeout(r, 120));
+              await playPhonicsSoundsOnly(tracker.entry);
+            }
+          } else {
+            setShowPicture(true);
+            setShowPhonicsSplit(true);
+            setHintStage(2);
+            attemptsOnCurrentRef.current = Math.max(2, attemptsOnCurrentRef.current + 1);
+            setMood('hinting');
+            setGesture('hint');
+            setTeacherCaption(ENGLISH_VOICE_PRESETS.hint_pic_1.text);
+            await speakPreset('hint_pic_1');
+            if (!stoppedRef.current) {
+              await new Promise((r) => window.setTimeout(r, 120));
+              await playPhonicsSoundsOnly(tracker.entry);
+            }
+          }
+        } finally {
+          turnBusyRef.current = false;
+          if (!stoppedRef.current) resumeHandsFreeListening();
+        }
         return;
       }
 
@@ -303,10 +373,32 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
         if (stoppedRef.current) return;
         setIsThinking(false);
 
+        // 0. IGNORE NOISE / ACCIDENTAL SOUND: stay completely silent & resume listening immediately (zero interruption!)
+        if (decision.action === 'ignore_noise' || decision.isNoise) {
+          return;
+        }
+
+        // 1. SOUNDING OUT IN PROGRESS (e.g. "s... o... ck... s"): cheer warmly, do NOT mark wrong, do NOT show picture or spoil answer!
+        if (decision.action === 'encourage_blend' || decision.isSoundingOut) {
+          if (decision.childHeard) {
+            setKidCaption(`"${decision.childHeard}"（拼得好！試下將啲音連埋一齊讀出嚟 ✨）`);
+          }
+          setShowPhonicsSplit(true);
+          setMood('friendly');
+          setGesture('listen');
+          setTeacherCaption(ENGLISH_VOICE_PRESETS.blend_1.text);
+          await speakPreset('blend_1');
+          return;
+        }
+
         if (decision.childHeard) {
           const heardDisplay =
             decision.isCorrect === false
-              ? `"${decision.childHeard}"（未係 "${word}"，睇下 Phonics 拆音再試！）`
+              ? decision.action === 'hint_phonics'
+                ? `"${decision.childHeard}"（先聽 Phonics 純音拆解，唔開圖自己拼一次！）`
+                : decision.action === 'show_picture'
+                  ? `"${decision.childHeard}"（開埋實景相片提示，再試下拼讀！）`
+                  : `"${decision.childHeard}"（聽 Miss Emma 示範一次再跟讀！）`
               : `"${decision.childHeard}"`;
           setKidCaption(heardDisplay);
         }
@@ -328,10 +420,12 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
           }
         } else if (effectiveAction === 'mark_needs_practice') {
           chosenPreset = 'repeat_1';
-        } else if (effectiveAction === 'model_word') {
-          chosenPreset = 'model_1';
+        } else if (effectiveAction === 'hint_phonics') {
+          chosenPreset = 'hint_sound_1';
         } else if (effectiveAction === 'show_picture') {
           chosenPreset = 'hint_pic_1';
+        } else if (effectiveAction === 'model_word') {
+          chosenPreset = 'model_1';
         } else if (effectiveAction === 'finish_lesson') {
           chosenPreset = 'finish_1';
         }
@@ -349,17 +443,28 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
         setMood(nextMood);
         setGesture(nextGesture);
 
-        if (effectiveAction === 'show_picture') {
+        // Strict 3-Stage Montessori Scaffolding:
+        // Stage 1 (hint_phonics): PURE SOUND ONLY — picture stays strictly HIDDEN!
+        // Stage 2 (show_picture): NOW reveal real Nano Banana photo + pure sounds!
+        // Stage 3 (model_word): Full sounds + whole British word model!
+        if (effectiveAction === 'hint_phonics') {
+          setShowPicture(false);
+          setShowPhonicsSplit(true);
+          setHintStage(1);
+          attemptsOnCurrentRef.current = Math.max(1, attemptsOnCurrentRef.current + 1);
+        } else if (effectiveAction === 'show_picture') {
           setShowPicture(true);
           setShowPhonicsSplit(true);
-          attemptsOnCurrentRef.current += 1;
+          setHintStage(2);
+          attemptsOnCurrentRef.current = Math.max(2, attemptsOnCurrentRef.current + 1);
         } else if (effectiveAction === 'model_word') {
           setShowPicture(true);
           setShowPhonicsSplit(true);
+          setHintStage(3);
           attemptsOnCurrentRef.current += 1;
           modeledCurrentRef.current = true;
         } else if (effectiveAction === 'keep_waiting') {
-          attemptsOnCurrentRef.current += 1;
+          // Do not penalize unclear audio
         }
 
         if (effectiveAction === 'mark_mastered' || effectiveAction === 'mark_needs_practice') {
@@ -413,6 +518,7 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
                 setCurrentWord(nextW);
                 setShowPicture(false);
                 setShowPhonicsSplit(false);
+                setHintStage(0);
                 setKidCaption('');
               }
             }, isMastered ? 700 : 400);
@@ -422,8 +528,12 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
         // Play 0ms British English preset response
         await speakPreset(chosenPreset);
 
-        // If modeling the word, blend its pure Synthetic Phonics phonemes + British whole word!
-        if (!stoppedRef.current && (decision.playWordAudio || effectiveAction === 'model_word')) {
+        // Stage 1 (hint_phonics) & Stage 2 (show_picture): play ONLY pure individual sounds so child blends it themselves!
+        if (!stoppedRef.current && (effectiveAction === 'hint_phonics' || effectiveAction === 'show_picture')) {
+          await new Promise((r) => window.setTimeout(r, 120));
+          await playPhonicsSoundsOnly(tracker.entry);
+        } else if (!stoppedRef.current && (decision.playWordAudio || effectiveAction === 'model_word')) {
+          // Stage 3 (model_word): play pure sounds + whole British word!
           await new Promise((r) => window.setTimeout(r, 120));
           await modelWordWithPhonics(tracker.entry, true);
         }
@@ -454,7 +564,15 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
         }
       }
     },
-    [deck, modelWordWithPhonics, playInstantPresetTurn, resumeHandsFreeListening, speakPreset, stopSession]
+    [
+      deck,
+      modelWordWithPhonics,
+      playInstantPresetTurn,
+      playPhonicsSoundsOnly,
+      resumeHandsFreeListening,
+      speakPreset,
+      stopSession,
+    ]
   );
 
   const startLesson = async () => {
@@ -488,9 +606,11 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
     setCurrentWord(initialQueue[0] || '');
     setShowPicture(false);
     setShowPhonicsSplit(false);
+    setHintStage(0);
     setMood('friendly');
     setGesture('wave');
     setIsMuted(false);
+    setIsCapturingVoice(false);
     setKidCaption('');
     setTeacherCaption('Miss Emma is getting ready…');
     setPhase('connecting');
@@ -501,9 +621,11 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
     try {
       const micLabel = await engine.start({
         micDeviceId: selectedMicId,
+        vadProfile: 'phonics', // Sensitive + 1.65s patient decoding window so s-o-ck-s is NEVER interrupted!
         onLipSync: setLipSync,
         onMicLevel: setMicLevel,
         onSpeakingChange: setIsSpeaking,
+        onRecordingChange: setIsCapturingVoice,
         onUtteranceCaptured: (audioBase64, mimeType) => {
           void executeEnglishTurn('child_audio', { audioBase64, audioMime: mimeType });
         },
@@ -515,11 +637,26 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
       setActiveMicLabel(micLabel);
       setPhase('live');
 
-      // Preload all 13 British English voice presets into RAM for 0ms reaction!
+      // Preload all 15 British English lesson voice presets into RAM for 0ms reaction!
+      const lessonPresetIds: EnglishVoicePresetId[] = [
+        'start_1',
+        'praise_1',
+        'praise_2',
+        'praise_3',
+        'praise_4',
+        'praise_last',
+        'hint_sound_1',
+        'blend_1',
+        'hint_pic_1',
+        'model_1',
+        'repeat_1',
+        'nudge_1',
+        'skip_1',
+        'retry_1',
+        'finish_1',
+      ];
       engine.preloadWordAudioUrls([
-        ...Object.values(ENGLISH_VOICE_PRESETS)
-          .slice(0, 13)
-          .map((p) => p.url),
+        ...lessonPresetIds.map((id) => ENGLISH_VOICE_PRESETS[id].url),
         ...deck.words.slice(0, 15).map((w) => (w.audioKey ? getAudioUrl(w.audioKey) : '')).filter(Boolean),
       ]);
 
@@ -554,6 +691,7 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
       setCurrentWord(nextW);
       setShowPicture(false);
       setShowPhonicsSplit(false);
+      setHintStage(0);
       setKidCaption('');
     });
   };
@@ -667,8 +805,9 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
                 <div className="live-lobby-eyebrow">{deck.subtitle}</div>
                 <h3 className="live-lobby-title">{deck.label}</h3>
                 <p className="live-lobby-desc">
-                  開字卡時唔會自動讀出嚟，先等小朋友自己試讀；讀錯或者唔識讀，Miss Emma 會自動打開實物圖同
-                  <strong> Synthetic Phonics 純音拆解</strong> 陪小朋友慢慢拼讀！
+                  開字卡時唔會自動讀答案，先等小朋友自己慢慢逐粒音拼讀（支援高靈敏防插嘴收音，拼緊{' '}
+                  <code>s-o-ck-s</code> 唔會中途打斷！）。讀唔到時會<strong>① 先出純拼音音（暫唔出圖）</strong>，再讀唔到先
+                  <strong>② 開實景圖片提示</strong>，最後先由 Miss Emma 帶讀！
                 </p>
 
                 {micDevices.length > 1 && (
@@ -706,7 +845,7 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
                 >
                   {phase === 'connecting'
                     ? 'Miss Emma 正進入課室…'
-                    : `開始跟 Miss Emma 上堂（${deck.words.length} 字免撳掣）`}
+                    : `開始跟 Miss Emma 上堂（${deck.words.length} 字防插嘴拼音模式）`}
                 </button>
               </div>
             ) : (
@@ -725,8 +864,22 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
 
                 {currentEntry && (
                   <div className="live-word-stage">
+                    <div className="ph-ladder-strip" aria-label="循序提示步驟">
+                      <span className={`ph-ladder-step ${hintStage === 0 ? 'active' : 'done'}`}>① 自己拼讀</span>
+                      <span className="ph-ladder-arrow">→</span>
+                      <span className={`ph-ladder-step ${hintStage === 1 ? 'active' : hintStage > 1 ? 'done' : ''}`}>
+                        ② 純音提示（唔出圖）
+                      </span>
+                      <span className="ph-ladder-arrow">→</span>
+                      <span className={`ph-ladder-step ${hintStage >= 2 ? 'active' : ''}`}>③ 實景相片</span>
+                    </div>
+
                     <div className="live-word-stage-top">
-                      <span className="live-stage-hint">小朋友望住呢個字，大聲讀俾 Miss Emma 聽：</span>
+                      <span className="live-stage-hint">
+                        {isCapturingVoice
+                          ? '🎧 Miss Emma 專心聽緊你逐個音拼讀…（慢慢拼完先停）'
+                          : '小朋友慢慢逐個音拼出嚟，再連埋讀俾 Miss Emma 聽：'}
+                      </span>
                       <div className="en-inline-toggles">
                         <button
                           type="button"
@@ -783,16 +936,28 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
                             </button>
                           ))}
                         </div>
-                        <button
-                          type="button"
-                          className="pic-toggle-btn"
-                          onClick={() => {
-                            playWoodTap();
-                            void handleManualWordOrPhonics(currentEntry, true);
-                          }}
-                        >
-                          🔗 Miss Emma 逐粒純音拼讀一次
-                        </button>
+                        <div className="en-inline-toggles">
+                          <button
+                            type="button"
+                            className="pic-toggle-btn"
+                            onClick={() => {
+                              playWoodTap();
+                              void handleManualSoundsOnly(currentEntry);
+                            }}
+                          >
+                            🔊 只聽純音（唔講答案）
+                          </button>
+                          <button
+                            type="button"
+                            className="pic-toggle-btn"
+                            onClick={() => {
+                              playWoodTap();
+                              void handleManualWordOrPhonics(currentEntry, true);
+                            }}
+                          >
+                            🔗 Miss Emma 完整拼讀
+                          </button>
+                        </div>
                       </div>
                     )}
 
@@ -822,7 +987,15 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
 
                 <div className="live-controls-bar">
                   <div className="live-mic-meter" title={activeMicLabel || '麥克風'}>
-                    <span>{isMuted ? '🔇 已靜音' : isListening ? '🎙️ 免撳掣收音中' : '🔊 Miss Emma 講緊'}</span>
+                    <span>
+                      {isMuted
+                        ? '🔇 已靜音'
+                        : isCapturingVoice
+                          ? '🎧 收緊拼音（停頓 1.6 秒先送出）'
+                          : isListening
+                            ? '🎙️ 高靈敏防插嘴收音中'
+                            : '🔊 Miss Emma 講緊'}
+                    </span>
                     <div className="live-mic-track">
                       <div
                         className="live-mic-fill"
@@ -831,6 +1004,18 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
                     </div>
                   </div>
                   <div className="live-action-btns">
+                    {isCapturingVoice && (
+                      <button
+                        type="button"
+                        className="btn-primary-wood live-commit-btn"
+                        onClick={() => {
+                          playWoodTap();
+                          engineRef.current?.commitCurrentRecording();
+                        }}
+                      >
+                        ✅ 讀完即時評分
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn-secondary-wood"
@@ -847,9 +1032,9 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
                       type="button"
                       className="btn-secondary-wood"
                       disabled={turnBusyRef.current}
-                      onClick={() => void handleManualWordOrPhonics(currentEntry, true)}
+                      onClick={() => void handleManualSoundsOnly(currentEntry)}
                     >
-                      🔊 Phonics 帶讀
+                      🔊 純音提示
                     </button>
                     <button
                       type="button"

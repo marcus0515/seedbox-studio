@@ -4561,10 +4561,53 @@ button {
   display: block;
 }
 
+/* v25: 3-Stage Montessori Phonics Scaffolding Ladder */
+.ph-ladder-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #f8f2e6;
+  border: 1.5px solid #e5d8c0;
+  margin-bottom: 4px;
+}
 
+.ph-ladder-step {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #8a7965;
+  background: #fffdf8;
+  border: 1.5px solid #e5d8c0;
+  transition: all 180ms ease;
+}
 
+.ph-ladder-step.active {
+  color: #1f5c3a;
+  background: #e6f6ec;
+  border-color: #6ab586;
+  box-shadow: 0 2px 0 rgba(70, 145, 98, 0.2);
+}
 
+.ph-ladder-step.done {
+  color: #8a5634;
+  background: #fbf0e3;
+  border-color: #dfb995;
+}
 
+.ph-ladder-arrow {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #bda98f;
+}
 
-
-
+.live-commit-btn {
+  padding: 8px 14px !important;
+  font-size: 0.86rem !important;
+  background: #2f7d52 !important;
+  box-shadow: 0 3px 0 #1f5a39 !important;
+}

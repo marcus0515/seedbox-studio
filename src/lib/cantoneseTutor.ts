@@ -187,11 +187,16 @@ function arrayBufferToBase64(buf: ArrayBuffer): string {
   return btoa(bin);
 }
 
+export type VadProfile = 'fast' | 'phonics';
+
 /**
- * Ultra-fast Hands-Free Cantonese Voice Session Engine (v19):
- * - Preloads all 13 authentic HK Cantonese teacher voice presets into decoded AudioBuffer memory
- *   for 0ms instant reaction playback!
- * - Tightened Auto-VAD (480ms silence cutoff + 24kbps Opus compact capture) cuts ~400ms per turn.
+ * Ultra-fast Hands-Free Voice Session Engine (v25):
+ * - Preloads voice presets into decoded AudioBuffer memory for 0ms instant reaction playback!
+ * - Adaptive ambient noise floor + speech/sibilant band gating (rejects desk thumps & clicks).
+ * - Two VAD profiles:
+ *   - 'fast' (Chinese & Trinity): brisk 380ms silence cutoff for natural conversation pace.
+ *   - 'phonics' (English Synthetic Phonics): ~2x higher sensitivity for soft kid phonemes (/s/, /f/, /t/),
+ *     1.65s patient decoding pause window (up to 10s utterance) so kids sounding out s-o-ck-s are NEVER interrupted!
  * - Single shared AudioContext unlocked inside tap gesture (iPad Safari compliant).
  */
 export class HandsFreeCantoneseEngine {
@@ -206,6 +211,7 @@ export class HandsFreeCantoneseEngine {
   private micSource: MediaStreamAudioSourceNode | null = null;
   private micAnalyser: AnalyserNode | null = null;
   private micTimeBuf: Uint8Array<ArrayBuffer> | null = null;
+  private micFreqBuf: Uint8Array<ArrayBuffer> | null = null;
   private playFreqBuf: Uint8Array<ArrayBuffer> | null = null;
   private playTimeBuf: Uint8Array<ArrayBuffer> | null = null;
 
@@ -218,6 +224,16 @@ export class HandsFreeCantoneseEngine {
   private listenStartedAt = 0;
   private idleNudgeFired = false;
 
+  // Smart adaptive noise-floor & phonics-aware utterance quality metrics
+  private vadProfile: VadProfile = 'fast';
+  private noiseFloor = 0.016;
+  private recVoicedMs = 0;
+  private recPeakMic = 0;
+  private recFloorSnapshot = 0.016;
+  private recManualCommit = false;
+  private lastTickAt = 0;
+  private consecutiveVoiceFrames = 0;
+
   private rafId = 0;
   private stopped = false;
   private muted = false;
@@ -228,23 +244,30 @@ export class HandsFreeCantoneseEngine {
   private onLipSync?: (frame: LipSyncFrame) => void;
   private onMicLevel?: (level: number) => void;
   private onSpeakingChange?: (speaking: boolean) => void;
+  private onRecordingChange?: (recording: boolean) => void;
   private onUtteranceCaptured?: (audioBase64: string, mimeType: string) => void;
   private onIdleTimeout?: () => void;
 
   async start(opts: {
     micDeviceId?: string;
+    vadProfile?: VadProfile;
     onLipSync: (frame: LipSyncFrame) => void;
     onMicLevel: (level: number) => void;
     onSpeakingChange: (speaking: boolean) => void;
+    onRecordingChange?: (recording: boolean) => void;
     onUtteranceCaptured: (audioBase64: string, mimeType: string) => void;
     onIdleTimeout: () => void;
   }): Promise<string> {
     this.stopped = false;
     this.muted = false;
     this.listeningEnabled = false;
+    this.vadProfile = opts.vadProfile || 'fast';
+    this.noiseFloor = 0.016;
+    this.consecutiveVoiceFrames = 0;
     this.onLipSync = opts.onLipSync;
     this.onMicLevel = opts.onMicLevel;
     this.onSpeakingChange = opts.onSpeakingChange;
+    this.onRecordingChange = opts.onRecordingChange;
     this.onUtteranceCaptured = opts.onUtteranceCaptured;
     this.onIdleTimeout = opts.onIdleTimeout;
 
@@ -296,6 +319,7 @@ export class HandsFreeCantoneseEngine {
     this.micAnalyser.smoothingTimeConstant = 0.35;
     this.micSource.connect(this.micAnalyser);
     this.micTimeBuf = new Uint8Array(new ArrayBuffer(this.micAnalyser.fftSize));
+    this.micFreqBuf = new Uint8Array(new ArrayBuffer(this.micAnalyser.frequencyBinCount));
 
     if (typeof MediaRecorder !== 'undefined') {
       const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -496,15 +520,39 @@ export class HandsFreeCantoneseEngine {
     }
   }
 
+  /** Allow child/parent to finish & submit an active phonics recording immediately without waiting for silence timer. */
+  commitCurrentRecording() {
+    if (!this.recActive || !this.recorder || this.recorder.state !== 'recording') return;
+    this.recManualCommit = true;
+    this.listeningEnabled = false;
+    try {
+      this.recorder.requestData();
+    } catch {}
+    try {
+      this.recorder.stop();
+    } catch {
+      this.recActive = false;
+      this.recManualCommit = false;
+      this.onRecordingChange?.(false);
+      this.beginListening();
+    }
+  }
+
   private startUtteranceRecorder() {
     if (!this.micStream || this.recActive || typeof MediaRecorder === 'undefined') return;
     try {
       this.recChunks = [];
+      this.recVoicedMs = 0;
+      this.recPeakMic = 0;
+      this.recFloorSnapshot = this.noiseFloor;
+      this.recManualCommit = false;
+
       const mrOpts: MediaRecorderOptions = { audioBitsPerSecond: 24000 };
       if (this.recMime) mrOpts.mimeType = this.recMime;
       const mr = new MediaRecorder(this.micStream, mrOpts);
       this.recorder = mr;
       this.recActive = true;
+      this.onRecordingChange?.(true);
 
       mr.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) this.recChunks.push(ev.data);
@@ -514,19 +562,35 @@ export class HandsFreeCantoneseEngine {
         this.recActive = false;
         this.recorder = null;
         this.recChunks = [];
+        this.onRecordingChange?.(false);
         if (!this.stopped && !this.speaking) this.beginListening();
       };
 
       mr.onstop = async () => {
         this.recActive = false;
         const chunks = this.recChunks;
+        const voicedMs = this.recVoicedMs;
+        const peakMic = this.recPeakMic;
+        const floorSnap = this.recFloorSnapshot;
+        const manualCommit = this.recManualCommit;
         this.recChunks = [];
         this.recorder = null;
+        this.recManualCommit = false;
+        this.onRecordingChange?.(false);
         if (this.stopped) return;
 
         // CRITICAL: Never leave listeningEnabled=false if recorder stopped with empty/tiny chunks!
         if (chunks.length === 0) {
           if (!this.speaking) this.beginListening();
+          return;
+        }
+
+        // Local anti-false-trigger gate: silently discard brief clicks, coughs, screen taps, or flat room hum!
+        const isPhonics = this.vadProfile === 'phonics';
+        const minVoicedMs = isPhonics ? 230 : 170;
+        const minPeakDelta = isPhonics ? 0.048 : 0.052;
+        if (!manualCommit && (voicedMs < minVoicedMs || peakMic < floorSnap + minPeakDelta)) {
+          if (!this.speaking && !this.stopped) this.beginListening();
           return;
         }
 
@@ -550,14 +614,19 @@ export class HandsFreeCantoneseEngine {
     } catch {
       this.recActive = false;
       this.recorder = null;
+      this.onRecordingChange?.(false);
       if (!this.stopped && !this.speaking) this.beginListening();
     }
   }
 
   private abortCurrentRecording() {
+    const wasActive = this.recActive;
     this.recActive = false;
     this.speechStartedAt = 0;
     this.lastVoiceAt = 0;
+    this.recVoicedMs = 0;
+    this.recPeakMic = 0;
+    this.recManualCommit = false;
     if (this.recorder) {
       try {
         this.recorder.ondataavailable = null;
@@ -568,15 +637,19 @@ export class HandsFreeCantoneseEngine {
       this.recorder = null;
     }
     this.recChunks = [];
+    if (wasActive) this.onRecordingChange?.(false);
   }
 
   private startMeterLoop() {
     let smoothMic = 0;
     let smoothRms = 0;
+    this.lastTickAt = Date.now();
 
     const tick = () => {
       if (this.stopped) return;
       const now = Date.now();
+      const dtMs = Math.min(80, Math.max(8, now - this.lastTickAt));
+      this.lastTickAt = now;
 
       if (this.speaking && this.playAnalyser && this.playTimeBuf && this.playFreqBuf) {
         this.playAnalyser.getByteTimeDomainData(this.playTimeBuf);
@@ -614,36 +687,70 @@ export class HandsFreeCantoneseEngine {
           const c = (this.micTimeBuf[i] - 128) / 128;
           sum += c * c;
         }
-        const rawMic = Math.min(1, Math.max(0, (Math.sqrt(sum / this.micTimeBuf.length) - 0.008) * 6.0));
-        smoothMic = smoothMic * 0.5 + rawMic * 0.5;
+        const rawMic = Math.min(1, Math.max(0, (Math.sqrt(sum / this.micTimeBuf.length) - 0.006) * 6.4));
+        smoothMic = smoothMic * 0.45 + rawMic * 0.55;
         this.onMicLevel?.(smoothMic);
 
+        // Compute speech + sibilant band ratio (~180Hz–8kHz vs <180Hz low desk thump / rumble)
+        let speechBandRatio = 1;
+        if (this.micFreqBuf) {
+          this.micAnalyser.getByteFrequencyData(this.micFreqBuf);
+          const rumble = this.micFreqBuf[0] + this.micFreqBuf[1];
+          let speechEnergy = 0;
+          const maxBin = Math.min(this.micFreqBuf.length, 88);
+          for (let i = 2; i < maxBin; i++) speechEnergy += this.micFreqBuf[i];
+          const avgRumble = rumble / 2;
+          const avgSpeech = speechEnergy / Math.max(1, maxBin - 2);
+          speechBandRatio = (avgSpeech + 1) / (avgSpeech + avgRumble * 0.45 + 1);
+        }
+
         if (this.listeningEnabled && !this.speaking) {
-          const VOICE_START_THRESH = 0.1;
-          const VOICE_CONT_THRESH = 0.065;
+          const isPhonics = this.vadProfile === 'phonics';
+          const VOICE_START_THRESH = isPhonics
+            ? Math.max(0.052, this.noiseFloor + 0.04)
+            : Math.max(0.088, this.noiseFloor + 0.055);
+          const VOICE_CONT_THRESH = isPhonics
+            ? Math.max(0.036, this.noiseFloor + 0.024)
+            : Math.max(0.055, this.noiseFloor + 0.032);
+          const SILENCE_CUTOFF_MS = isPhonics ? 1650 : 380;
+          const MAX_UTTERANCE_MS = isPhonics ? 10_000 : 5_800;
+          const IDLE_TIMEOUT_MS = isPhonics ? 14_000 : 11_000;
 
           if (!this.recActive) {
-            if (smoothMic >= VOICE_START_THRESH) {
-              this.speechStartedAt = now;
-              this.lastVoiceAt = now;
-              this.startUtteranceRecorder();
+            // Adapt ambient noise floor gently during quiet frames
+            if (smoothMic < VOICE_START_THRESH) {
+              this.noiseFloor = Math.min(0.075, Math.max(0.008, this.noiseFloor * 0.96 + smoothMic * 0.04));
+              this.consecutiveVoiceFrames = 0;
+            }
+
+            if (smoothMic >= VOICE_START_THRESH && speechBandRatio >= 0.34) {
+              this.consecutiveVoiceFrames += 1;
+              if (this.consecutiveVoiceFrames >= 2) {
+                this.consecutiveVoiceFrames = 0;
+                this.speechStartedAt = now;
+                this.lastVoiceAt = now;
+                this.startUtteranceRecorder();
+                this.recPeakMic = smoothMic;
+                this.recVoicedMs = dtMs * 2;
+              }
             } else if (
               !this.idleNudgeFired &&
               this.listenStartedAt > 0 &&
-              now - this.listenStartedAt > 11_000
+              now - this.listenStartedAt > IDLE_TIMEOUT_MS
             ) {
               this.idleNudgeFired = true;
               this.listeningEnabled = false;
               this.onIdleTimeout?.();
             }
           } else {
-            if (smoothMic >= VOICE_CONT_THRESH) {
+            if (smoothMic > this.recPeakMic) this.recPeakMic = smoothMic;
+            if (smoothMic >= VOICE_CONT_THRESH && speechBandRatio >= 0.3) {
               this.lastVoiceAt = now;
+              this.recVoicedMs += dtMs;
             }
             const spokeMs = now - this.speechStartedAt;
             const silentMs = now - this.lastVoiceAt;
-            // Ultra-snappy 350ms silence cutoff (after >= 220ms speech) for brisk conversational pace!
-            if ((spokeMs >= 220 && silentMs >= 350) || spokeMs >= 5500) {
+            if ((spokeMs >= 220 && silentMs >= SILENCE_CUTOFF_MS) || spokeMs >= MAX_UTTERANCE_MS) {
               if (this.recorder && this.recorder.state === 'recording') {
                 this.listeningEnabled = false;
                 try {
@@ -653,12 +760,14 @@ export class HandsFreeCantoneseEngine {
                   this.recorder.stop();
                 } catch {
                   this.recActive = false;
+                  this.onRecordingChange?.(false);
                   this.beginListening();
                 }
               } else {
                 // Guard against stale recActive state
                 this.recActive = false;
                 this.recorder = null;
+                this.onRecordingChange?.(false);
                 this.beginListening();
               }
             }

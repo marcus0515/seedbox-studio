@@ -17,6 +17,8 @@ export type EnglishVoicePresetId =
   | 'praise_3'
   | 'praise_4'
   | 'praise_last'
+  | 'hint_sound_1'
+  | 'blend_1'
   | 'hint_pic_1'
   | 'model_1'
   | 'repeat_1'
@@ -57,6 +59,14 @@ export const ENGLISH_VOICE_PRESETS: Record<EnglishVoicePresetId, { url: string; 
   praise_last: {
     url: '/assets/teacher/voice_en/praise_last.mp3',
     text: 'Amazing! You read every single word all by yourself! I am so proud of you!',
+  },
+  hint_sound_1: {
+    url: '/assets/teacher/voice_en/hint_sound_1.mp3',
+    text: 'Good try! Listen to the sounds first, then put them together!',
+  },
+  blend_1: {
+    url: '/assets/teacher/voice_en/blend_1.mp3',
+    text: 'Great sounding out! Take your time and blend the sounds together!',
   },
   hint_pic_1: {
     url: '/assets/teacher/voice_en/hint_pic_1.mp3',
@@ -184,9 +194,20 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
 
 export interface EnglishTutorDecision {
   childHeard: string;
+  isNoise?: boolean;
+  isSoundingOut?: boolean;
   isCorrect?: boolean;
   replyEnglish: string;
-  action: 'mark_mastered' | 'mark_needs_practice' | 'show_picture' | 'model_word' | 'keep_waiting' | 'finish_lesson';
+  action:
+    | 'mark_mastered'
+    | 'mark_needs_practice'
+    | 'hint_phonics'
+    | 'encourage_blend'
+    | 'ignore_noise'
+    | 'show_picture'
+    | 'model_word'
+    | 'keep_waiting'
+    | 'finish_lesson';
   mood: TeacherMood;
   gesture: TeacherGesture;
   playWordAudio: boolean;
