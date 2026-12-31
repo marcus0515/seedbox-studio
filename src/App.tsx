@@ -28,6 +28,9 @@ import { CambridgeStage, SpeakingStage } from './components/CambridgeStage';
 import { PhonicsStage, type PhonicsMode } from './components/PhonicsStage';
 import { MathStage, type MathWorldTopic } from './components/MathStage';
 import { MathHub } from './components/MathHub';
+import { BilingualMathLab, type CpaLabMode } from './components/BilingualMathLab';
+import { LiveMathTutorStage } from './components/LiveMathTutorStage';
+import type { MathLangMode } from './data/bilingualMath';
 import { TeacherStage, type TeacherDeckOption } from './components/TeacherStage';
 import { AdultZone } from './components/AdultZone';
 import { LiveChineseTutorStage, type LiveDeckOption } from './components/LiveChineseTutorStage';
@@ -143,6 +146,18 @@ type ViewRoute =
       topic: MathWorldTopic;
       config?: CourseDeck['math'];
       returnTo: 'home' | 'math';
+    }
+  | {
+      name: 'play_math_cpa';
+      mode: CpaLabMode;
+      deckId: string;
+      deckTitle: string;
+      config?: CourseDeck['math'];
+      returnTo: 'home' | 'math';
+    }
+  | {
+      name: 'play_math_ai';
+      returnTo: 'home' | 'math';
     };
 
 export const App: React.FC = () => {
@@ -156,6 +171,7 @@ export const App: React.FC = () => {
   const [enStudioTab, setEnStudioTab] = useState<'trinity' | 'phonics' | 'school' | 'cambridge'>('trinity');
   const [camSubLevel, setCamSubLevel] = useState<'starters' | 'movers'>('starters');
   const [tutorTab, setTutorTab] = useState<'tutoring' | 'p1'>('tutoring');
+  const [mathLang, setMathLang] = useState<MathLangMode>('both');
 
   // Adult 1.2s long-press lock
   const [holdPct, setHoldPct] = useState(0);
@@ -727,6 +743,32 @@ export const App: React.FC = () => {
     );
   }
 
+  if (route.name === 'play_math_cpa') {
+    return (
+      <BilingualMathLab
+        mode={route.mode}
+        deckId={route.deckId}
+        deckTitle={route.deckTitle}
+        config={route.config ?? undefined}
+        initialLang={mathLang}
+        onLangChange={setMathLang}
+        onOpenAiInterview={() => setRoute({ name: 'play_math_ai', returnTo: 'math' })}
+        onRoundFinished={onRoundFinished}
+        onExit={() => goShelf(route.returnTo)}
+      />
+    );
+  }
+
+  if (route.name === 'play_math_ai') {
+    return (
+      <LiveMathTutorStage
+        initialLang={mathLang}
+        onLangChange={setMathLang}
+        onExit={() => goShelf(route.returnTo)}
+      />
+    );
+  }
+
   if (route.name === 'play_math') {
     return (
       <MathStage
@@ -1247,8 +1289,21 @@ export const App: React.FC = () => {
       <MathHub
         grade={grade}
         schoolMath={schoolMath}
+        mathLang={mathLang}
+        onChangeMathLang={setMathLang}
         onBack={() => setRoute({ name: 'home' })}
-        onStartMath={({ deckId, deckTitle, topic, config }) =>
+        onStartCpaLab={({ mode, deckId, deckTitle, config }) =>
+          setRoute({
+            name: 'play_math_cpa',
+            mode,
+            deckId,
+            deckTitle,
+            config,
+            returnTo: 'math',
+          })
+        }
+        onStartAiMath={() => setRoute({ name: 'play_math_ai', returnTo: 'math' })}
+        onStartLegacyMath={({ deckId, deckTitle, topic, config }) =>
           setRoute({
             name: 'play_math',
             deckId,
@@ -1509,12 +1564,12 @@ export const App: React.FC = () => {
           >
             <div className="tray-photo-frame">
               <img src="/assets/trays/tray_math_rods.webp" alt="蒙特梭利紅藍數棒、金色珠與黃銅天平" />
-              <span className="tray-count-stamp">8 大動畫數學世界</span>
+              <span className="tray-count-stamp">中英雙語 CPA · AI 面試</span>
             </div>
             <div className="tray-caption">
-              <span className="tray-caption-kicker">ANIMATED MATH STUDIO</span>
-              <h3>數學動畫樂園</h3>
-              <p>火車順倒數、小鳥分與合、青蛙動畫加減數、5 大比較動畫、方位排隊、形狀與規律推理。</p>
+              <span className="tray-caption-kicker">BILINGUAL CPA MATH · 陳老師 ↔ MISS EMMA</span>
+              <h3>雙語蒙特梭利數學室</h3>
+              <p>動手分與合木珠、實景加減應用題、1–50 順倒數十位棒，配廣東話／英文雙語 AI 數學對話！</p>
             </div>
           </button>
 

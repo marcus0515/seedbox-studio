@@ -115,7 +115,7 @@ export interface P1ChineseDeck {
 
 export interface MemoryRecord {
   itemKey: string;
-  domain: 'chinese' | 'cambridge' | 'phonics' | 'english';
+  domain: 'chinese' | 'cambridge' | 'phonics' | 'english' | 'math';
   label: string;
   meaning?: string;
   box: 1 | 2 | 3;

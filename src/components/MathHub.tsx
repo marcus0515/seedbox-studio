@@ -1,12 +1,30 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { CourseDeck, Grade } from '../types';
+import {
+  BILINGUAL_MATH_TERMS,
+  loadMathConceptRadar,
+  MATH_CONCEPT_LABELS,
+  type MathConceptId,
+  type MathLangMode,
+} from '../data/bilingualMath';
 import { playWoodTap } from '../lib/audio';
+import { speakMathPrompt } from '../lib/mathTutor';
+import type { CpaLabMode } from './BilingualMathLab';
 import type { MathWorldTopic } from './MathStage';
 
 interface MathHubProps {
   grade: Grade;
   schoolMath: CourseDeck[];
-  onStartMath: (params: {
+  mathLang: MathLangMode;
+  onChangeMathLang: (lang: MathLangMode) => void;
+  onStartCpaLab: (params: {
+    mode: CpaLabMode;
+    deckId: string;
+    deckTitle: string;
+    config?: CourseDeck['math'];
+  }) => void;
+  onStartAiMath: () => void;
+  onStartLegacyMath: (params: {
     deckId: string;
     deckTitle: string;
     topic: MathWorldTopic;
@@ -15,194 +33,103 @@ interface MathHubProps {
   onBack: () => void;
 }
 
-const MATH_WORLDS: {
+const LEGACY_EXTRA_WORLDS: {
   id: MathWorldTopic;
   kicker: string;
   title: string;
   desc: string;
   badge: string;
-  accent: string;
-  svg: React.ReactNode;
 }[] = [
   {
-    id: 'train_seq',
-    kicker: 'NUMBER SEQUENCE',
-    title: '小火車順數與倒數',
-    desc: '動畫蒸氣火車進站，搵出唔見咗嘅車廂號碼（1–50 順數／倒數）。',
-    badge: '數感序列',
-    accent: '#B84630',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        <line x1="8" y1="64" x2="172" y2="64" stroke="#B89B72" strokeWidth="4" />
-        <rect x="14" y="32" width="40" height="24" rx="5" fill="#B84630" />
-        <rect x="34" y="18" width="18" height="16" rx="3" fill="#C95E47" />
-        <rect x="64" y="28" width="44" height="28" rx="6" fill="#2A5985" />
-        <text x="86" y="48" textAnchor="middle" fill="#FFF" fontSize="16" fontWeight="700">12</text>
-        <rect x="118" y="28" width="44" height="28" rx="6" fill="#FFFDF8" stroke="#B84630" strokeWidth="2.5" strokeDasharray="4 3" />
-        <text x="140" y="48" textAnchor="middle" fill="#B84630" fontSize="16" fontWeight="700">?</text>
-      </svg>
-    ),
-  },
-  {
-    id: 'birds_bond',
-    kicker: 'NUMBER BONDS',
-    title: '小鳥飛飛・分與合',
-    desc: '動畫小鳥由左樹飛去右樹，睇住實物理解 3–10 嘅分與合。',
-    badge: '必考分與合',
-    accent: '#357554',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        <ellipse cx="42" cy="40" rx="30" ry="22" fill="#B8D4B8" />
-        <ellipse cx="138" cy="40" rx="30" ry="22" fill="#C9DEC2" />
-        <circle cx="90" cy="20" r="13" fill="#357554" />
-        <text x="90" y="25" textAnchor="middle" fill="#FFF" fontSize="13" fontWeight="700">5</text>
-        <line x1="82" y1="30" x2="54" y2="48" stroke="#8C7354" strokeWidth="2.5" />
-        <line x1="98" y1="30" x2="126" y2="48" stroke="#8C7354" strokeWidth="2.5" />
-        <circle cx="42" cy="42" r="7" fill="#C75138" />
-        <circle cx="138" cy="42" r="7" fill="#2A5985" />
-      </svg>
-    ),
-  },
-  {
-    id: 'pond_story',
-    kicker: 'STORY + / −',
-    title: '荷葉青蛙・動畫加減數',
-    desc: '睇青蛙跳上荷葉（一共）或跳走落水（仲剩），專攻升小一應用題！',
-    badge: '升小一應用題',
-    accent: '#2E6D4D',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        <ellipse cx="90" cy="48" rx="78" ry="24" fill="#CBE3E8" />
-        <ellipse cx="58" cy="48" rx="36" ry="15" fill="#89B98A" />
-        <ellipse cx="126" cy="48" rx="34" ry="15" fill="#9BC69B" />
-        <circle cx="52" cy="44" r="9" fill="#357554" />
-        <circle cx="126" cy="34" r="9" fill="#4F9A6E" />
-        <path d="M 86 24 Q 106 8 122 22" fill="none" stroke="#357554" strokeWidth="2.5" strokeDasharray="3 3" />
-      </svg>
-    ),
-  },
-  {
     id: 'compare_all',
-    kicker: '5 CONCEPTS',
+    kicker: '5 CONCEPTS · LIGHT / LONG / TALL / BIG / MORE',
     title: '輕重・長短・高矮・大小・多少',
-    desc: '5 個概念各有獨立動畫（公園搖搖板、生長鉛筆、積木塔、氣球、波子樽）。',
-    badge: '5 大比較動畫',
-    accent: '#C48322',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        <polygon points="90,42 76,66 104,66" fill="#B89B72" />
-        <g transform="rotate(-12 90 42)">
-          <rect x="24" y="38" width="132" height="8" rx="4" fill="#D5B582" stroke="#7A5E3A" strokeWidth="1.5" />
-          <rect x="34" y="20" width="16" height="16" rx="3" fill="#C75138" />
-          <rect x="52" y="20" width="16" height="16" rx="3" fill="#C75138" />
-          <rect x="132" y="20" width="16" height="16" rx="3" fill="#2A5985" />
-        </g>
-      </svg>
-    ),
+    desc: '5 大比較概念（搖搖板輕重、鉛筆長短、積木塔高矮、氣球大小、波子多少）。',
+    badge: '第二階段升級預定',
   },
   {
     id: 'patterns',
     kicker: 'LOGIC PATTERNS',
     title: '彩珠規律推理（ABAB / ABC）',
-    desc: '動畫彩珠順序串起，推理下一粒形狀同顏色，升小一面試必考邏輯！',
+    desc: '順序推理下一粒形狀同顏色，升小一面試邏輯熱身。',
     badge: '升小一邏輯',
-    accent: '#7A4E65',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        <circle cx="28" cy="38" r="14" fill="#C75138" />
-        <rect x="54" y="24" width="28" height="28" rx="4" fill="#2A5985" />
-        <circle cx="106" cy="38" r="14" fill="#C75138" />
-        <rect x="134" y="24" width="28" height="28" rx="4" fill="#FFFDF8" stroke="#7A4E65" strokeWidth="2.5" strokeDasharray="4 3" />
-        <text x="148" y="44" textAnchor="middle" fill="#7A4E65" fontSize="15" fontWeight="700">?</text>
-      </svg>
-    ),
   },
   {
     id: 'bus_queue',
     kicker: 'SPATIAL POSITION',
     title: '動物排隊・方位次序',
-    desc: '可愛小動物排隊等校車，直接拍出「最前面」、「中間」、「最後面」。',
+    desc: '辨認「最前面」、「中間」、「最後面」位置。',
     badge: '空間方位',
-    accent: '#267378',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        <rect x="12" y="24" width="54" height="30" rx="7" fill="#E5AE32" stroke="#96690E" strokeWidth="2" />
-        <circle cx="26" cy="56" r="6" fill="#2A2017" />
-        <circle cx="52" cy="56" r="6" fill="#2A2017" />
-        <circle cx="92" cy="42" r="13" fill="#E8B8A8" stroke="#6E5242" strokeWidth="2" />
-        <circle cx="124" cy="42" r="13" fill="#E6BC6E" stroke="#6E5242" strokeWidth="2" />
-        <circle cx="156" cy="42" r="13" fill="#B88962" stroke="#6E5242" strokeWidth="2" />
-      </svg>
-    ),
   },
   {
     id: 'shapes',
     kicker: 'GEOMETRY',
     title: '形狀建築師',
-    desc: '蒙特梭利幾何木框：辨認圓形、三角形、正方形、長方形同星形。',
+    desc: '辨認圓形、三角形、正方形、長方形同星形。',
     badge: '圖形認知',
-    accent: '#2A5985',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        <circle cx="38" cy="38" r="18" fill="#C75138" />
-        <polygon points="90,18 112,56 68,56" fill="#C48322" />
-        <rect x="124" y="20" width="36" height="36" rx="5" fill="#2A5985" />
-      </svg>
-    ),
-  },
-  {
-    id: 'garden_count',
-    kicker: 'COUNTING 1–20',
-    title: '摘士多啤梨點數',
-    desc: '逐粒摘落木籃聽廣東話報數，建立一對一點數與數感。',
-    badge: '點數報數',
-    accent: '#C75138',
-    svg: (
-      <svg viewBox="0 0 180 76" style={{ width: '100%', height: 68 }}>
-        {[34, 72, 110, 146].map((cx, i) => (
-          <g key={i}>
-            <circle cx={cx} cy="40" r="15" fill={i < 2 ? '#357554' : '#C75138'} />
-            {i < 2 && (
-              <text x={cx} y="46" textAnchor="middle" fill="#FFF" fontSize="14" fontWeight="700">
-                {i + 1}
-              </text>
-            )}
-          </g>
-        ))}
-      </svg>
-    ),
   },
 ];
 
-function describeWeekScenes(c: CourseDeck): string[] {
-  const m = c.math;
-  if (!m) return ['點數小花園'];
-  if (m.type === 'counting') return ['摘士多啤梨點數'];
-  if (m.type === 'compare_size') return ['氣球大小比較'];
-  if (m.type === 'compare_height' || m.type === 'higher_lower') return ['積木塔高矮比較'];
-  if (m.type === 'compare_length') return ['鉛筆長短比較'];
-  if (m.type === 'position') return ['動物排隊方位'];
-  if (m.type === 'shapes') return ['形狀建築師'];
-  if (m.type === 'ordering') return ['順數小火車'];
+export const MathHub: React.FC<MathHubProps> = ({
+  grade,
+  schoolMath,
+  mathLang,
+  onChangeMathLang,
+  onStartCpaLab,
+  onStartAiMath,
+  onStartLegacyMath,
+  onBack,
+}) => {
+  const [tab, setTab] = useState<'core' | 'weeks' | 'more'>('core');
+  const [speakingTermId, setSpeakingTermId] = useState<string | null>(null);
 
-  const tags: string[] = [];
-  if (m.direction === 'backward') tags.push(`倒數火車 1–${m.countMax ?? 20}`);
-  else if (m.direction === 'both') tags.push(`順／倒數火車 1–${m.countMax ?? 40}`);
-  else if (m.direction === 'forward') tags.push(`順數火車 1–${m.countMax ?? 20}`);
+  const radarEntries = useMemo(() => {
+    const raw = loadMathConceptRadar();
+    return (Object.keys(raw) as MathConceptId[])
+      .map((id) => ({ id, stat: raw[id]! }))
+      .filter((x) => x.stat && x.stat.correct + x.stat.wrong > 0)
+      .sort((a, b) => b.stat.wrong - a.stat.wrong);
+  }, []);
 
-  if (m.bonds && m.bonds.length > 0) tags.push(`小鳥分與合（${m.bonds.join('·')}）`);
-  else if (m.bond && m.bond >= 3) tags.push(`小鳥分與合（${m.bond}）`);
+  const playTermAudio = async (id: string, text: string, lang: 'zh' | 'en') => {
+    playWoodTap();
+    setSpeakingTermId(`${id}:${lang}`);
+    try {
+      await speakMathPrompt(text, lang, 1.0);
+    } finally {
+      setSpeakingTermId(null);
+    }
+  };
 
-  if (m.concepts?.includes('weight')) tags.push('搖搖板輕重');
-  if (m.concepts?.includes('length')) tags.push('鉛筆長短');
-  if (m.concepts?.includes('size')) tags.push('氣球大小');
-  if (m.concepts?.includes('quantity')) tags.push('波子多少');
-  if (m.height) tags.push('積木塔高矮');
-  return tags.length > 0 ? tags : ['點數與數感'];
-}
-
-export const MathHub: React.FC<MathHubProps> = ({ grade, schoolMath, onStartMath, onBack }) => {
-  const [tab, setTab] = useState<'worlds' | 'weeks'>('worlds');
+  const openSchoolWeekSmart = (c: CourseDeck) => {
+    playWoodTap();
+    const m = c.math;
+    // Route school weeks with Number Bonds or Counting straight into the new Bilingual CPA Lab!
+    if (m && ((m.bonds && m.bonds.length > 0) || (m.bond && m.bond >= 3))) {
+      onStartCpaLab({
+        mode: 'bonds_cpa',
+        deckId: c.id,
+        deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}${c.topic || c.title}`,
+        config: m,
+      });
+      return;
+    }
+    if (m && (m.direction || m.type === 'ordering' || m.type === 'counting')) {
+      onStartCpaLab({
+        mode: 'numline_cpa',
+        deckId: c.id,
+        deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}${c.topic || c.title}`,
+        config: m,
+      });
+      return;
+    }
+    onStartLegacyMath({
+      deckId: c.id,
+      deckTitle: c.topic || c.title,
+      topic: 'week_auto',
+      config: c.math,
+    });
+  };
 
   return (
     <div
@@ -217,44 +144,291 @@ export const MathHub: React.FC<MathHubProps> = ({ grade, schoolMath, onStartMath
     >
       <div className="subpage-bar">
         <div className="subpage-heading">
-          <button className="wood-btn sm" onClick={onBack}>
+          <button className="wood-btn sm" onClick={() => { playWoodTap(); onBack(); }}>
             ← 返回教具架
           </button>
-          <h1>數學動畫樂園 · Math Studio（{grade}）</h1>
+          <h1>雙語蒙特梭利數學室 · Bilingual Math（{grade}）</h1>
+        </div>
+        <div className="math-lang-pills" role="group" aria-label="數學雙語模式">
+          <button
+            type="button"
+            className={`math-lang-pill ${mathLang === 'zh' ? 'active' : ''}`}
+            onClick={() => { playWoodTap(); onChangeMathLang('zh'); }}
+          >
+            🇭🇰 中文（陳老師）
+          </button>
+          <button
+            type="button"
+            className={`math-lang-pill ${mathLang === 'both' ? 'active' : ''}`}
+            onClick={() => { playWoodTap(); onChangeMathLang('both'); }}
+          >
+            🇭🇰🇬🇧 中英雙語
+          </button>
+          <button
+            type="button"
+            className={`math-lang-pill ${mathLang === 'en' ? 'active' : ''}`}
+            onClick={() => { playWoodTap(); onChangeMathLang('en'); }}
+          >
+            🇬🇧 EN (Miss Emma)
+          </button>
         </div>
       </div>
 
       <div className="filter-tabs">
         <button
-          className={`filter-tab${tab === 'worlds' ? ' active' : ''}`}
-          onClick={() => {
-            playWoodTap();
-            setTab('worlds');
-          }}
+          className={`filter-tab${tab === 'core' ? ' active' : ''}`}
+          onClick={() => { playWoodTap(); setTab('core'); }}
         >
-          8 大動畫數學主題（升小一能力）
+          🌟 4 大核心雙語概念（CPA 動手＋AI 面試）
         </button>
         <button
           className={`filter-tab${tab === 'weeks' ? ' active' : ''}`}
-          onClick={() => {
-            playWoodTap();
-            setTab('weeks');
-          }}
+          onClick={() => { playWoodTap(); setTab('weeks'); }}
         >
-          按學校每週進度（{grade} · {schoolMath.length} 單元）
+          📅 學校每週進度（{grade} · {schoolMath.length} 單元）
+        </button>
+        <button
+          className={`filter-tab${tab === 'more' ? ' active' : ''}`}
+          onClick={() => { playWoodTap(); setTab('more'); }}
+        >
+          🧩 其他主題（比較・方位・規律・圖形）
         </button>
       </div>
 
-      {tab === 'worlds' ? (
-        <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(245px, 1fr))' }}>
-          {MATH_WORLDS.map((w) => (
+      {tab === 'core' && (
+        <div className="math-core-stack">
+          {/* HERO: Module 4 — Bilingual AI Math Tutor & HK P1 Interviewer */}
+          <button
+            type="button"
+            className="math-ai-hero-card"
+            onClick={() => {
+              playWoodTap();
+              onStartAiMath();
+            }}
+          >
+            <div className="math-ai-hero-avatars">
+              <img src="/assets/teacher/chan_a_idle.webp" alt="AI 陳老師" />
+              <img src="/assets/teacher/emma_a_idle.webp" alt="AI Miss Emma" />
+            </div>
+            <div className="math-ai-hero-body">
+              <span className="live-trial-pill">王牌模組 ④ · 廣東話陳老師 ↔ 英文 Miss Emma</span>
+              <h3>AI 雙語數學對話＆升小一模擬面試</h3>
+              <p>
+                專攻香港雙語學校同升小一面試！支援<strong>純廣東話、純英文或雙語交替出題</strong>；答錯唔會直接開答案，而係即時亮起實物幫手引導小朋友自己數出原理！
+              </p>
+            </div>
+            <span className="week-mode-cta">立即開始 AI 數學對話 →</span>
+          </button>
+
+          {/* 3 CORE CPA HANDS-ON STUDIOS */}
+          <div className="math-cpa-grid">
+            <button
+              type="button"
+              className="math-cpa-card"
+              onClick={() => {
+                playWoodTap();
+                onStartCpaLab({
+                  mode: 'bonds_cpa',
+                  deckId: 'cpa-bonds-3-10',
+                  deckTitle: '動手分與合（3–10）',
+                  config: { bonds: [4, 5, 6, 7, 8, 9, 10] },
+                });
+              }}
+            >
+              <div className="math-cpa-card-top">
+                <span className="deck-badge">核心 ① · CPA 三步</span>
+                <span className="wood-chip font-en">Number Bonds 3–10</span>
+              </div>
+              <h3>🪵 動手分與合（木珠 → 學校工作紙）</h3>
+              <p>
+                唔靠 4 選 1 撞彩！先親手將蒙特梭利木珠分入左右木碗，同步亮起學校工作紙「分與合框」同橫式（<code>3 + ? = 7</code>），再進入工作紙實戰！
+              </p>
+              <span className="math-cpa-cta">開始動手分木珠 →</span>
+            </button>
+
+            <button
+              type="button"
+              className="math-cpa-card"
+              onClick={() => {
+                playWoodTap();
+                onStartCpaLab({
+                  mode: 'story_cpa',
+                  deckId: 'cpa-story-real',
+                  deckTitle: '實景加減應用題（一共・仲剩・多幾多）',
+                });
+              }}
+            >
+              <div className="math-cpa-card-top">
+                <span className="deck-badge">核心 ② · 實景應用</span>
+                <span className="wood-chip font-en">Story + / − / Compare</span>
+              </div>
+              <h3>🍎 實景加減應用題＆逆向思考</h3>
+              <p>
+                全真生活相片操練「一共 / altogether」、「仲剩 / left」、升小一必考「比一比多幾多 / how many more」同逆向填空，附帶雙語關鍵詞拆解！
+              </p>
+              <span className="math-cpa-cta">開始拆解應用題 →</span>
+            </button>
+
+            <button
+              type="button"
+              className="math-cpa-card"
+              onClick={() => {
+                playWoodTap();
+                onStartCpaLab({
+                  mode: 'numline_cpa',
+                  deckId: 'cpa-numline-50',
+                  deckTitle: '順數・倒數數線 & 十位個位棒（1–50）',
+                  config: { countMax: 40, direction: 'both' },
+                });
+              }}
+            >
+              <div className="math-cpa-card-top">
+                <span className="deck-badge">核心 ③ · 數感位值</span>
+                <span className="wood-chip font-en">1–50 & Tens/Ones</span>
+              </div>
+              <h3>🚂 順倒數過十位 & 十位個位棒</h3>
+              <p>
+                專治倒數過十位（<code>21 → 20 → 19</code>）易卡關！配合蒙特梭利「金色十位棒＋個位木珠」親手砌數字，加上升小一快問 <em>before / between</em>！
+              </p>
+              <span className="math-cpa-cta">開始數線與位值 →</span>
+            </button>
+          </div>
+
+          {/* BILINGUAL MATH KEYWORD BRIDGE WALL */}
+          <section className="math-terms-panel">
+            <div className="math-terms-header">
+              <div>
+                <h4>🇭🇰🇬🇧 中英雙語數學關鍵詞對照牆（解決雙語轉台唔明題目！）</h4>
+                <p>點按「中」聽陳老師純正廣東話，點按「EN」聽 Miss Emma 純正英式發音：</p>
+              </div>
+            </div>
+            <div className="math-terms-grid">
+              {BILINGUAL_MATH_TERMS.map((term) => (
+                <div key={term.id} className="math-term-card">
+                  <div className="math-term-top">
+                    <span className="math-term-symbol">{term.symbol}</span>
+                    <div className="math-term-words">
+                      <strong>{term.zh}</strong>
+                      <span className="font-en">{term.en}</span>
+                    </div>
+                  </div>
+                  <div className="math-term-tip">{term.tipZh}</div>
+                  <div className="math-term-audio-row">
+                    <button
+                      type="button"
+                      className={`term-audio-btn ${speakingTermId === `${term.id}:zh` ? 'speaking' : ''}`}
+                      onClick={() => void playTermAudio(term.id, term.zh.split('/')[0].trim(), 'zh')}
+                    >
+                      🔊 中
+                    </button>
+                    <button
+                      type="button"
+                      className={`term-audio-btn en ${speakingTermId === `${term.id}:en` ? 'speaking' : ''}`}
+                      onClick={() => void playTermAudio(term.id, term.en.split('/')[0].trim(), 'en')}
+                    >
+                      🔊 EN
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* PARENT CONCEPT WEAKNESS RADAR */}
+          {radarEntries.length > 0 && (
+            <section className="math-radar-panel">
+              <h4>📊 家長概念強弱雷達（一眼睇邊個 Concept 最需要重溫）</h4>
+              <div className="math-radar-chips">
+                {radarEntries.map(({ id, stat }) => {
+                  const total = stat.correct + stat.wrong;
+                  const pct = Math.round((stat.correct / Math.max(1, total)) * 100);
+                  const needsWork = pct < 75;
+                  return (
+                    <div key={id} className={`math-radar-chip ${needsWork ? 'weak' : 'strong'}`}>
+                      <span>{needsWork ? '⚠️ 待加強' : '✅ 已掌握'}</span>
+                      <strong>{MATH_CONCEPT_LABELS[id].zh}</strong>
+                      <small>{pct}% ({stat.correct}/{total})</small>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === 'weeks' && (
+        <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))' }}>
+          {schoolMath.map((c) => {
+            const m = c.math;
+            const hasBonds = Boolean(m && ((m.bonds && m.bonds.length > 0) || (m.bond && m.bond >= 3)));
+            const hasCount = Boolean(m && (m.direction || m.type === 'ordering' || m.type === 'counting'));
+            return (
+              <div key={c.id} className="deck-block" style={{ cursor: 'default' }}>
+                <div className="deck-block-top">
+                  <span className="deck-badge">{c.week ? `第 ${c.week} 週` : `${grade} 單元`}</span>
+                  <span className="wood-chip">{hasBonds || hasCount ? '✨ 已接駁 CPA 雙語室' : '學校同步'}</span>
+                </div>
+                <h3>{c.topic || c.title}</h3>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                  {hasBonds && (
+                    <button
+                      type="button"
+                      className="pic-toggle-btn"
+                      onClick={() =>
+                        onStartCpaLab({
+                          mode: 'bonds_cpa',
+                          deckId: `${c.id}-bonds`,
+                          deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}分與合`,
+                          config: m,
+                        })
+                      }
+                    >
+                      🪵 練本週分與合
+                    </button>
+                  )}
+                  {hasCount && (
+                    <button
+                      type="button"
+                      className="pic-toggle-btn"
+                      onClick={() =>
+                        onStartCpaLab({
+                          mode: 'numline_cpa',
+                          deckId: `${c.id}-count`,
+                          deckTitle: `${c.week ? `第 ${c.week} 週 · ` : ''}順倒數數線`,
+                          config: m,
+                        })
+                      }
+                    >
+                      🚂 練本週順／倒數
+                    </button>
+                  )}
+                  {!hasBonds && !hasCount && (
+                    <button
+                      type="button"
+                      className="pic-toggle-btn"
+                      onClick={() => openSchoolWeekSmart(c)}
+                    >
+                      開始本週練習 →
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'more' && (
+        <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+          {LEGACY_EXTRA_WORLDS.map((w) => (
             <button
               key={w.id}
               className="deck-block"
               style={{ gap: 10, padding: '16px 18px' }}
               onClick={() => {
                 playWoodTap();
-                onStartMath({
+                onStartLegacyMath({
                   deckId: `world-${w.id}`,
                   deckTitle: w.title,
                   topic: w.id,
@@ -262,71 +436,14 @@ export const MathHub: React.FC<MathHubProps> = ({ grade, schoolMath, onStartMath
                 });
               }}
             >
-              <div
-                style={{
-                  width: '100%',
-                  background: '#F5EFE4',
-                  borderRadius: 12,
-                  padding: '8px 6px',
-                  border: '1.5px solid #E5D8C2',
-                }}
-              >
-                {w.svg}
-              </div>
               <div className="deck-block-top">
-                <span className="tray-caption-kicker" style={{ color: w.accent }}>
-                  {w.kicker}
-                </span>
+                <span className="tray-caption-kicker">{w.kicker}</span>
                 <span className="wood-chip">{w.badge}</span>
               </div>
               <h3>{w.title}</h3>
               <p>{w.desc}</p>
             </button>
           ))}
-        </div>
-      ) : (
-        <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-          {schoolMath.map((c) => {
-            const sceneTags = describeWeekScenes(c);
-            return (
-              <button
-                key={c.id}
-                className="deck-block"
-                onClick={() => {
-                  playWoodTap();
-                  onStartMath({
-                    deckId: c.id,
-                    deckTitle: c.topic || c.title,
-                    topic: 'week_auto',
-                    config: c.math,
-                  });
-                }}
-              >
-                <div className="deck-block-top">
-                  <span className="deck-badge">{c.week ? `第 ${c.week} 週` : `${grade} 單元`}</span>
-                  <span className="wood-chip">精準對應本週</span>
-                </div>
-                <h3>{c.topic || c.title}</h3>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
-                  {sceneTags.map((tag) => (
-                    <span
-                      key={tag}
-                      style={{
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        padding: '3px 8px',
-                        borderRadius: 8,
-                        background: '#F4EDE0',
-                        color: 'var(--ink-secondary)',
-                      }}
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </button>
-            );
-          })}
         </div>
       )}
     </div>
