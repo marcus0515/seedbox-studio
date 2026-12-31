@@ -225,7 +225,17 @@ export async function requestEnglishTutorTurn(payload: EnglishTutorTurnRequest):
 export interface TrinityTurnRequest {
   topicTitleEn: string;
   syllabusFocus: string;
-  visualItems: { id: string; labelEn: string; count?: number; pluralNote?: string }[];
+  visualItems: {
+    id: string;
+    labelEn: string;
+    matchKeywords?: string[];
+    count?: number;
+    pluralNote?: string;
+  }[];
+  activeCardId?: string;
+  activeCardLabel?: string;
+  activeQuestionType?: 'open' | 'factual';
+  questionPlan?: string[];
   turnNumber: number;
   targetTurns: number;
   requireFullSentence?: boolean;
@@ -240,8 +250,10 @@ export interface TrinityTurnRequest {
 export interface TrinityTurnDecision {
   childHeard: string;
   understood: boolean;
+  factualCorrect?: boolean;
   needsFullSentence?: boolean;
   targetFullSentence?: string;
+  nextQuestionType?: 'open' | 'factual';
   replyEnglish: string;
   mood: TeacherMood;
   gesture: TeacherGesture;

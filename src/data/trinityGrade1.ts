@@ -1,17 +1,18 @@
 /**
- * Official Trinity College London GESE Grade 1 (CEFR Pre-A1, 5-Minute Spoken English Exam)
- * Complete 7-Theme Syllabus + Full 5-Minute Mock Exam + Interactive Visual Examiner Cue Boards
+ * Official Trinity College London GESE Grade 1 (CEFR Pre-A1)
+ * - Full 7 Official Themes + Full 5-Minute Randomized Mock Exam
+ * - 100% Real Nano Banana Photographs (zero emojis, zero hardcoded age, zero visible text labels!)
+ * - True per-session randomization: fresh random cards + random opening question + random question plan every time!
  */
 
 export interface TrinityVisualItem {
   id: string;
   labelEn: string;
   labelZh: string;
-  emoji: string;
-  colorHex?: string;
-  /** Optional quantity for counting questions */
+  category: 'greetings' | 'classroom' | 'body' | 'animals' | 'numbers' | 'colours' | 'clothes';
+  /** Keywords that count as a factual match when Miss Emma asks about THIS photo */
+  matchKeywords: string[];
   count?: number;
-  /** Optional plural cue for irregular plural questions */
   pluralNote?: string;
 }
 
@@ -23,19 +24,96 @@ export interface TrinityTopicModule {
   durationLabel: string;
   isFullMock?: boolean;
   syllabusFocusZh: string;
-  /** Opening greeting & question spoken by Miss Emma */
-  openingLine: string;
-  /** Official examiner sample questions & variations (anti-rote!) */
-  examinerQuestions: string[];
-  /** Official TPR listening commands for Grade 1 */
-  tprCommands: string[];
-  /** Parent helpful Cantonese coaching tip */
+  /** Pool of varied natural British examiner opening lines (one picked randomly each session!) */
+  openingPool: string[];
   parentTipZh: string;
-  /** Visual picture cards shown on the Montessori table beside Miss Emma */
   visualItems: TrinityVisualItem[];
-  /** Target number of turns before Miss Emma gives a warm goodbye & report */
   targetTurns: number;
 }
+
+export interface RandomizedTrinitySession {
+  seed: number;
+  openingLine: string;
+  openingHighlightId: string;
+  openingQuestionType: 'open' | 'factual';
+  visualItems: TrinityVisualItem[];
+  questionPlan: string[];
+}
+
+export const ALL_TRINITY_ITEMS: TrinityVisualItem[] = [
+  // Greetings & Personal Info (Open-ended!)
+  { id: 'wave', labelEn: 'Hello', labelZh: '打招呼', category: 'greetings', matchKeywords: ['hello', 'hi', 'morning', 'afternoon'] },
+  { id: 'age', labelEn: 'How old are you?', labelZh: '年齡（開放題）', category: 'greetings', matchKeywords: ['old', 'years', 'three', 'four', 'five', 'six', 'seven', '3', '4', '5', '6', '7'] },
+  { id: 'happy', labelEn: 'feelings', labelZh: '心情（開放題）', category: 'greetings', matchKeywords: ['happy', 'fine', 'good', 'great', 'okay', 'tired', 'hungry', 'excited'] },
+  { id: 'bye', labelEn: 'Goodbye', labelZh: '再見', category: 'greetings', matchKeywords: ['bye', 'goodbye', 'see you'] },
+
+  // Classroom Objects
+  { id: 'book', labelEn: 'book', labelZh: '書本', category: 'classroom', matchKeywords: ['book', 'books'] },
+  { id: 'pencil', labelEn: 'pencil', labelZh: '鉛筆', category: 'classroom', matchKeywords: ['pencil', 'pencils'] },
+  { id: 'pen', labelEn: 'pen', labelZh: '原子筆', category: 'classroom', matchKeywords: ['pen', 'pens'] },
+  { id: 'chair', labelEn: 'chair', labelZh: '椅子', category: 'classroom', matchKeywords: ['chair', 'chairs'] },
+  { id: 'bag', labelEn: 'school bag', labelZh: '書包', category: 'classroom', matchKeywords: ['bag', 'backpack', 'schoolbag'] },
+  { id: 'door', labelEn: 'door', labelZh: '門', category: 'classroom', matchKeywords: ['door', 'doors'] },
+  { id: 'window', labelEn: 'window', labelZh: '窗', category: 'classroom', matchKeywords: ['window', 'windows'] },
+  { id: 'rubber', labelEn: 'rubber', labelZh: '擦膠', category: 'classroom', matchKeywords: ['rubber', 'eraser'] },
+
+  // Face & Body
+  { id: 'eyes', labelEn: 'eyes', labelZh: '眼睛', category: 'body', matchKeywords: ['eye', 'eyes'] },
+  { id: 'ears', labelEn: 'ears', labelZh: '耳朵', category: 'body', matchKeywords: ['ear', 'ears'] },
+  { id: 'nose', labelEn: 'nose', labelZh: '鼻子', category: 'body', matchKeywords: ['nose'] },
+  { id: 'mouth', labelEn: 'mouth', labelZh: '嘴巴', category: 'body', matchKeywords: ['mouth'] },
+  { id: 'hands', labelEn: 'hands', labelZh: '雙手', category: 'body', matchKeywords: ['hand', 'hands'] },
+  { id: 'feet', labelEn: 'two feet', labelZh: '雙腳（不規則眾數）', category: 'body', matchKeywords: ['feet', 'foot'], pluralNote: 'one foot → two feet' },
+  { id: 'teeth', labelEn: 'teeth', labelZh: '牙齒（不規則眾數）', category: 'body', matchKeywords: ['teeth', 'tooth'], pluralNote: 'one tooth → many teeth' },
+  { id: 'head', labelEn: 'head', labelZh: '頭', category: 'body', matchKeywords: ['head'] },
+
+  // Common Animals
+  { id: 'dog', labelEn: 'dog', labelZh: '狗', category: 'animals', matchKeywords: ['dog', 'puppy', 'dogs'] },
+  { id: 'cat', labelEn: 'cat', labelZh: '貓', category: 'animals', matchKeywords: ['cat', 'kitten', 'cats'] },
+  { id: 'cow', labelEn: 'cow', labelZh: '乳牛', category: 'animals', matchKeywords: ['cow', 'cows'] },
+  { id: 'sheep', labelEn: 'sheep', labelZh: '綿羊（單眾同形）', category: 'animals', matchKeywords: ['sheep', 'lamb'], pluralNote: 'one sheep → two sheep' },
+  { id: 'lion', labelEn: 'lion', labelZh: '獅子', category: 'animals', matchKeywords: ['lion', 'lions'] },
+  { id: 'elephant', labelEn: 'elephant', labelZh: '大象', category: 'animals', matchKeywords: ['elephant', 'elephants'] },
+  { id: 'fish', labelEn: 'fish', labelZh: '魚（單眾同形）', category: 'animals', matchKeywords: ['fish'], pluralNote: 'one fish → two fish' },
+  { id: 'mouse', labelEn: 'mouse', labelZh: '老鼠（不規則眾數）', category: 'animals', matchKeywords: ['mouse', 'mice'], pluralNote: 'one mouse → two mice' },
+
+  // Numbers 1–20
+  { id: 'apples-3', labelEn: '3 apples', labelZh: '3 個蘋果', category: 'numbers', matchKeywords: ['three', '3'], count: 3 },
+  { id: 'apples-4', labelEn: '4 apples', labelZh: '4 個蘋果', category: 'numbers', matchKeywords: ['four', '4'], count: 4 },
+  { id: 'stars-5', labelEn: '5 stars', labelZh: '5 粒星', category: 'numbers', matchKeywords: ['five', '5'], count: 5 },
+  { id: 'ducks-7', labelEn: '7 ducks', labelZh: '7 隻鴨仔', category: 'numbers', matchKeywords: ['seven', '7'], count: 7 },
+  { id: 'n11', labelEn: '11', labelZh: '十一', category: 'numbers', matchKeywords: ['eleven', '11'], count: 11 },
+  { id: 'n12', labelEn: '12', labelZh: '十二', category: 'numbers', matchKeywords: ['twelve', '12'], count: 12 },
+  { id: 'n15', labelEn: '15', labelZh: '十五', category: 'numbers', matchKeywords: ['fifteen', '15'], count: 15 },
+  { id: 'n18', labelEn: '18', labelZh: '十八', category: 'numbers', matchKeywords: ['eighteen', '18'], count: 18 },
+  { id: 'n20', labelEn: '20', labelZh: '二十', category: 'numbers', matchKeywords: ['twenty', '20'], count: 20 },
+
+  // Colours
+  { id: 'red-ball', labelEn: 'red ball', labelZh: '紅色波', category: 'colours', matchKeywords: ['red', 'ball'] },
+  { id: 'blue-car', labelEn: 'blue car', labelZh: '藍色車', category: 'colours', matchKeywords: ['blue', 'car'] },
+  { id: 'red', labelEn: 'red balloon', labelZh: '紅色氣球', category: 'colours', matchKeywords: ['red', 'balloon'] },
+  { id: 'yellow', labelEn: 'yellow star', labelZh: '黃色星星', category: 'colours', matchKeywords: ['yellow', 'star'] },
+  { id: 'green', labelEn: 'green frog', labelZh: '綠色青蛙', category: 'colours', matchKeywords: ['green', 'frog'] },
+  { id: 'orange', labelEn: 'orange', labelZh: '橙色', category: 'colours', matchKeywords: ['orange'] },
+  { id: 'purple', labelEn: 'purple grapes', labelZh: '紫色提子', category: 'colours', matchKeywords: ['purple', 'grapes', 'grape'] },
+  { id: 'pink', labelEn: 'pink flower', labelZh: '粉紅花', category: 'colours', matchKeywords: ['pink', 'flower'] },
+  { id: 'brown', labelEn: 'brown bear', labelZh: '啡色熊', category: 'colours', matchKeywords: ['brown', 'bear', 'teddy'] },
+
+  // Everyday Clothes & Plurals
+  { id: 'tshirt', labelEn: 'T-shirt', labelZh: 'T恤', category: 'clothes', matchKeywords: ['t-shirt', 'tshirt', 'shirt'] },
+  { id: 'dress', labelEn: 'dress', labelZh: '連身裙', category: 'clothes', matchKeywords: ['dress'] },
+  { id: 'trousers', labelEn: 'trousers', labelZh: '長褲', category: 'clothes', matchKeywords: ['trousers', 'pants'] },
+  { id: 'shoes', labelEn: 'shoes', labelZh: '鞋', category: 'clothes', matchKeywords: ['shoe', 'shoes', 'sneakers'] },
+  { id: 'socks', labelEn: 'socks', labelZh: '襪', category: 'clothes', matchKeywords: ['sock', 'socks'] },
+  { id: 'hat', labelEn: 'hat', labelZh: '帽', category: 'clothes', matchKeywords: ['hat', 'cap'] },
+  { id: 'children', labelEn: 'children', labelZh: '小朋友（不規則眾數）', category: 'clothes', matchKeywords: ['children', 'child', 'kids'], pluralNote: 'one child → two children' },
+];
+
+const byCat = (cat: TrinityVisualItem['category']) => ALL_TRINITY_ITEMS.filter((i) => i.category === cat);
+const byIds = (ids: string[]) =>
+  ids
+    .map((id) => ALL_TRINITY_ITEMS.find((i) => i.id === id))
+    .filter((x): x is TrinityVisualItem => Boolean(x));
 
 export const TRINITY_GRADE1_MODULES: TrinityTopicModule[] = [
   {
@@ -43,64 +121,35 @@ export const TRINITY_GRADE1_MODULES: TrinityTopicModule[] = [
     badge: '🏆 全真 5 分鐘模擬考',
     titleEn: 'Full Trinity GESE Grade 1 Mock Exam',
     titleZh: 'Trinity Grade 1 全真 5 分鐘模擬面試',
-    durationLabel: '約 5 分鐘 · 8–10 輪互動',
+    durationLabel: '每次隨機抽 8 張實景相片 · 8 輪互動',
     isFullMock: true,
-    syllabusFocusZh: '完整模擬倫敦考官流程：打招呼 → 問名字年齡 → 顏色/動物/數字/身體指令 → 不規則眾數 → 講 Goodbye！',
-    openingLine: "Hello! Welcome! My name is Miss Emma. What is your name?",
-    examinerQuestions: [
-      "What is your name? / How old are you? / How are you today?",
-      "Look at the table! What animal is this? Is this a cow or a lion?",
-      "What colour is the ball? Is the car blue?",
-      "How many apples can you see? Let's count!",
-      "Point to the red apple! / Touch your nose!",
-      "Look! One foot, two...? One tooth, two...?",
-      "Thank you! You did wonderfully today. Goodbye!",
+    syllabusFocusZh: '每次入去都隨機抽唔同相片同問題！涵蓋開放式自我介紹（唔限年齡答案）、動物、顏色、數字、課室指令同不規則眾數。',
+    openingPool: [
+      "Hello! Welcome! I'm Miss Emma. What is your name?",
+      "Hi there! Nice to meet you! I'm Miss Emma. How are you today?",
+      "Good day! Welcome to our room! Tell me, what's your name?",
+      "Hello! I'm Miss Emma! Are you ready to chat? How old are you?",
+      "Hi! Lovely to see you! What is your name?",
     ],
-    tprCommands: [
-      "Point to the dog!",
-      "Touch your nose!",
-      "Show me the red ball!",
-      "Tap the yellow star!",
-    ],
-    parentTipZh: '官方 Grade 1 接受 1–2 字短答（如 "Five" / "Red"），最緊要聽得明、唔好死背稿，同埋開頭講 Hello、臨走記得講 Goodbye！',
-    visualItems: [
-      { id: 'dog', labelEn: 'dog', labelZh: '狗', emoji: '🐶' },
-      { id: 'cow', labelEn: 'cow', labelZh: '乳牛', emoji: '🐮' },
-      { id: 'red-ball', labelEn: 'red ball', labelZh: '紅色波', emoji: '🔴', colorHex: '#D94B3D' },
-      { id: 'blue-car', labelEn: 'blue car', labelZh: '藍色車', emoji: '🚙', colorHex: '#3574B8' },
-      { id: 'apples-4', labelEn: '4 apples', labelZh: '4 個蘋果', emoji: '🍎🍎🍎🍎', count: 4 },
-      { id: 'feet', labelEn: 'two feet', labelZh: '兩隻腳 (feet)', emoji: '🦶🦶', pluralNote: 'one foot → two feet' },
-      { id: 'book', labelEn: 'book', labelZh: '書本', emoji: '📖' },
-      { id: 'hat', labelEn: 'hat', labelZh: '帽', emoji: '👒' },
-    ],
-    targetTurns: 9,
+    parentTipZh: '開放問題（名字、幾歲、鍾意咩顏色）小朋友點答都得，Miss Emma 會跟返佢真實答案練完整句；實景相片題則會嚴格核對有冇答錯！',
+    visualItems: byIds(['dog', 'cow', 'red-ball', 'blue-car', 'apples-4', 'feet', 'book', 'hat']),
+    targetTurns: 8,
   },
   {
     id: 'trinity-greetings',
     badge: '必考主題 1',
     titleEn: 'Greetings & Personal Info',
-    titleZh: '打招呼與自我介紹',
-    durationLabel: '約 2 分鐘 · 5 輪互動',
-    syllabusFocusZh: '練習自然回應 Hello / Good morning、問名字、問年齡、問心情、主動講 Goodbye（避免木獨唔出聲）',
-    openingLine: "Hello! Good morning! My name is Miss Emma. What's your name?",
-    examinerQuestions: [
-      "What's your name?",
-      "Nice to meet you! How old are you?",
-      "How are you today? Are you happy?",
-      "Are you a boy or a girl?",
-      "Thank you! Goodbye, see you next time!",
+    titleZh: '打招呼與自我介紹（開放對答）',
+    durationLabel: '隨機問法 · 5 輪互動',
+    syllabusFocusZh: '100% 開放式自然對答：按小朋友真實名字、真實年齡（3/4/5/6 歲都得！）、心情同喜好靈活接落去，練完整英文句。',
+    openingPool: [
+      "Hello! I'm Miss Emma. What is your name?",
+      "Good morning! Nice to meet you! How are you today?",
+      "Hi there! I'm Miss Emma. How old are you?",
+      "Hello! Welcome! Tell me, what's your name?",
     ],
-    tprCommands: [
-      "Wave your hand and say hello!",
-      "Show me five fingers!",
-    ],
-    parentTipZh: '考官會故意改問法（如 "What is your name?" vs "Are you five?"），幫小朋友習慣自然應對而唔係背誦！',
-    visualItems: [
-      { id: 'wave', labelEn: 'Hello!', labelZh: '打招呼', emoji: '👋' },
-      { id: 'five', labelEn: '5 years old', labelZh: '五歲', emoji: '🖐️' },
-      { id: 'happy', labelEn: 'happy / fine', labelZh: '開心', emoji: '😊' },
-      { id: 'bye', labelEn: 'Goodbye!', labelZh: '再見', emoji: '🌈' },
-    ],
+    parentTipZh: '呢關全部係開放式個人問題，冇固定答案——小朋友講 4 歲就會練 "I am four years old."，講開心就練 "I am happy today."！',
+    visualItems: byIds(['wave', 'age', 'happy', 'bye']),
     targetTurns: 5,
   },
   {
@@ -108,32 +157,16 @@ export const TRINITY_GRADE1_MODULES: TrinityTopicModule[] = [
     badge: '必考主題 2',
     titleEn: 'Classroom Objects & Commands',
     titleZh: '課室物件與聽指令動作（TPR）',
-    durationLabel: '約 3 分鐘 · 6 輪互動',
-    syllabusFocusZh: '認識課室物件 + 聽懂考官指令（Point to / Show me / Tap）同 This / That 指示詞',
-    openingLine: "Hello! Look at our classroom table! Can you point to the book?",
-    examinerQuestions: [
-      "What is this? (book / pencil / desk / chair / bag)",
-      "Is this a pen or a pencil?",
-      "What colour is the school bag?",
-      "How many pencils are there?",
+    durationLabel: '隨機洗牌 · 6 輪互動',
+    syllabusFocusZh: '隨機考課室物件＋聽指令點選（Point to / Show me）＋用完整句答 "This is a..."。',
+    openingPool: [
+      "Hello! Look at our classroom table! Can you point to the {card0}?",
+      "Hi! Look closely at the pictures! What is this highlighted thing?",
+      "Hello! Let's check our school things! Show me the {card0}, please!",
+      "Hi there! Look at this picture on the table. What is it?",
     ],
-    tprCommands: [
-      "Point to the book!",
-      "Show me the chair!",
-      "Tap the pencil!",
-      "Point to the school bag!",
-    ],
-    parentTipZh: 'Trinity Grade 1 非常重視「聽指令做動作」！小朋友可以一邊喺螢幕點嗰件物件，一邊講出英文名。',
-    visualItems: [
-      { id: 'book', labelEn: 'book', labelZh: '書本', emoji: '📖' },
-      { id: 'pencil', labelEn: 'pencil', labelZh: '鉛筆', emoji: '✏️' },
-      { id: 'pen', labelEn: 'pen', labelZh: '原子筆', emoji: '🖊️' },
-      { id: 'chair', labelEn: 'chair', labelZh: '椅子', emoji: '🪑' },
-      { id: 'bag', labelEn: 'school bag', labelZh: '書包', emoji: '🎒' },
-      { id: 'door', labelEn: 'door', labelZh: '門', emoji: '🚪' },
-      { id: 'window', labelEn: 'window', labelZh: '窗', emoji: '🪟' },
-      { id: 'rubber', labelEn: 'rubber', labelZh: '擦膠', emoji: '🧽' },
-    ],
+    parentTipZh: '相片下底唔顯示英文答案，等小朋友真係憑圖認出物件同講完整句 "This is a book / pencil / chair!"',
+    visualItems: byCat('classroom'),
     targetTurns: 6,
   },
   {
@@ -141,133 +174,67 @@ export const TRINITY_GRADE1_MODULES: TrinityTopicModule[] = [
     badge: '必考主題 3',
     titleEn: 'Face & Body Parts',
     titleZh: '五官與身體部位（Simon Says）',
-    durationLabel: '約 3 分鐘 · 6 輪互動',
-    syllabusFocusZh: '熟悉 eyes, ears, nose, mouth, hair, hands, feet, teeth + 實時做動作 Touch your nose!',
-    openingLine: "Hello! Let's play a fun game! Can you touch your nose?",
-    examinerQuestions: [
-      "Touch your nose! Where is your nose?",
-      "How many eyes do you have?",
-      "Show me your ears! How many ears?",
-      "Point to your mouth! And what are these white things? (teeth!)",
-      "How many fingers on one hand?",
+    durationLabel: '隨機洗牌 · 6 輪互動',
+    syllabusFocusZh: '隨機考五官同身體部位（eyes, ears, nose, mouth, hands, feet, teeth）＋動作指令 Touch your...！',
+    openingPool: [
+      "Hello! Let's play Simon Says! Can you touch your nose and tell me what it is?",
+      "Hi! Look at this picture! What body part is this?",
+      "Hello! Can you show me your hands? How many hands do you have?",
+      "Hi there! Point to the {card0} on the table, please!",
     ],
-    tprCommands: [
-      "Touch your nose!",
-      "Touch your ears!",
-      "Show me your hands!",
-      "Point to your eyes!",
-    ],
-    parentTipZh: '考官好鍾意問 "How many eyes / ears / hands?" 同順便考 "two feet / teeth" 嘅眾數讀音！',
-    visualItems: [
-      { id: 'eyes', labelEn: 'eyes', labelZh: '眼睛', emoji: '👀' },
-      { id: 'ears', labelEn: 'ears', labelZh: '耳朵', emoji: '👂' },
-      { id: 'nose', labelEn: 'nose', labelZh: '鼻子', emoji: '👃' },
-      { id: 'mouth', labelEn: 'mouth', labelZh: '嘴巴', emoji: '👄' },
-      { id: 'hands', labelEn: 'hands', labelZh: '雙手', emoji: '🙌' },
-      { id: 'feet', labelEn: 'feet', labelZh: '雙腳 (不規則)', emoji: '🦶🦶', pluralNote: 'one foot → two feet' },
-      { id: 'teeth', labelEn: 'teeth', labelZh: '牙齒 (不規則)', emoji: '🦷', pluralNote: 'one tooth → many teeth' },
-      { id: 'head', labelEn: 'head', labelZh: '頭', emoji: '🧒' },
-    ],
+    parentTipZh: '留意不規則眾數：two feet / white teeth，Miss Emma 會溫柔引導小朋友用完整句答！',
+    visualItems: byCat('body'),
     targetTurns: 6,
   },
   {
     id: 'trinity-animals',
     badge: '必考主題 4',
     titleEn: 'Common Animals',
-    titleZh: '常見動物（寵物・農場・野生）',
-    durationLabel: '約 3 分鐘 · 6 輪互動',
-    syllabusFocusZh: '分辨 dog, cat, bird, fish, cow, pig, sheep, duck, lion, elephant, monkey, mouse + 動物單眾數',
-    openingLine: "Hello! Look at all these lovely animals! Point to the dog, please!",
-    examinerQuestions: [
-      "What animal is this?",
-      "Is this a cat or a lion?",
-      "Which animal is big? (elephant!)",
-      "Look! One sheep, two...? One mouse, two...?",
-      "What is your favourite animal?",
+    titleZh: '常見動物（嚴格辨認防亂答）',
+    durationLabel: '隨機洗牌 · 6 輪互動',
+    syllabusFocusZh: '8 種真實動物相片隨機出題：狗/貓/牛/羊/獅/象/魚/鼠，答錯動物會即刻溫柔糾正，並配合開放問「最鍾意咩動物」。',
+    openingPool: [
+      "Hello! Look at these real animals! What animal is highlighted here?",
+      "Hi! Let's visit the animals! Can you point to the {card0}?",
+      "Hello! Tell me first, what is your favourite animal?",
+      "Hi there! Look at this picture. Is this a {card0} or a {card1}?",
     ],
-    tprCommands: [
-      "Point to the cow!",
-      "Show me the lion!",
-      "Tap the sheep!",
-      "Point to the elephant!",
-    ],
-    parentTipZh: '特別提醒：sheep 同 fish 眾數唔加 s，mouse 眾數係 mice！Miss Emma 會溫柔引導佢講啱。',
-    visualItems: [
-      { id: 'dog', labelEn: 'dog', labelZh: '狗', emoji: '🐶' },
-      { id: 'cat', labelEn: 'cat', labelZh: '貓', emoji: '🐱' },
-      { id: 'cow', labelEn: 'cow', labelZh: '乳牛', emoji: '🐮' },
-      { id: 'sheep', labelEn: 'sheep', labelZh: '綿羊 (單眾同形)', emoji: '🐑', pluralNote: 'one sheep → two sheep' },
-      { id: 'lion', labelEn: 'lion', labelZh: '獅子', emoji: '🦁' },
-      { id: 'elephant', labelEn: 'elephant', labelZh: '大象', emoji: '🐘' },
-      { id: 'fish', labelEn: 'fish', labelZh: '魚 (單眾同形)', emoji: '🐟', pluralNote: 'one fish → two fish' },
-      { id: 'mouse', labelEn: 'mouse / mice', labelZh: '老鼠 (不規則)', emoji: '🐭', pluralNote: 'one mouse → two mice' },
-    ],
+    parentTipZh: '如果高亮係狗但小朋友講貓，Miss Emma 會即刻話唔係貓並俾聲音提示（woof woof），絕唔會答錯都話啱！',
+    visualItems: byCat('animals'),
     targetTurns: 6,
   },
   {
     id: 'trinity-numbers',
     badge: '必考主題 5',
     titleEn: 'Numbers 1 to 20',
-    titleZh: '數字 1–20 與數數對答',
-    durationLabel: '約 3 分鐘 · 6 輪互動',
-    syllabusFocusZh: '能由 1 數到 20、認讀關鍵數字（特別係 11–20 如 twelve, thirteen, fifteen）同回答 How many?',
-    openingLine: "Hello! Let's count together! Look at the apples. How many apples can you see?",
-    examinerQuestions: [
-      "How many apples are there?",
-      "Can you count from 1 to 10?",
-      "What number is this? (12 / 15 / 20)",
-      "How many stars can you see?",
-      "Is this number eleven or twelve?",
+    titleZh: '數字 1–20 與實物數數',
+    durationLabel: '隨機抽題 · 6 輪互動',
+    syllabusFocusZh: '隨機抽實物相片數數（3 蘋果、4 蘋果、5 星星、7 鴨仔）＋認讀 11–20，答啱數目並講完整句 "There are..."。',
+    openingPool: [
+      "Hello! Let's count together! Look at this picture—how many can you see?",
+      "Hi! Can you find number {numCard} on the table?",
+      "Hello! Look at the highlighted card. What number is it?",
+      "Hi there! Let's count! How many things are in this picture?",
     ],
-    tprCommands: [
-      "Point to number 12!",
-      "Tap the 5 stars!",
-      "Show me number 20!",
-    ],
-    parentTipZh: '11–20 係 Grade 1 必考分水嶺，特別係 eleven, twelve, thirteen, fifteen, twenty，多聽多講就會熟！',
-    visualItems: [
-      { id: 'apples-3', labelEn: '3 apples', labelZh: '3 個蘋果', emoji: '🍎🍎🍎', count: 3 },
-      { id: 'stars-5', labelEn: '5 stars', labelZh: '5 粒星', emoji: '⭐⭐⭐⭐⭐', count: 5 },
-      { id: 'ducks-7', labelEn: '7 ducks', labelZh: '7 隻鴨仔', emoji: '🦆🦆🦆🦆🦆🦆🦆', count: 7 },
-      { id: 'n11', labelEn: '11 · eleven', labelZh: '十一', emoji: '1️⃣1️⃣', count: 11 },
-      { id: 'n12', labelEn: '12 · twelve', labelZh: '十二', emoji: '1️⃣2️⃣', count: 12 },
-      { id: 'n15', labelEn: '15 · fifteen', labelZh: '十五', emoji: '1️⃣5️⃣', count: 15 },
-      { id: 'n18', labelEn: '18 · eighteen', labelZh: '十八', emoji: '1️⃣8️⃣', count: 18 },
-      { id: 'n20', labelEn: '20 · twenty', labelZh: '二十', emoji: '2️⃣0️⃣', count: 20 },
-    ],
+    parentTipZh: '鼓勵小朋友用完整句回答數量："There are four apples." / "It is number twelve."',
+    visualItems: byIds(['apples-3', 'apples-4', 'stars-5', 'ducks-7', 'n11', 'n12', 'n15', 'n20']),
     targetTurns: 6,
   },
   {
     id: 'trinity-colours',
     badge: '必考主題 6',
-    titleEn: 'Colours (Natural Q&A)',
+    titleEn: 'Colours (Anti-Rote Q&A)',
     titleZh: '顏色與靈活是非題（防背稿）',
-    durationLabel: '約 3 分鐘 · 6 輪互動',
-    syllabusFocusZh: '掌握 10 種基本顏色，並且靈活切換 "What colour is this?" 同 "Is this ball green?" 防止答非所問',
-    openingLine: "Hello! Look at these lovely colours! What colour is this red balloon?",
-    examinerQuestions: [
-      "What colour is this?",
-      "Is this car green? (No! It's blue!)",
-      "Point to something yellow!",
-      "What is your favourite colour?",
-      "Is the frog green or purple?",
+    durationLabel: '隨機洗牌 · 6 輪互動',
+    syllabusFocusZh: '隨機切換 "What colour is this?"、"Is this green?" 同開放問 "What is your favourite colour?"。',
+    openingPool: [
+      "Hello! Look at these bright colours! What colour is this highlighted picture?",
+      "Hi! Tell me, what is your favourite colour?",
+      "Hello! Look at the {card0}—is it green?",
+      "Hi there! Can you point to something {colorWord} on the table?",
     ],
-    tprCommands: [
-      "Point to the yellow star!",
-      "Tap the green frog!",
-      "Show me the purple grape!",
-    ],
-    parentTipZh: '考官最常用 "Is this ball green?" 測試小朋友係咪真聽得明而唔係見顏色就亂答，記得鼓勵講 "Yes, it is!" / "No, it\'s red!"',
-    visualItems: [
-      { id: 'red', labelEn: 'red balloon', labelZh: '紅色氣球', emoji: '🎈', colorHex: '#D94B3D' },
-      { id: 'blue', labelEn: 'blue car', labelZh: '藍色車', emoji: '🚙', colorHex: '#3574B8' },
-      { id: 'yellow', labelEn: 'yellow star', labelZh: '黃色星星', emoji: '⭐', colorHex: '#E0A82E' },
-      { id: 'green', labelEn: 'green frog', labelZh: '綠色青蛙', emoji: '🐸', colorHex: '#46935B' },
-      { id: 'orange', labelEn: 'orange', labelZh: '橙色', emoji: '🍊', colorHex: '#E67E22' },
-      { id: 'purple', labelEn: 'purple grapes', labelZh: '紫色提子', emoji: '🍇', colorHex: '#7E57A6' },
-      { id: 'pink', labelEn: 'pink flower', labelZh: '粉紅花', emoji: '🌸', colorHex: '#E07A9A' },
-      { id: 'brown', labelEn: 'brown bear', labelZh: '啡色熊', emoji: '🐻', colorHex: '#8C5E3C' },
-    ],
+    parentTipZh: '是非題鼓勵答完整句："Yes, it is!" 或 "No, it is red!"；最鍾意顏色則冇固定答案，按小朋友真實喜好答就得！',
+    visualItems: byIds(['red', 'blue-car', 'yellow', 'green', 'orange', 'purple', 'pink', 'brown']),
     targetTurns: 6,
   },
   {
@@ -275,33 +242,134 @@ export const TRINITY_GRADE1_MODULES: TrinityTopicModule[] = [
     badge: '必考主題 7',
     titleEn: 'Clothes & Irregular Plurals',
     titleZh: '日常衣物與不規則眾數重點',
-    durationLabel: '約 3 分鐘 · 6 輪互動',
-    syllabusFocusZh: '掌握 T-shirt, shoes, socks, dress, hat, trousers + 專攻 Grade 1 高分位：單眾數同 This / These',
-    openingLine: "Hello! Look at these clothes! Point to the shoes, please!",
-    examinerQuestions: [
-      "What are these? (shoes / socks / trousers)",
-      "What colour is the T-shirt?",
-      "Is this a hat or a dress?",
-      "Look! One sock, two...? One shoe, two...?",
-      "Bonus Grade 1 check: One foot, two...? One child, two...?",
+    durationLabel: '隨機洗牌 · 6 輪互動',
+    syllabusFocusZh: '隨機考衣物（T-shirt, dress, trousers, shoes, socks, hat）＋ Grade 1 必考單眾數（These are... / two feet / two children）。',
+    openingPool: [
+      "Hello! Look at these clothes! What is in this highlighted picture?",
+      "Hi! Can you point to the {card0} on the table?",
+      "Hello! Tell me, what colour is your T-shirt or clothes today?",
+      "Hi there! Look at this picture—is it a hat or shoes?",
     ],
-    tprCommands: [
-      "Point to the shoes!",
-      "Tap the T-shirt!",
-      "Show me the socks!",
-      "Point to the hat!",
-    ],
-    parentTipZh: '英文嘅 shoes / socks / trousers 成對出現要用 "These are..."，加上 foot→feet、child→children，答啱就好易拎 Distinction！',
-    visualItems: [
-      { id: 'tshirt', labelEn: 'T-shirt', labelZh: 'T恤', emoji: '👕' },
-      { id: 'dress', labelEn: 'dress', labelZh: '連身裙', emoji: '👗' },
-      { id: 'trousers', labelEn: 'trousers', labelZh: '長褲', emoji: '👖' },
-      { id: 'shoes', labelEn: 'shoes', labelZh: '一對鞋', emoji: '👟' },
-      { id: 'socks', labelEn: 'socks', labelZh: '一對襪', emoji: '🧦' },
-      { id: 'hat', labelEn: 'hat', labelZh: '帽', emoji: '🧢' },
-      { id: 'feet', labelEn: 'foot → feet', labelZh: '腳 (不規則)', emoji: '🦶🦶', pluralNote: 'one foot → two feet' },
-      { id: 'children', labelEn: 'child → children', labelZh: '小朋友 (不規則)', emoji: '👧👦', pluralNote: 'one child → two children' },
-    ],
+    parentTipZh: '成對衣物（shoes / socks / trousers）鼓勵用 "These are shoes!"，單件用 "This is a hat!"。',
+    visualItems: byIds(['tshirt', 'dress', 'trousers', 'shoes', 'socks', 'hat', 'feet', 'children']),
     targetTurns: 6,
   },
 ];
+
+function shuffle<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function pickRandom<T>(arr: T[], avoid?: T): T {
+  const filtered = avoid && arr.length > 1 ? arr.filter((x) => x !== avoid) : arr;
+  return filtered[Math.floor(Math.random() * filtered.length)];
+}
+
+/**
+ * Build a truly fresh, randomized Trinity Grade 1 session every single time!
+ * - Full Mock Exam draws 8 fresh cards across all 7 categories from the 50+ real photo pool!
+ * - Every topic shuffles card order, picks a different random opening question, and builds a fresh question plan!
+ */
+export function buildRandomTrinitySession(
+  topic: TrinityTopicModule,
+  lastOpening?: string
+): RandomizedTrinitySession {
+  const seed = Math.floor(Math.random() * 1_000_000);
+
+  let visualItems: TrinityVisualItem[];
+  if (topic.isFullMock) {
+    // Draw a fresh balanced 8-card real photo set from ALL 7 categories!
+    const animals = shuffle(byCat('animals')).slice(0, 2);
+    const colours = shuffle(byCat('colours')).slice(0, 1);
+    const numbers = shuffle(byCat('numbers')).slice(0, 1);
+    const classroom = shuffle(byCat('classroom')).slice(0, 1);
+    const body = shuffle(byCat('body')).slice(0, 1);
+    const clothes = shuffle(byCat('clothes')).slice(0, 2);
+    visualItems = shuffle([...animals, ...colours, ...numbers, ...classroom, ...body, ...clothes]).slice(0, 8);
+  } else {
+    visualItems = shuffle(topic.visualItems);
+  }
+
+  const card0 = visualItems[0];
+  const card1 = visualItems[1] || visualItems[0];
+  const numCard = visualItems.find((i) => i.id.startsWith('n')) || visualItems.find((i) => i.count) || card0;
+  const colorWord = card0.labelEn.split(' ')[0];
+
+  const rawTemplate = pickRandom(topic.openingPool, lastOpening);
+  const openingLine = rawTemplate
+    .replace('{card0}', card0.labelEn)
+    .replace('{card1}', card1.labelEn)
+    .replace('{numCard}', numCard.labelEn)
+    .replace('{colorWord}', colorWord);
+
+  // Determine whether the opening line is an open personal question or asks about a specific highlighted card
+  const isOpenOpening =
+    /your name|how old|how are you|favourite|wearing|clothes today/i.test(openingLine);
+  const openingHighlightId = isOpenOpening
+    ? ''
+    : openingLine.includes(numCard.labelEn)
+      ? numCard.id
+      : card0.id;
+
+  // Build a randomized varied question blueprint for Gemini 4 Hydrogen so no two sessions repeat!
+  const remainingCards = shuffle(visualItems.filter((c) => c.id !== openingHighlightId));
+  const questionPlan: string[] = [];
+
+  if (topic.isFullMock) {
+    const personalSteps = shuffle([
+      'OPEN: Ask child name or age (accept ANY genuine age/name!)',
+      'OPEN: Ask how they feel today or favourite colour/animal',
+    ]);
+    questionPlan.push(personalSteps[0]);
+    remainingCards.slice(0, 5).forEach((c, idx) => {
+      if (idx === 1) {
+        questionPlan.push(`TPR+FACTUAL: Ask child to point to "${c.labelEn}" (id=${c.id}) and name it in a full sentence`);
+      } else if (idx === 2 && c.category === 'colours') {
+        questionPlan.push(`FACTUAL YES/NO: Highlight "${c.labelEn}" (id=${c.id}) and ask a playful tricky colour check (e.g. "Is this green?")`);
+      } else if (c.pluralNote) {
+        questionPlan.push(`FACTUAL PLURAL: Highlight "${c.labelEn}" (id=${c.id}) and test plural (${c.pluralNote})`);
+      } else if (c.count) {
+        questionPlan.push(`FACTUAL COUNT/NUM: Highlight "${c.labelEn}" (id=${c.id}) and ask how many / what number`);
+      } else {
+        questionPlan.push(`FACTUAL: Highlight "${c.labelEn}" (id=${c.id}) and ask what it is`);
+      }
+    });
+    questionPlan.push('FAREWELL: Praise warmly and say Goodbye!');
+  } else if (topic.id === 'trinity-greetings') {
+    questionPlan.push(
+      ...shuffle([
+        'OPEN: Ask child name (accept ANY name)',
+        'OPEN: Ask child age (accept ANY real age like 3, 4, 5, 6!)',
+        'OPEN: Ask how they feel today (happy, fine, excited, tired...)',
+        'OPEN: Ask favourite colour or animal (accept ANY answer)',
+      ]),
+      'FAREWELL: Warm goodbye!'
+    );
+  } else {
+    remainingCards.slice(0, topic.targetTurns - 1).forEach((c, idx) => {
+      if (idx % 3 === 1) {
+        questionPlan.push(`TPR: Ask to point to "${c.labelEn}" (id=${c.id}) and say a full sentence`);
+      } else if (idx % 3 === 2) {
+        const other = remainingCards[(idx + 1) % remainingCards.length];
+        questionPlan.push(`FACTUAL CHOICE: Highlight "${c.labelEn}" (id=${c.id}) and ask "Is this ${c.labelEn} or ${other.labelEn}?"`);
+      } else {
+        questionPlan.push(`FACTUAL: Highlight "${c.labelEn}" (id=${c.id}) and ask about it`);
+      }
+    });
+    questionPlan.push('FAREWELL: Praise warmly and say Goodbye!');
+  }
+
+  return {
+    seed,
+    openingLine,
+    openingHighlightId,
+    openingQuestionType: isOpenOpening ? 'open' : 'factual',
+    visualItems,
+    questionPlan,
+  };
+}
