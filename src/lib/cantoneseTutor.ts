@@ -1,9 +1,80 @@
 import type { TeacherMood } from '../components/AnimatedTeacherAvatar';
 import type { LipSyncFrame, TeacherGesture } from '../components/RealisticTeacherStage';
 
+export type TeacherVoicePresetId =
+  | 'start_1'
+  | 'praise_1'
+  | 'praise_2'
+  | 'praise_3'
+  | 'praise_4'
+  | 'praise_last'
+  | 'hint_pic_1'
+  | 'model_1'
+  | 'repeat_1'
+  | 'nudge_1'
+  | 'skip_1'
+  | 'retry_1'
+  | 'finish_1';
+
+export const TEACHER_VOICE_PRESETS: Record<TeacherVoicePresetId, { text: string; url: string }> = {
+  start_1: {
+    text: '哈囉！陳老師嚟陪你讀字呀，睇下第一張字卡，試下自己讀出嚟呀！',
+    url: '/assets/teacher/voice/start_1.mp3',
+  },
+  praise_1: {
+    text: '哇，好叻呀！睇下下一個詞語點讀呀？',
+    url: '/assets/teacher/voice/praise_1.mp3',
+  },
+  praise_2: {
+    text: '抵你咁叻，自己讀啱咗喇！試下下一個呀！',
+    url: '/assets/teacher/voice/praise_2.mp3',
+  },
+  praise_3: {
+    text: '讀得好清楚呀！跟住睇下呢張字卡點讀！',
+    url: '/assets/teacher/voice/praise_3.mp3',
+  },
+  praise_4: {
+    text: '好棒呀小朋友！再睇下一個詞語呀！',
+    url: '/assets/teacher/voice/praise_4.mp3',
+  },
+  praise_last: {
+    text: '哇，最後一個都自己讀啱埋！你今日讀晒全部詞語，非常叻呀，下次再見，拜拜！',
+    url: '/assets/teacher/voice/praise_last.mp3',
+  },
+  hint_pic_1: {
+    text: '唔緊要呀，陳老師幫你打開張圖睇下，再試下讀一次啦！',
+    url: '/assets/teacher/voice/hint_pic_1.mp3',
+  },
+  model_1: {
+    text: '唔緊要呀，聽清楚陳老師讀一次，跟住讀啦！',
+    url: '/assets/teacher/voice/model_1.mp3',
+  },
+  repeat_1: {
+    text: '跟讀得好好呀！陣間再考你一次，先睇下一個字啦！',
+    url: '/assets/teacher/voice/repeat_1.mp3',
+  },
+  nudge_1: {
+    text: '唔使急呀小朋友，望住張字卡，大聲少少試下讀俾陳老師聽啦！',
+    url: '/assets/teacher/voice/nudge_1.mp3',
+  },
+  skip_1: {
+    text: '好呀，我哋先睇下一個詞語，陣間再返嚟溫呢張卡呀！',
+    url: '/assets/teacher/voice/skip_1.mp3',
+  },
+  retry_1: {
+    text: '差少少咋，再望清楚張字卡，大聲試多一次俾陳老師聽呀！',
+    url: '/assets/teacher/voice/retry_1.mp3',
+  },
+  finish_1: {
+    text: '今日上堂辛苦晒你啦，你好專心好叻呀！下次再一齊讀字，拜拜！',
+    url: '/assets/teacher/voice/finish_1.mp3',
+  },
+};
+
 export interface TutorDecision {
   childHeard: string;
   replyCantonese: string;
+  voicePresetId?: TeacherVoicePresetId | null;
   action:
     | 'mark_mastered'
     | 'mark_needs_practice'
@@ -15,6 +86,7 @@ export interface TutorDecision {
   gesture: TeacherGesture;
   playStudioWord: boolean;
   teacherNote: string;
+  inlineAudioBase64?: string | null;
 }
 
 export interface TutorTurnRequest {
@@ -30,6 +102,7 @@ export interface TutorTurnRequest {
   audioBase64?: string;
   audioMime?: string;
   textInput?: string;
+  voice?: string;
   history: { role: '老師' | '小朋友'; text: string }[];
 }
 
@@ -53,8 +126,8 @@ export async function fetchCantoneseTtsBuffer(
   const clean = text.trim();
   if (!clean) return null;
 
-  // Primary: gemini-3.8-flash-lite-tts with native Hong Kong Cantonese voice (yue-hk-advisor-1)
   const attempts = [
+    { model: 'gemini-3.8-flash-tts', voice },
     { model: 'gemini-3.8-flash-lite-tts', voice },
     { model: 'gemini-2.5-flash-preview-tts', voice: 'Aoede' },
   ];
@@ -77,6 +150,13 @@ export async function fetchCantoneseTtsBuffer(
   return null;
 }
 
+export function base64ToArrayBuffer(b64: string): ArrayBuffer {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 function arrayBufferToBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
   let bin = '';
@@ -88,17 +168,17 @@ function arrayBufferToBase64(buf: ArrayBuffer): string {
 }
 
 /**
- * Hands-free Cantonese Voice Session Engine:
- * - Single shared AudioContext (unlocked inside user tap gesture for iPad Safari).
- * - Plays authentic HK Cantonese TTS WAV & verified studio word MP3 with 60fps 3-band lip-sync analysis.
- * - Automatic hands-free VAD (Voice Activity Detection): listens automatically whenever Miss Chan
- *   finishes speaking, detects the child's voice, captures the utterance cleanly after ~850ms silence,
- *   and sends it straight to Gemini 3.5 Flash Lite without any button presses!
+ * Ultra-fast Hands-Free Cantonese Voice Session Engine (v19):
+ * - Preloads all 13 authentic HK Cantonese teacher voice presets into decoded AudioBuffer memory
+ *   for 0ms instant reaction playback!
+ * - Tightened Auto-VAD (480ms silence cutoff + 24kbps Opus compact capture) cuts ~400ms per turn.
+ * - Single shared AudioContext unlocked inside tap gesture (iPad Safari compliant).
  */
 export class HandsFreeCantoneseEngine {
   private audioCtx: AudioContext | null = null;
   private playAnalyser: AnalyserNode | null = null;
   private playSource: AudioBufferSourceNode | null = null;
+  private decodedCache = new Map<string, AudioBuffer>();
 
   private micStream: MediaStream | null = null;
   private micSource: MediaStreamAudioSourceNode | null = null;
@@ -146,7 +226,6 @@ export class HandsFreeCantoneseEngine {
     this.onUtteranceCaptured = opts.onUtteranceCaptured;
     this.onIdleTimeout = opts.onIdleTimeout;
 
-    // 1. Unlock AudioContext inside user tap gesture (mandatory for iOS/iPad Safari)
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -160,12 +239,11 @@ export class HandsFreeCantoneseEngine {
 
     this.playAnalyser = this.audioCtx.createAnalyser();
     this.playAnalyser.fftSize = 256;
-    this.playAnalyser.smoothingTimeConstant = 0.45;
+    this.playAnalyser.smoothingTimeConstant = 0.42;
     this.playAnalyser.connect(this.audioCtx.destination);
     this.playFreqBuf = new Uint8Array(new ArrayBuffer(this.playAnalyser.frequencyBinCount));
     this.playTimeBuf = new Uint8Array(new ArrayBuffer(this.playAnalyser.fftSize));
 
-    // 2. Open microphone with hardware echo cancellation & noise suppression
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error('呢個瀏覽器唔支援麥克風錄音，請用 Chrome 或 Safari 開啟。');
     }
@@ -193,18 +271,49 @@ export class HandsFreeCantoneseEngine {
     this.micSource = this.audioCtx.createMediaStreamSource(this.micStream);
     this.micAnalyser = this.audioCtx.createAnalyser();
     this.micAnalyser.fftSize = 512;
-    this.micAnalyser.smoothingTimeConstant = 0.4;
+    this.micAnalyser.smoothingTimeConstant = 0.35;
     this.micSource.connect(this.micAnalyser);
     this.micTimeBuf = new Uint8Array(new ArrayBuffer(this.micAnalyser.fftSize));
 
-    // Pick best supported MediaRecorder MIME (Safari uses audio/mp4, Chrome/Edge uses audio/webm)
     if (typeof MediaRecorder !== 'undefined') {
       const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
       this.recMime = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
     }
 
+    // Background-preload all 13 voice presets into decoded AudioBuffer memory for 0ms playback!
+    void this.preloadAllPresets();
+
     this.startMeterLoop();
     return this.activeMicLabel;
+  }
+
+  private async preloadUrl(url: string): Promise<AudioBuffer | null> {
+    if (!this.audioCtx || this.stopped) return null;
+    const hit = this.decodedCache.get(url);
+    if (hit) return hit;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return null;
+      const arr = await resp.arrayBuffer();
+      if (!this.audioCtx || this.stopped) return null;
+      const decoded = await this.audioCtx.decodeAudioData(arr);
+      this.decodedCache.set(url, decoded);
+      return decoded;
+    } catch {
+      return null;
+    }
+  }
+
+  private async preloadAllPresets() {
+    const urls = Object.values(TEACHER_VOICE_PRESETS).map((p) => p.url);
+    await Promise.allSettled(urls.map((u) => this.preloadUrl(u)));
+  }
+
+  /** Preload word studio MP3 URLs so modeling a polyphone word also has 0ms latency! */
+  preloadWordAudioUrls(urls: string[]) {
+    for (const u of urls.slice(0, 20)) {
+      if (u) void this.preloadUrl(u);
+    }
   }
 
   getMicLabel(): string {
@@ -219,7 +328,6 @@ export class HandsFreeCantoneseEngine {
     }
   }
 
-  /** Enable hands-free listening for the child's next spoken attempt. */
   beginListening() {
     if (this.stopped || this.speaking) return;
     this.listeningEnabled = true;
@@ -234,18 +342,8 @@ export class HandsFreeCantoneseEngine {
     this.abortCurrentRecording();
   }
 
-  /** Manually finish capturing right now if the room has background noise. */
-  flushRecordingNow() {
-    if (this.recActive && this.recorder && this.recorder.state === 'recording') {
-      this.listeningEnabled = false;
-      try {
-        this.recorder.stop();
-      } catch {}
-    }
-  }
-
-  /** Decode and play an audio ArrayBuffer (WAV or MP3) while driving 60fps 3-band lip-sync. */
-  async playAudioBuffer(rawBuf: ArrayBuffer): Promise<void> {
+  /** Play an already-decoded AudioBuffer with 0ms startup latency and 60fps lip-sync. */
+  async playDecodedBuffer(decoded: AudioBuffer): Promise<void> {
     if (this.stopped || !this.audioCtx || !this.playAnalyser) return;
     this.pauseListening();
     this.stopCurrentPlayback();
@@ -253,9 +351,6 @@ export class HandsFreeCantoneseEngine {
     if (this.audioCtx.state === 'suspended') {
       await this.audioCtx.resume().catch(() => {});
     }
-
-    const decoded = await this.audioCtx.decodeAudioData(rawBuf.slice(0));
-    if (this.stopped) return;
 
     return await new Promise<void>((resolve) => {
       if (!this.audioCtx || !this.playAnalyser || this.stopped) {
@@ -282,16 +377,23 @@ export class HandsFreeCantoneseEngine {
     });
   }
 
+  async playAudioBuffer(rawBuf: ArrayBuffer): Promise<void> {
+    if (this.stopped || !this.audioCtx) return;
+    const decoded = await this.audioCtx.decodeAudioData(rawBuf.slice(0));
+    await this.playDecodedBuffer(decoded);
+  }
+
   async playAudioUrl(url: string): Promise<boolean> {
-    try {
-      const resp = await fetch(url);
-      if (!resp.ok) return false;
-      const arr = await resp.arrayBuffer();
-      await this.playAudioBuffer(arr);
-      return true;
-    } catch {
-      return false;
-    }
+    const decoded = await this.preloadUrl(url);
+    if (!decoded) return false;
+    await this.playDecodedBuffer(decoded);
+    return true;
+  }
+
+  async playPreset(id: TeacherVoicePresetId): Promise<boolean> {
+    const preset = TEACHER_VOICE_PRESETS[id];
+    if (!preset) return false;
+    return await this.playAudioUrl(preset.url);
   }
 
   stopCurrentPlayback() {
@@ -330,6 +432,7 @@ export class HandsFreeCantoneseEngine {
       }
       this.micStream = null;
     }
+    this.decodedCache.clear();
     if (this.audioCtx) {
       try {
         void this.audioCtx.close();
@@ -342,9 +445,9 @@ export class HandsFreeCantoneseEngine {
     if (!this.micStream || this.recActive || typeof MediaRecorder === 'undefined') return;
     try {
       this.recChunks = [];
-      const mr = this.recMime
-        ? new MediaRecorder(this.micStream, { mimeType: this.recMime })
-        : new MediaRecorder(this.micStream);
+      const mrOpts: MediaRecorderOptions = { audioBitsPerSecond: 24000 };
+      if (this.recMime) mrOpts.mimeType = this.recMime;
+      const mr = new MediaRecorder(this.micStream, mrOpts);
       this.recorder = mr;
       this.recActive = true;
 
@@ -361,15 +464,13 @@ export class HandsFreeCantoneseEngine {
 
         const mime = mr.mimeType || this.recMime || 'audio/webm';
         const blob = new Blob(chunks, { type: mime });
-        if (blob.size < 600) {
-          // Too tiny / click artifact -> keep listening
+        if (blob.size < 450) {
           if (!this.speaking && !this.stopped) this.beginListening();
           return;
         }
         try {
           const buf = await blob.arrayBuffer();
           const b64 = arrayBufferToBase64(buf);
-          // Normalize MIME without codec suffix for Gemini inlineData
           const cleanMime = mime.split(';')[0].trim() || 'audio/webm';
           this.onUtteranceCaptured?.(b64, cleanMime);
         } catch {
@@ -377,7 +478,7 @@ export class HandsFreeCantoneseEngine {
         }
       };
 
-      mr.start(120);
+      mr.start(100);
     } catch {
       this.recActive = false;
     }
@@ -406,7 +507,6 @@ export class HandsFreeCantoneseEngine {
       if (this.stopped) return;
       const now = Date.now();
 
-      // 1. Analyze teacher playback -> 3-band lip-sync
       if (this.speaking && this.playAnalyser && this.playTimeBuf && this.playFreqBuf) {
         this.playAnalyser.getByteTimeDomainData(this.playTimeBuf);
         let sum = 0;
@@ -436,7 +536,6 @@ export class HandsFreeCantoneseEngine {
         });
       }
 
-      // 2. Analyze microphone -> live volume meter + Hands-Free Auto-VAD
       if (!this.muted && this.micAnalyser && this.micTimeBuf) {
         this.micAnalyser.getByteTimeDomainData(this.micTimeBuf);
         let sum = 0;
@@ -445,12 +544,12 @@ export class HandsFreeCantoneseEngine {
           sum += c * c;
         }
         const rawMic = Math.min(1, Math.max(0, (Math.sqrt(sum / this.micTimeBuf.length) - 0.008) * 6.0));
-        smoothMic = smoothMic * 0.55 + rawMic * 0.45;
+        smoothMic = smoothMic * 0.5 + rawMic * 0.5;
         this.onMicLevel?.(smoothMic);
 
         if (this.listeningEnabled && !this.speaking) {
-          const VOICE_START_THRESH = 0.11;
-          const VOICE_CONT_THRESH = 0.07;
+          const VOICE_START_THRESH = 0.1;
+          const VOICE_CONT_THRESH = 0.065;
 
           if (!this.recActive) {
             if (smoothMic >= VOICE_START_THRESH) {
@@ -460,7 +559,7 @@ export class HandsFreeCantoneseEngine {
             } else if (
               !this.idleNudgeFired &&
               this.listenStartedAt > 0 &&
-              now - this.listenStartedAt > 12_500
+              now - this.listenStartedAt > 11_000
             ) {
               this.idleNudgeFired = true;
               this.listeningEnabled = false;
@@ -472,8 +571,8 @@ export class HandsFreeCantoneseEngine {
             }
             const spokeMs = now - this.speechStartedAt;
             const silentMs = now - this.lastVoiceAt;
-            // End utterance cleanly after 850ms silence (once child spoke >= 320ms), or cap at 6.5s
-            if ((spokeMs >= 320 && silentMs >= 850) || spokeMs >= 6500) {
+            // Snappy 480ms silence cutoff (after >= 240ms speech) for instant responsiveness!
+            if ((spokeMs >= 240 && silentMs >= 480) || spokeMs >= 5500) {
               this.listeningEnabled = false;
               try {
                 if (this.recorder && this.recorder.state === 'recording') {
