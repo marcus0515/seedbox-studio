@@ -554,6 +554,12 @@ export const MathStage: React.FC<MathStageProps> = ({
   const speakCurrentQuestion = () => {
     if (!task) return;
     playWoodTap();
+    const speakLang: 'en' | 'zh' = mathLang === 'zh' ? 'zh' : 'en';
+    const cleanText = whisper.text.split('（')[0].trim();
+    if (cleanText) {
+      void speakMathPrompt(cleanText, speakLang, 1.04);
+      return;
+    }
     if (task.kind === 'train') playSystemPrompt(task.audioPrompt);
     else if (task.kind === 'birds_bond') playSystemPrompt('math_birds');
     else if (task.kind === 'pond_story') playSystemPrompt(task.op === 'add' ? 'math_pond_add' : 'math_pond_sub');
