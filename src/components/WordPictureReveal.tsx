@@ -1,16 +1,53 @@
 import React, { useEffect, useState } from 'react';
+import { PRELOADED_EN_CARDS, PRELOADED_ZH_CARDS } from '../data/nanoBananaCards';
 
-export function resolvePicUrl(picUrl?: string | null): string | null {
+/**
+ * Resolve a real-world Nano Banana photograph URL for ANY Chinese or English word!
+ * - 1st priority: Pre-generated 0ms static Nano Banana WebP in /assets/cards/
+ * - 2nd priority: Live Nano Banana endpoint (/api/word-image) with permanent Cloudflare R2 cache
+ * - Completely retires legacy ARASAAC flat SVG/clipart (/api/pic/*.png)!
+ */
+export function resolveWordPhotoUrl(
+  word: string,
+  opts?: { meaning?: string; lang?: 'zh' | 'en'; existingPicUrl?: string | null }
+): string {
+  const cleanWord = word.trim();
+  if (!cleanWord) return '';
+  const lang = opts?.lang || (/[\u4e00-\u9fff]/.test(cleanWord) ? 'zh' : 'en');
+
+  // Direct local Nano Banana asset already provided
+  if (opts?.existingPicUrl && opts.existingPicUrl.startsWith('/assets/cards/')) {
+    return opts.existingPicUrl;
+  }
+
+  // Instant 0ms pre-rendered Nano Banana WebP manifest
+  if (lang === 'zh' && PRELOADED_ZH_CARDS[cleanWord]) {
+    return PRELOADED_ZH_CARDS[cleanWord];
+  }
+  const lower = cleanWord.toLowerCase();
+  if (lang === 'en' && PRELOADED_EN_CARDS[lower]) {
+    return PRELOADED_EN_CARDS[lower];
+  }
+
+  // Live Nano Banana endpoint with permanent R2 cache (no ARASAAC SVGs!)
+  const params = new URLSearchParams({
+    word: cleanWord,
+    lang,
+  });
+  if (opts?.meaning) {
+    params.set('meaning', opts.meaning.slice(0, 90));
+  }
+  return `/api/word-image?${params.toString()}`;
+}
+
+export function resolvePicUrl(picUrl?: string | null, word?: string, meaning?: string): string | null {
+  // Always upgrade legacy /api/pic/ (ARASAAC cartoon icons) to real Nano Banana photos when word is known!
+  if (word && word.trim()) {
+    return resolveWordPhotoUrl(word, { meaning, existingPicUrl: picUrl });
+  }
   if (!picUrl) return null;
-  if (
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-    picUrl.startsWith('/api/pic/')
-  ) {
-    const id = picUrl.slice('/api/pic/'.length).replace(/\.png$/i, '');
-    if (/^\d+$/.test(id)) {
-      return `https://static.arasaac.org/pictograms/${id}/${id}_500.png`;
-    }
+  if (picUrl.startsWith('/assets/cards/') || picUrl.startsWith('/api/word-image')) {
+    return picUrl;
   }
   return picUrl;
 }
@@ -40,7 +77,11 @@ export const WordPictureCard: React.FC<WordPictureCardProps> = ({
   compact = false,
   onHide,
 }) => {
-  const resolved = resolvePicUrl(picUrl);
+  // Automatically serve real Nano Banana photograph for every Chinese & English word!
+  const resolved = resolveWordPhotoUrl(label, {
+    meaning: caption,
+    existingPicUrl: picUrl,
+  });
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
 
@@ -55,7 +96,7 @@ export const WordPictureCard: React.FC<WordPictureCardProps> = ({
     <div
       className={`word-pic-reveal${compact ? ' compact' : ''}`}
       role="region"
-      aria-label={`${label} 的圖片解釋`}
+      aria-label={`${label} 的實物圖片解釋`}
       onClick={(e) => {
         if (onHide) {
           e.stopPropagation();
@@ -65,8 +106,8 @@ export const WordPictureCard: React.FC<WordPictureCardProps> = ({
       title={onHide ? '點一下可收起圖片' : undefined}
     >
       {resolved && !errored ? (
-        <div className={`word-pic-artbox${loaded ? ' loaded' : ''}`}>
-          {!loaded && <span className="word-pic-loading">載入圖片…</span>}
+        <div className={`word-pic-artbox photo-card${loaded ? ' loaded' : ''}`}>
+          {!loaded && <span className="word-pic-loading">載入實景相片…</span>}
           <img
             src={resolved}
             alt={label}

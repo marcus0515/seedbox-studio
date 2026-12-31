@@ -311,7 +311,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
       setGesture('listen');
       setIsListening(true);
       engineRef.current?.beginListening();
-    }, 180);
+    }, 60);
   }, []);
 
   const playInstantPresetTurn = useCallback(
@@ -1020,20 +1020,18 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                         >
                           🔊 標準香港讀音
                         </button>
-                        {(currentEntry.picUrl || currentEntry.swatch) && (
-                          <button
-                            className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
-                            onClick={() => {
-                              playWoodTap();
-                              const next = !showPicture;
-                              setShowPicture(next);
-                              if (next) setGesture('hint');
-                            }}
-                          >
-                            <PictureFrameIcon size={16} />
-                            {showPicture ? '收起圖片' : '睇圖片解釋'}
-                          </button>
-                        )}
+                        <button
+                          className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
+                          onClick={() => {
+                            playWoodTap();
+                            const next = !showPicture;
+                            setShowPicture(next);
+                            if (next) setGesture('hint');
+                          }}
+                        >
+                          <PictureFrameIcon size={16} />
+                          {showPicture ? '收起實景圖' : '睇實景圖解釋'}
+                        </button>
                       </div>
                     </div>
 
@@ -1051,8 +1049,8 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                       <span className="live-whole-word-hint">點字卡聽標準香港全詞讀音</span>
                     </button>
 
-                    {/* Hidden-by-default Picture Explanation */}
-                    {showPicture && (currentEntry.picUrl || currentEntry.swatch) && (
+                    {/* Hidden-by-default Real Nano Banana Photo Explanation */}
+                    {showPicture && (
                       <WordPictureCard
                         picUrl={currentEntry.picUrl}
                         swatch={currentEntry.swatch}

@@ -34,6 +34,12 @@ interface ChatLogItem {
   text: string;
 }
 
+const SPEED_PRESETS = [
+  { rate: 1.08, label: '🐇 標準活潑' },
+  { rate: 1.18, label: '⚡ 快速流利' },
+  { rate: 0.92, label: '🐢 慢速清晰' },
+] as const;
+
 const SKILL_LABELS_ZH: Record<string, string> = {
   greeting: '👋 自然打招呼',
   personal_info: '🧒 自我介紹',
@@ -56,11 +62,23 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
     TRINITY_GRADE1_MODULES.find((m) => m.id === selectedTopicId) || TRINITY_GRADE1_MODULES[0];
 
   const [phase, setPhase] = useState<'lobby' | 'connecting' | 'live' | 'summary'>('lobby');
-  const [speechRate, setSpeechRate] = useState<number>(0.88);
-  const speechRateRef = useRef<number>(0.88);
+  const [speedIdx, setSpeedIdx] = useState(0); // Default 1.08x crisp lively British speed!
+  const speechRate = SPEED_PRESETS[speedIdx].rate;
+  const speechRateRef = useRef<number>(speechRate);
   useEffect(() => {
     speechRateRef.current = speechRate;
   }, [speechRate]);
+
+  // Strict Full-Sentence Practice Mode (DEFAULT ON!)
+  const [requireFullSentence, setRequireFullSentence] = useState(true);
+  const requireFullSentenceRef = useRef(true);
+  useEffect(() => {
+    requireFullSentenceRef.current = requireFullSentence;
+  }, [requireFullSentence]);
+
+  const [targetFullSentence, setTargetFullSentence] = useState<string>('');
+  const targetFullSentenceRef = useRef<string>('');
+  const [fullSentenceCount, setFullSentenceCount] = useState(0);
 
   const [mood, setMood] = useState<TeacherMood>('friendly');
   const [gesture, setGesture] = useState<TeacherGesture>('idle');
@@ -72,7 +90,7 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
   const [isMuted, setIsMuted] = useState(false);
 
   const [teacherCaption, setTeacherCaption] = useState(
-    '準備好就按開始！Miss Emma 會用純正英式英語同小朋友輕鬆傾偈。'
+    '準備好就按開始！Miss Emma 會用自然英式語速引導小朋友講完整英文句子。'
   );
   const [kidCaption, setKidCaption] = useState('');
   const [parentTip, setParentTip] = useState(topic.parentTipZh);
@@ -135,7 +153,7 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
       setGesture('listen');
       setIsListening(true);
       engineRef.current?.beginListening();
-    }, 220);
+    }, 60);
   }, []);
 
   const speakEnglishAudio = useCallback(async (text: string, inlineAudioBase64?: string, presetUrl?: string) => {
@@ -157,7 +175,6 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
       }
     }
 
-    // Fallback to /api/tutor/tts or British speechSynthesis
     await playBritishWord(text, { playbackRate: rate });
   }, []);
 
@@ -173,10 +190,6 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
       let examCompleted = false;
 
       try {
-        const nextTurn = turnNumRef.current + 1;
-        turnNumRef.current = nextTurn;
-        setTurnNumber(nextTurn);
-
         const decision = await requestTrinityTurn({
           topicTitleEn: activeTopic.titleEn,
           syllabusFocus: activeTopic.syllabusFocusZh,
@@ -186,8 +199,10 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
             count: it.count,
             pluralNote: it.pluralNote,
           })),
-          turnNumber: nextTurn,
+          turnNumber: Math.max(1, turnNumRef.current + 1),
           targetTurns: activeTopic.targetTurns,
+          requireFullSentence: requireFullSentenceRef.current,
+          expectedFullSentence: targetFullSentenceRef.current,
           history: historyRef.current,
           audioBase64: extra.audioBase64,
           audioMime: extra.audioMime,
@@ -198,18 +213,40 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
         if (stoppedRef.current) return;
         setIsThinking(false);
 
+        const needsFull = Boolean(decision.needsFullSentence);
+
+        if (needsFull) {
+          const targetSent = String(decision.targetFullSentence || '').trim();
+          targetFullSentenceRef.current = targetSent;
+          setTargetFullSentence(targetSent);
+        } else {
+          // Passed full sentence (or moved forward)! Increment turn & reward star!
+          targetFullSentenceRef.current = '';
+          setTargetFullSentence('');
+          const nextTurn = turnNumRef.current + 1;
+          turnNumRef.current = nextTurn;
+          setTurnNumber(nextTurn);
+          if (decision.understood) {
+            setFullSentenceCount((c) => c + 1);
+            playChimeGood();
+          }
+        }
+
         const heardLabel =
           decision.childHeard ||
           (extra.tappedItemLabel ? `👆 點選了 ${extra.tappedItemLabel}` : extra.textInput || '');
         if (heardLabel) {
-          setKidCaption(heardLabel);
-          historyRef.current = [...historyRef.current.slice(-10), { role: 'child', text: heardLabel }];
+          const captionText = needsFull
+            ? `"${heardLabel}"（差少少！請再試講完整句 👇）`
+            : `"${heardLabel}" ✓ 完整句好叻！`;
+          setKidCaption(captionText);
+          historyRef.current = [...historyRef.current.slice(-8), { role: 'child', text: heardLabel }];
           setHistory([...historyRef.current]);
         }
 
         const replyEn = decision.replyEnglish || 'Well done! Let us try another one!';
         setTeacherCaption(replyEn);
-        historyRef.current = [...historyRef.current.slice(-10), { role: 'teacher', text: replyEn }];
+        historyRef.current = [...historyRef.current.slice(-8), { role: 'teacher', text: replyEn }];
         setHistory([...historyRef.current]);
 
         if (decision.parentTipZh) {
@@ -226,18 +263,18 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
           decision.mood
         )
           ? decision.mood
-          : 'friendly';
+          : needsFull
+            ? 'hinting'
+            : 'praising';
         const nextGesture: TeacherGesture = ['idle', 'wave', 'praise', 'hint', 'listen'].includes(decision.gesture)
           ? decision.gesture
-          : 'idle';
+          : needsFull
+            ? 'hint'
+            : 'praise';
         setMood(nextMood);
         setGesture(nextGesture);
 
-        if (decision.understood) {
-          playChimeGood();
-        }
-
-        examCompleted = Boolean(decision.examFinished);
+        examCompleted = Boolean(decision.examFinished) && !needsFull;
 
         await speakEnglishAudio(replyEn, decision.inlineAudioBase64);
         if (stoppedRef.current) return;
@@ -247,12 +284,12 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
           setGesture('wave');
           setSummaryText(
             decision.parentSummaryZh ||
-              '小朋友今日表現好有自信！能夠用英語回應 Miss Emma 嘅提問同指令，多練幾次考 Trinity Grade 1 一定得心應手！'
+              '小朋友今日表現非常叻！能夠用完整英文句子回應 Miss Emma 嘅提問同指令，多練幾次考 Trinity Grade 1 一定好有信心！'
           );
           window.setTimeout(() => {
             stopSession();
             setPhase('summary');
-          }, 900);
+          }, 800);
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -275,6 +312,9 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
     stoppedRef.current = false;
     turnBusyRef.current = false;
     turnNumRef.current = 0;
+    targetFullSentenceRef.current = '';
+    setTargetFullSentence('');
+    setFullSentenceCount(0);
     setTurnNumber(0);
     setElapsedSec(0);
     setSkillsHit([]);
@@ -375,14 +415,25 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
         <div className="stage-topbar-right">
           <button
             type="button"
+            className={`speed-pill-btn ${requireFullSentence ? 'active-pill' : ''}`}
+            onClick={() => {
+              playWoodTap();
+              setRequireFullSentence((v) => !v);
+            }}
+            title="要求小朋友必須講完整英文句子先過下一題"
+          >
+            {requireFullSentence ? '📝 強制完整句：開' : '📝 強制完整句：關'}
+          </button>
+          <button
+            type="button"
             className="speed-pill-btn"
             onClick={() => {
               playWoodTap();
-              setSpeechRate((r) => (r < 0.95 ? 1.0 : 0.85));
+              setSpeedIdx((i) => (i + 1) % SPEED_PRESETS.length);
             }}
             title="切換 Miss Emma 語速"
           >
-            {speechRate < 0.95 ? '🐢 慢速清晰' : '🐇 標準英式'}
+            {SPEED_PRESETS[speedIdx].label}
           </button>
         </div>
       </div>
@@ -394,8 +445,8 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
           <p className="live-summary-sub">{summaryText}</p>
           <div className="live-summary-stats">
             <div className="live-stat">
-              <strong>{turnNumber}</strong>
-              <span>互動輪數</span>
+              <strong>{fullSentenceCount}</strong>
+              <span>⭐ 完整英文句達標</span>
             </div>
             <div className="live-stat">
               <strong>
@@ -450,7 +501,7 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
               onTapTeacher={() => {
                 playWoodTap();
                 if (phase === 'lobby') {
-                  void playBritishWord('Hello! I am Miss Emma! Nice to meet you!', {
+                  void playBritishWord('Hello! I am Miss Emma! Ready to speak full sentences?', {
                     playbackRate: speechRate,
                   });
                 }
@@ -458,12 +509,12 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
             />
           </div>
 
-          {/* Right: Lobby setup OR Live Interactive Trinity Montessori Table */}
+          {/* Right: Lobby setup OR Live Interactive Trinity Montessori Photo Table */}
           <div className="live-panel-col">
             {phase === 'lobby' || phase === 'connecting' ? (
               <div className="live-lobby-card">
                 <div className="live-lobby-eyebrow">
-                  {topic.badge} · {topic.durationLabel}
+                  {topic.badge} · {topic.durationLabel} · 強制完整句訓練
                 </div>
                 <h3 className="live-lobby-title">{topic.titleEn}</h3>
                 <p className="live-lobby-desc">{topic.syllabusFocusZh}</p>
@@ -502,16 +553,23 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
                 )}
 
                 <div className="trinity-preview-table">
-                  <div className="trinity-preview-label">今次面試互動圖卡（點圖可預聽英式發音）：</div>
+                  <div className="trinity-preview-label">
+                    今次面試實景相片圖卡（Nano Banana 真實相片 · 點圖可預聽英式讀音）：
+                  </div>
                   <div className="trinity-cards-grid compact">
                     {topic.visualItems.map((it) => (
                       <button
                         key={it.id}
                         type="button"
-                        className="trinity-card-btn"
+                        className="trinity-card-btn photo-mode"
                         onClick={() => handleTapVisualItem(it)}
                       >
-                        <span className="trinity-card-emoji">{it.emoji}</span>
+                        <img
+                          src={`/assets/cards/trinity_${it.id}.webp`}
+                          alt={it.labelEn}
+                          className="trinity-card-photo"
+                          loading="eager"
+                        />
                         <span className="trinity-card-en">{it.labelEn}</span>
                       </button>
                     ))}
@@ -519,7 +577,7 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
                 </div>
 
                 <div className="trinity-parent-tip">
-                  <strong>💡 家長備試小貼士：</strong> {topic.parentTipZh}
+                  <strong>📝 完整句訓練模式已開啟：</strong> 如果小朋友只答單字（例如只答 &quot;Five&quot; / &quot;Red&quot;），Miss Emma 會即刻溫柔要求佢講完整句（例如 &quot;I am five years old.&quot;）先過下一題！
                 </div>
 
                 {errorMsg && <div className="live-error-banner">{errorMsg}</div>}
@@ -539,7 +597,10 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
               <div className="live-active-card">
                 <div className="trinity-live-header">
                   <span className="trinity-turn-pill">
-                    💬 第 {Math.max(1, turnNumber)} / {topic.targetTurns} 輪
+                    💬 第 {Math.min(topic.targetTurns, turnNumber + 1)} / {topic.targetTurns} 題
+                  </span>
+                  <span className="trinity-turn-pill star-pill">
+                    ⭐ 完整句：{fullSentenceCount}
                   </span>
                   <span className="trinity-timer-pill">
                     ⏱️ {mins}:{secs}
@@ -556,10 +617,18 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
                   </button>
                 </div>
 
-                {/* Interactive Montessori Table Visual Cue Board (Supports TPR Point/Tap!) */}
+                {/* Target Full Sentence Banner when Miss Emma prompts child to speak a complete sentence! */}
+                {targetFullSentence && (
+                  <div className="full-sentence-coach-banner" role="status">
+                    <span className="fsc-label">📝 請跟 Miss Emma 講完整英文句子：</span>
+                    <strong className="fsc-sentence font-en">{targetFullSentence}</strong>
+                  </div>
+                )}
+
+                {/* Interactive Montessori Real Photo Cue Board */}
                 <div className="trinity-table-panel">
                   <div className="trinity-table-hint">
-                    👆 小朋友可以直接講英文，亦可以按 Miss Emma 指令輕點物件！
+                    👆 望住實景相片用完整英文句答 Miss Emma，亦可以按指令輕點相片！
                   </div>
                   <div className="trinity-cards-grid">
                     {topic.visualItems.map((it) => {
@@ -568,10 +637,15 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
                         <button
                           key={it.id}
                           type="button"
-                          className={`trinity-card-btn ${isHi ? 'highlighted' : ''}`}
+                          className={`trinity-card-btn photo-mode ${isHi ? 'highlighted' : ''}`}
                           onClick={() => handleTapVisualItem(it)}
                         >
-                          <span className="trinity-card-emoji">{it.emoji}</span>
+                          <img
+                            src={`/assets/cards/trinity_${it.id}.webp`}
+                            alt={it.labelEn}
+                            className="trinity-card-photo"
+                            loading="eager"
+                          />
                           {showCardLabels && (
                             <span className="trinity-card-en">
                               {it.labelEn}
@@ -599,10 +673,17 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
 
                 {errorMsg && <div className="live-error-banner">{errorMsg}</div>}
 
-                {/* Hands-free mic bar + gentle helper buttons */}
                 <div className="live-controls-bar">
                   <div className="live-mic-meter" title={activeMicLabel || '麥克風'}>
-                    <span>{isMuted ? '🔇 已靜音' : isListening ? '🎙️ 免撳掣收音中' : '🔊 Miss Emma 講緊'}</span>
+                    <span>
+                      {isMuted
+                        ? '🔇 已靜音'
+                        : isThinking
+                          ? '⚡ Miss Emma 回應緊…'
+                          : isListening
+                            ? '🎙️ 免撳掣收音中'
+                            : '🔊 Miss Emma 講緊'}
+                    </span>
                     <div className="live-mic-track">
                       <div
                         className="live-mic-fill"
@@ -634,10 +715,10 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
                       disabled={turnBusyRef.current}
                       onClick={() => {
                         playWoodTap();
-                        void executeTrinityTurn({ textInput: '(Child needs a gentle hint / easier choice)' });
+                        void executeTrinityTurn({ textInput: '(Child needs a gentle hint / full sentence model)' });
                       }}
                     >
-                      💡 俾提示
+                      💡 俾示範句
                     </button>
                     <button
                       type="button"
@@ -647,7 +728,7 @@ export const TrinityExamStage: React.FC<TrinityExamStageProps> = ({
                         stopSession();
                         setPhase('summary');
                         setSummaryText(
-                          '模擬練習已結束！多同 Miss Emma 輕鬆傾幾分鐘，小朋友好快就會慣咗用英文自然應對！'
+                          '模擬練習已結束！多同 Miss Emma 練習講完整英文句子，小朋友好快就會自然流利應對！'
                         );
                       }}
                     >

@@ -10,7 +10,7 @@ import {
   stopEnglishHtmlAudio,
 } from '../lib/englishTutor';
 import { playChimeGood, playWoodTap } from '../lib/audio';
-import { resolvePicUrl } from './WordPictureReveal';
+import { resolveWordPhotoUrl } from './WordPictureReveal';
 
 export interface EnglishWordEntry {
   word: string;
@@ -36,8 +36,8 @@ interface EnglishSelfStudyStageProps {
  * Clean Montessori English Self-Study Mode:
  * - Whole word displayed cleanly FIRST (never auto-reads on card open!).
  * - On-demand Synthetic Phonics sound buttons (dot / dash / split-arch) + slow Blend sequence.
- * - Real picture hidden by default until parent/child taps reveal.
- * - Adjustable British English speed (0.75x slow / 1.0x normal).
+ * - Real Nano Banana photograph hidden by default until parent/child taps reveal.
+ * - Adjustable British English speed (1.0x standard / 1.15x brisk / 0.85x slow).
  * - Zero beads, zero distracting quizzes.
  */
 export const EnglishSelfStudyStage: React.FC<EnglishSelfStudyStageProps> = ({
@@ -51,7 +51,7 @@ export const EnglishSelfStudyStage: React.FC<EnglishSelfStudyStageProps> = ({
   const [idx, setIdx] = useState(0);
   const [showPhonicsSplit, setShowPhonicsSplit] = useState(false);
   const [showPicture, setShowPicture] = useState(false);
-  const [speechRate, setSpeechRate] = useState<number>(0.85);
+  const [speechRate, setSpeechRate] = useState<number>(1.0);
   const [activeChunkIdx, setActiveChunkIdx] = useState<number | null>(null);
   const [activeSoundKey, setActiveSoundKey] = useState<string | null>(null);
   const [isBlending, setIsBlending] = useState(false);
@@ -82,7 +82,11 @@ export const EnglishSelfStudyStage: React.FC<EnglishSelfStudyStageProps> = ({
 
   if (!entry) return null;
 
-  const picSrc = resolvePicUrl(entry.picUrl || null);
+  const picSrc = resolveWordPhotoUrl(entry.word, {
+    meaning: entry.meaningZh,
+    lang: 'en',
+    existingPicUrl: entry.picUrl,
+  });
 
   const handleSpeakWhole = async () => {
     abortBlendRef.current = true;
@@ -113,7 +117,7 @@ export const EnglishSelfStudyStage: React.FC<EnglishSelfStudyStageProps> = ({
     abortBlendRef.current = true;
     setIsBlending(false);
     setActiveChunkIdx(chunkIdx);
-    await playPurePhoneme(soundKey, Math.min(1.0, speechRate + 0.08));
+    await playPurePhoneme(soundKey, Math.min(1.08, speechRate + 0.05));
     setActiveChunkIdx(null);
   };
 
@@ -158,10 +162,10 @@ export const EnglishSelfStudyStage: React.FC<EnglishSelfStudyStageProps> = ({
             className="speed-pill-btn"
             onClick={() => {
               playWoodTap();
-              setSpeechRate((r) => (r < 0.9 ? 1.0 : 0.78));
+              setSpeechRate((r) => (r >= 1.1 ? 0.85 : r < 0.95 ? 1.0 : 1.15));
             }}
           >
-            {speechRate < 0.9 ? '🐢 慢速 (0.78×)' : '🐇 標準英式'}
+            {speechRate >= 1.1 ? '⚡ 快速 (1.15×)' : speechRate < 0.95 ? '🐢 慢速 (0.85×)' : '🐇 標準英式'}
           </button>
           {onSwitchToAiTeacher && (
             <button

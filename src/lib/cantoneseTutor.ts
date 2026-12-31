@@ -642,8 +642,8 @@ export class HandsFreeCantoneseEngine {
             }
             const spokeMs = now - this.speechStartedAt;
             const silentMs = now - this.lastVoiceAt;
-            // Snappy 520ms silence cutoff (after >= 260ms speech) for instant responsiveness!
-            if ((spokeMs >= 260 && silentMs >= 520) || spokeMs >= 5500) {
+            // Ultra-snappy 350ms silence cutoff (after >= 220ms speech) for brisk conversational pace!
+            if ((spokeMs >= 220 && silentMs >= 350) || spokeMs >= 5500) {
               if (this.recorder && this.recorder.state === 'recording') {
                 this.listeningEnabled = false;
                 try {

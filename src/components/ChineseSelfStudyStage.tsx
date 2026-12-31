@@ -267,18 +267,16 @@ export const ChineseSelfStudyStage: React.FC<ChineseSelfStudyStageProps> = ({
               )}
 
               <div className="live-card-meta-actions">
-                {(currentEntry.picUrl || currentEntry.swatch) && (
-                  <button
-                    className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
-                    onClick={() => {
-                      playWoodTap();
-                      setShowPicture((v) => !v);
-                    }}
-                  >
-                    <PictureFrameIcon size={16} />
-                    {showPicture ? '收起圖片' : '睇圖片解釋'}
-                  </button>
-                )}
+                <button
+                  className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
+                  onClick={() => {
+                    playWoodTap();
+                    setShowPicture((v) => !v);
+                  }}
+                >
+                  <PictureFrameIcon size={16} />
+                  {showPicture ? '收起實景圖' : '睇實景圖解釋'}
+                </button>
               </div>
             </div>
 
@@ -296,8 +294,8 @@ export const ChineseSelfStudyStage: React.FC<ChineseSelfStudyStageProps> = ({
               </span>
             </button>
 
-            {/* Hidden-by-default Picture Explanation */}
-            {showPicture && (currentEntry.picUrl || currentEntry.swatch) && (
+            {/* Hidden-by-default Real Nano Banana Photo Explanation */}
+            {showPicture && (
               <WordPictureCard
                 picUrl={currentEntry.picUrl}
                 swatch={currentEntry.swatch}

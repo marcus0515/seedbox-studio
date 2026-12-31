@@ -23,7 +23,7 @@ import {
 } from './RealisticTeacherStage';
 import type { TeacherMood } from './AnimatedTeacherAvatar';
 import type { EnglishWordEntry } from './EnglishSelfStudyStage';
-import { resolvePicUrl } from './WordPictureReveal';
+import { resolveWordPhotoUrl } from './WordPictureReveal';
 
 export interface EnglishLiveDeck {
   id: string;
@@ -55,8 +55,8 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
   onExit,
 }) => {
   const [phase, setPhase] = useState<'lobby' | 'connecting' | 'live' | 'summary'>('lobby');
-  const [speechRate, setSpeechRate] = useState<number>(0.88);
-  const speechRateRef = useRef(0.88);
+  const [speechRate, setSpeechRate] = useState<number>(1.08);
+  const speechRateRef = useRef(1.08);
   useEffect(() => {
     speechRateRef.current = speechRate;
   }, [speechRate]);
@@ -141,7 +141,7 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
       setGesture('listen');
       setIsListening(true);
       engineRef.current?.beginListening();
-    }, 200);
+    }, 60);
   }, []);
 
   const speakPreset = useCallback(async (presetId: EnglishVoicePresetId) => {
@@ -558,7 +558,13 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
     });
   };
 
-  const picSrc = currentEntry ? resolvePicUrl(currentEntry.picUrl || null) : null;
+  const picSrc = currentEntry
+    ? resolveWordPhotoUrl(currentEntry.word, {
+        meaning: currentEntry.meaningZh,
+        lang: 'en',
+        existingPicUrl: currentEntry.picUrl,
+      })
+    : null;
 
   return (
     <div className="live-tutor-page">
@@ -586,10 +592,10 @@ export const LiveEnglishTutorStage: React.FC<LiveEnglishTutorStageProps> = ({
             className="speed-pill-btn"
             onClick={() => {
               playWoodTap();
-              setSpeechRate((r) => (r < 0.95 ? 1.0 : 0.84));
+              setSpeechRate((r) => (r >= 1.15 ? 0.92 : r < 1.0 ? 1.08 : 1.18));
             }}
           >
-            {speechRate < 0.95 ? '🐢 慢速 (0.84×)' : '🐇 標準英式'}
+            {speechRate >= 1.15 ? '⚡ 快速流利' : speechRate < 1.0 ? '🐢 慢速清晰' : '🐇 標準活潑'}
           </button>
           {onSwitchToSelfStudy && (
             <button

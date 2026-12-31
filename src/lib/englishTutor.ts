@@ -228,6 +228,8 @@ export interface TrinityTurnRequest {
   visualItems: { id: string; labelEn: string; count?: number; pluralNote?: string }[];
   turnNumber: number;
   targetTurns: number;
+  requireFullSentence?: boolean;
+  expectedFullSentence?: string;
   history: { role: 'teacher' | 'child'; text: string }[];
   audioBase64?: string;
   audioMime?: string;
@@ -238,6 +240,8 @@ export interface TrinityTurnRequest {
 export interface TrinityTurnDecision {
   childHeard: string;
   understood: boolean;
+  needsFullSentence?: boolean;
+  targetFullSentence?: string;
   replyEnglish: string;
   mood: TeacherMood;
   gesture: TeacherGesture;
