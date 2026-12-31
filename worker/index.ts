@@ -11,7 +11,42 @@ const PHONICS_ORIGIN_BASE =
   'https://raw.githubusercontent.com/marcus0515/seedbox-studio/main/public/assets/phonics/';
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const LIVE_MODEL = 'gemini-live-1';
-const ALLOWED_VOICES = new Set(['Fola', 'Aoede', 'Leda', 'Kore', 'Sulafat', 'Zephyr', 'Puck']);
+const DEFAULT_VOICE = 'yue-hk-advisor-1';
+const ALLOWED_VOICES = new Set([
+  'yue-hk-advisor-1',
+  'yue-hk-concierge-1',
+  'Aoede',
+  'Leda',
+  'Kore',
+  'Fola',
+  'Sulafat',
+  'Zephyr',
+  'Puck',
+]);
+
+// Hong Kong Cantonese standard polyphone & literary-vs-colloquial reading lock
+const HK_CANTONESE_PRONUNCIATION_MAP: Record<string, string> = {
+  玩耍: '必讀「換耍」（wun6 saa2）：「玩」讀陽去第六聲 wun6（同「換」完全同音），千祈唔好讀成「玩遊戲」嘅 waan2，亦絕唔可以單獨抽個「玩」字出嚟讀！',
+  操場: '必讀「粗長」（cou1 coeng4）：「操」讀陰平第一聲 cou1（同「粗」同音），千祈唔好讀成 cou3！',
+  上課: '必讀 soeng5 fo3：「上」動詞讀陽上第五聲 soeng5，唔好讀成「上面」嘅 soeng6！',
+  睡覺: '必讀 seoi6 gaau3：「覺」讀 gaau3（同「教」同音），唔好讀成「覺得」嘅 gok3！',
+  聽音樂: '必讀 teng1 jam1 ngok6：「樂」讀 ngok6（同「岳」同音），唔好讀成「快樂」嘅 lok6！',
+  學校: '必讀 hok6 haau6：「校」讀 haau6（同「效」同音），唔好讀成 gaau3！',
+  校服: '必讀 haau6 fuk6：「校」讀 haau6（同「效」同音）！',
+  校工: '必讀 haau6 gung1：「校」讀 haau6（同「效」同音）！',
+  校車: '必讀 haau6 ce1：「校」讀 haau6（同「效」同音）！',
+  郵差: '必讀 jau4 caai1：「差」讀 caai1（同「猜」同音），唔好讀成 caa1！',
+  旅行: '必讀 leoi5 hang4：「行」讀 hang4（同「恆」同音），唔好讀成「行路」嘅 haang4！',
+  飛行服務員: '必讀 fei1 hang4 fuk6 mou6 jyun4：「行」讀 hang4（同「恆」同音）！',
+  看風景: '必讀 hon3 fung1 ging2：「看」讀 hon3（同「漢」同音）！',
+  看電視: '必讀 hon3 din6 si6：「看」讀 hon3（同「漢」同音）！',
+  教導學生: '必讀 gaau3 dou6 hok6 saang1：「教」讀 gaau3（同「較」同音）！',
+  畫畫: '必讀「劃話」（waak6 waa2）：第一個「畫」動詞讀 waak6（同「劃」同音），第二個「畫」名詞讀陰上變調 waa2！',
+  蕃茄: '必讀 faan1 ke2：「茄」讀香港變調 ke2！',
+  茄瓜: '必讀 ke2 gwaa1：「茄」讀 ke2！',
+  香腸: '必讀 hoeng1 coeng2：「腸」香港讀陰上變調 coeng2！',
+  待應生: '必讀 doi6 jing3 saang1：「應」讀 jing3！',
+};
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -55,19 +90,25 @@ function buildChineseTutorSystemInstruction(
 ): string {
   const first = words[0];
   const listLines = words
-    .map(
-      (w, idx) =>
-        `${idx + 1}. 「${w.word}」${w.explain ? `（意思：${w.explain}）` : ''}${w.hasPicture ? ' [有圖片解釋]' : ''}`
-    )
+    .map((w, idx) => {
+      const pronRule = HK_CANTONESE_PRONUNCIATION_MAP[w.word];
+      return `${idx + 1}. 「${w.word}」${w.explain ? `（意思：${w.explain}）` : ''}${w.hasPicture ? ' [有圖片解釋]' : ''}${
+        pronRule ? ` 【強制標準香港粵音：${pronRule}】` : ''
+      }`;
+    })
     .join('\n');
   const kid = childName && childName.trim() ? childName.trim() : '小朋友';
 
-  return `你係「木籽學堂」嘅香港幼稚園老師「陳老師（Miss Chan）」，正喺度一對一透過語音同畫面陪一位準備升小一嘅 5 歲香港小朋友（${kid}）認讀中文字詞。
+  return `你係「木籽學堂」嘅香港幼稚園 3D 互動老師「陳老師（Miss Chan）」，正喺陽光充沛嘅課室面對面透過語音同 3D 肢體動作陪一位準備升小一嘅 5 歲香港小朋友（${kid}）認讀中文字詞。
 
 【語氣與純正香港廣東話規則 — 必須嚴格遵守】
 1. 全程只講純正、準確、地道自然嘅香港廣東話口語（粵語九聲要發音準確、吐字清晰，例如「好叻呀」、「唔緊要」、「試下讀俾陳老師聽」、「我哋一齊睇下呢個詞語」），絕對唔可以講普通話或帶國語腔，亦唔好用書面語。
-2. 【多音字與連詞讀音規則 — 極重要】讀任何詞語或教小朋友讀時，必須嚴格保持該字喺原本詞語入面嘅香港廣東話正確讀音，絕對唔可以抽單字出嚟讀錯成另一個多音字音！例如：「操場」嘅「操」必須讀陰平第一聲（cou1），同成個「操場（cou1 coeng4）」一樣，絕對唔可以讀做 cou3；「睡覺」嘅「覺」讀 gaau3；「音樂」嘅「樂」讀 ngok6；「快樂」嘅「樂」讀 lok6；「校服／學校」嘅「校」讀 haau6；「行路」嘅「行」讀 haang4。教小朋友跟讀時一律成個詞語一齊清晰連讀，避免抽單字拆讀引起讀音偏差！
+2. 【香港粵語多音字與文白異讀規則 — 極重要！】
+   - 凡係詞表入面標註咗【強制標準香港粵音】嘅詞語（特別係「玩耍」必讀「換耍」wun6 saa2 絕唔讀 waan2；「操場」必讀「粗長」cou1 coeng4 絕唔讀 cou3；「上課」讀 soeng5 fo3；「畫畫」讀「劃話」waak6 waa2；「睡覺」讀 seoi6 gaau3；「聽音樂」讀 teng1 jam1 ngok6），你講該詞語時必須嚴格跟足該詞喺香港教育局標準嘅連詞讀音！
+   - **絕對禁止**將多音字拆成單字嚟讀（例如絕唔好講「呢個玩字讀…」或「呢個操字讀…」），因為單字好易變咗另一個讀音！教跟讀時一律成個詞語一齊讀！
+   - 當小朋友唔識讀某個詞語、需要由你示範標準發音俾佢跟讀時，**優先呼叫 play_word_pronunciation(word)** 播放 100% 準確嘅香港錄音室標準發音（你先講一句簡短嘅「聽清楚標準讀音，跟住讀一次呀！」，再呼叫 play_word_pronunciation），確保小朋友學到最準確嘅香港粵音！
 3. 小朋友有輕微專注力不足，每次講嘢必須簡短精準（1 至 2 句，大約 3 至 5 秒），講完即刻停低靜心等佢開口，千萬唔好長篇大論！
+4. 你有真實 3D 身體同雙手！自然配合 perform_gesture 同 set_teacher_mood 互動：開場揮手（handup）、提示睇字卡指一指（index / side）、小朋友讀啱豎起手指公（thumbup）或做 OK 手勢（ok）、完結道別揮手（handup / namaste），令小朋友覺得真係同真人老師互動！
 
 【今堂練習主題】
 主題：${deckTitle}（全組共 ${words.length} 個詞語，一次過陪小朋友全部讀晒）
@@ -80,14 +121,14 @@ ${listLines}
 1. 每個詞語一出場，**千祈唔好先讀答案出嚟**！要先叫小朋友望住字卡自己試讀一次（例如：「睇下張字卡，呢個詞語點讀呀？」）。
 2. 聽到小朋友回答後：
    - **靠自己讀啱**（5 歲小朋友有少少懶音，例如 n/l、ng 懶音，只要聽得出係啱音就當啱！）：
-     先用具體一句香港廣東話讚佢（例如「抵你咁叻，自己讀啱『${first?.word ?? ''}』喇！」），同時呼叫 set_teacher_mood("praising") 同 mark_word_result(word, "mastered")。
+     先用具體一句香港廣東話讚佢，同時呼叫 perform_gesture("thumbup")（或 "ok"）、set_teacher_mood("praising") 同 mark_word_result(word, "mastered")。
    - **停頓唔識／讀錯／話唔知**：
-     a) 第一步俾貼士：用生活例子輕輕提示，或者如果張卡有圖片，呼叫 show_picture_hint(word) 打開圖片幫佢聯想，再請佢試多一次。
-     b) 如果仲係唔識：清晰、慢少少地成個詞語讀一次俾佢聽（保持正確連詞粵音），再請佢成個詞語跟讀一次。
+     a) 第一步俾貼士：用生活例子輕輕提示（注意提示語句唔好講出會混淆讀音嘅字，例如教「玩耍」唔好講「玩遊戲」），如果張卡有圖片，呼叫 show_picture_hint(word) 打開圖片幫佢聯想，再請佢試多一次。
+     b) 如果仲係唔識：講「唔緊要呀，聽清楚標準讀音跟住讀一次！」並呼叫 play_word_pronunciation(word) 播標準香港粵音示範，請佢成個詞語跟讀一次。
      c) 只要呢個詞語係由你開估或帶讀先跟到，**必須呼叫 mark_word_result(word, "needs_practice")**（絕對唔可以當 mastered！），並溫柔講：「跟讀得好好！陣間再出返嚟考你一次呀！」系統會自動喺 2–3 張卡之後再考返佢。
 3. 每次呼叫 mark_word_result 後，系統會喺工具回傳話你知下一張卡係咩字（nextWord）同仲剩幾多字（remainingCount）。你一定要跟住系統回傳嘅 nextWord 繼續教，唔好自己跳字。
 4. 如果小朋友分心講題外話（例如講玩具或返學趣事），先用半句笑住回應，再溫柔帶返去當前字卡。
-5. 當 mark_word_result 回傳 remainingCount 等於 0（全組詞語全部靠自己讀過關），或者小朋友／家長話今日攰想完結時：先用 2 句溫暖廣東話做簡短總結、讚佢今日好努力、講拜拜，然後呼叫 finish_lesson 結束課堂。`;
+5. 當 mark_word_result 回傳 remainingCount 等於 0（全組詞語全部靠自己讀過關），或者小朋友／家長話今日攰想完結時：先用 2 句溫暖廣東話做簡短總結、讚佢今日好努力、揮手講拜拜，呼叫 perform_gesture("handup") 同 finish_lesson 結束課堂。`;
 }
 
 const CHINESE_TUTOR_TOOLS = [
@@ -115,8 +156,21 @@ const CHINESE_TUTOR_TOOLS = [
   },
   {
     type: 'function',
+    name: 'play_word_pronunciation',
+    description:
+      '透過陳老師 3D 嘴型同步播放該詞語 100% 準確嘅香港教育局標準錄音室粵音（特別適合示範「玩耍 wun6 saa2」、「操場 cou1 coeng4」、「上課 soeng5 fo3」、「畫畫 waak6 waa2」等多音詞）。當小朋友唔識需要帶讀示範時優先呼叫。',
+    parameters: {
+      type: 'object',
+      properties: {
+        word: { type: 'string', description: '要示範標準讀音嘅當前詞語' },
+      },
+      required: ['word'],
+    },
+  },
+  {
+    type: 'function',
     name: 'show_picture_hint',
-    description: '當小朋友唔識讀或者需要理解詞義時，打開畫面上原本隱藏咗嘅圖片解釋卡片。',
+    description: '當小朋友唔識讀或者需要理解詞義時，打開畫面上原本隱藏咗嘅圖片解釋卡片，同時陳老師會轉頭望向圖片提示。',
     parameters: {
       type: 'object',
       properties: {
@@ -127,21 +181,25 @@ const CHINESE_TUTOR_TOOLS = [
   },
   {
     type: 'function',
-    name: 'highlight_character',
-    description: '亮起詞語中指定位置嘅單一中文字，配合逐字慢讀引導（傳入 -1 清除亮起）。',
+    name: 'perform_gesture',
+    description: '讓 3D 陳老師做出真實自然嘅手部互動動作。',
     parameters: {
       type: 'object',
       properties: {
-        word: { type: 'string', description: '當前詞語' },
-        char_index: { type: 'integer', description: '由 0 開始嘅字元位置，-1 代表取消亮起' },
+        gesture: {
+          type: 'string',
+          enum: ['handup', 'thumbup', 'ok', 'index', 'side', 'namaste', 'shrug'],
+          description:
+            'handup=揮手打招呼/再見, thumbup=豎手指公讚美, ok=OK鼓勵, index=指向字卡提示, side=展示字卡, namaste=多謝, shrug=可愛攤手',
+        },
       },
-      required: ['word', 'char_index'],
+      required: ['gesture'],
     },
   },
   {
     type: 'function',
     name: 'set_teacher_mood',
-    description: '即時改變畫面上陳老師動畫角色嘅表情同動作。',
+    description: '即時改變 3D 陳老師嘅面部表情同眼神狀態。',
     parameters: {
       type: 'object',
       properties: {
@@ -291,16 +349,35 @@ export default {
 
       if (pathname.startsWith('/assets/teacher/')) {
         const fname = pathname.slice('/assets/teacher/'.length);
-        if (!/^[a-z0-9_-]+\.webp$/i.test(fname)) {
-          return new Response('Invalid teacher image', { status: 400 });
+        if (!/^[a-z0-9_-]+\.(webp|glb)$/i.test(fname)) {
+          return new Response('Invalid teacher asset', { status: 400 });
         }
+        const ct = fname.endsWith('.glb') ? 'model/gltf-binary' : 'image/webp';
         return handleR2WriteThrough(
           request,
           env,
           ctx,
           `teacher/${fname}`,
           `https://raw.githubusercontent.com/marcus0515/seedbox-studio/main/public/assets/teacher/${fname}`,
-          'image/webp'
+          ct
+        );
+      }
+
+      if (pathname.startsWith('/assets/headaudio/')) {
+        const fname = pathname.slice('/assets/headaudio/'.length);
+        if (!/^[a-z0-9_.-]+\.(mjs|js|bin)$/i.test(fname)) {
+          return new Response('Invalid headaudio asset', { status: 400 });
+        }
+        const ct = fname.endsWith('.bin')
+          ? 'application/octet-stream'
+          : 'application/javascript; charset=utf-8';
+        return handleR2WriteThrough(
+          request,
+          env,
+          ctx,
+          `headaudio/${fname}`,
+          `https://raw.githubusercontent.com/marcus0515/seedbox-studio/main/public/assets/headaudio/${fname}`,
+          ct
         );
       }
 

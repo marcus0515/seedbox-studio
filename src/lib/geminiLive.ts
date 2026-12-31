@@ -168,6 +168,8 @@ export class LiveTeacherClient {
   private meterStream: MediaStream | null = null;
   private audioEl: HTMLAudioElement | null = null;
   private audioCtx: AudioContext | null = null;
+  private ownsAudioCtx = true;
+  private externalSpeechTap: AudioNode | null = null;
   private micAnalyser: AnalyserNode | null = null;
   private remoteAnalyser: AnalyserNode | null = null;
   private micBuf: Uint8Array<ArrayBuffer> | null = null;
@@ -209,6 +211,8 @@ export class LiveTeacherClient {
       micDeviceId?: string;
       transportPreference?: LiveTransportMode;
       audioElement: HTMLAudioElement;
+      externalAudioCtx?: AudioContext | null;
+      externalSpeechTap?: AudioNode | null;
     },
     callbacks: LiveTeacherCallbacks
   ): Promise<void> {
@@ -216,17 +220,27 @@ export class LiveTeacherClient {
     this.muted = false;
     this.chunksSent = 0;
     this.audioEl = params.audioElement;
+    this.externalSpeechTap = params.externalSpeechTap ?? null;
     this.remoteAttached = false;
     this.transcripts.clear();
     this.callbacks = callbacks;
 
     // 1. Unlock Web Audio context inside the user tap gesture (mandatory on iOS/iPad Safari & Chrome)
-    const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtx) {
-      this.audioCtx = new AudioCtx();
+    if (params.externalAudioCtx) {
+      this.audioCtx = params.externalAudioCtx;
+      this.ownsAudioCtx = false;
       if (this.audioCtx.state === 'suspended') {
         await this.audioCtx.resume().catch(() => {});
+      }
+    } else {
+      const AudioCtx =
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        this.audioCtx = new AudioCtx();
+        this.ownsAudioCtx = true;
+        if (this.audioCtx.state === 'suspended') {
+          await this.audioCtx.resume().catch(() => {});
+        }
       }
     }
 
@@ -555,11 +569,16 @@ export class LiveTeacherClient {
         await this.audioCtx.resume().catch(() => {});
       }
 
-      // Remote 24kHz PCM playback -> remoteAnalyser -> destination (drives 60fps 3D lip-sync!)
+      // Remote 24kHz PCM playback -> remoteAnalyser -> destination (+ HeadAudio 3D visemes!)
       this.remoteAnalyser = this.audioCtx.createAnalyser();
       this.remoteAnalyser.fftSize = 512;
       this.remoteAnalyser.smoothingTimeConstant = 0.55;
       this.remoteAnalyser.connect(this.audioCtx.destination);
+      if (this.externalSpeechTap) {
+        try {
+          this.remoteAnalyser.connect(this.externalSpeechTap);
+        } catch {}
+      }
       this.remoteBuf = new Uint8Array(new ArrayBuffer(this.remoteAnalyser.frequencyBinCount));
       this.remoteAttached = true;
       this.nextPlayTime = this.audioCtx.currentTime;
@@ -895,12 +914,16 @@ export class LiveTeacherClient {
         this.audioEl.srcObject = null;
       } catch {}
     }
-    if (this.audioCtx) {
+    try {
+      this.remoteAnalyser?.disconnect();
+    } catch {}
+    if (this.audioCtx && this.ownsAudioCtx) {
       try {
         void this.audioCtx.close();
       } catch {}
-      this.audioCtx = null;
     }
+    this.audioCtx = null;
+    this.externalSpeechTap = null;
     this.micAnalyser = null;
     this.remoteAnalyser = null;
     this.remoteAttached = false;

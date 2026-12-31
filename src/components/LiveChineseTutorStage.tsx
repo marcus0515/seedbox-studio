@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { playChimeGood, playVoiceKey, playWoodTap } from '../lib/audio';
+import { getAudioUrl, playChimeGood, playVoiceKey, playWoodTap } from '../lib/audio';
 import {
   fetchLiveStatus,
   listAudioInputDevices,
@@ -10,6 +10,11 @@ import {
 } from '../lib/geminiLive';
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
 import { AnimatedTeacherAvatar, type TeacherMood } from './AnimatedTeacherAvatar';
+import {
+  Teacher3DStage,
+  type Teacher3DStageHandle,
+  type TeacherGestureName,
+} from './Teacher3DStage';
 import type { ZhWordEntry } from './ChineseReadingStage';
 import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
 
@@ -98,6 +103,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
 
   const clientRef = useRef<LiveTeacherClient | null>(null);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const teacher3DRef = useRef<Teacher3DStageHandle | null>(null);
   const queueRef = useRef<string[]>([]);
   const trackersRef = useRef<Record<string, WordTracker>>({});
   const currentWordRef = useRef<string>('');
@@ -282,6 +288,17 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
     }
   };
 
+  const playStandardWholeWord = useCallback(async (entry?: ZhWordEntry) => {
+    if (!entry) return false;
+    if (entry.audioKey && teacher3DRef.current) {
+      const url = getAudioUrl(entry.audioKey);
+      const played = await teacher3DRef.current.playStandardAudioUrl(url);
+      if (played) return true;
+    }
+    playVoiceKey(entry.audioKey, { text: entry.word, lang: 'yue' });
+    return true;
+  }, []);
+
   const handleToolCall = useCallback(
     async (call: LiveToolCall): Promise<Record<string, unknown>> => {
       lastActivityRef.current = Date.now();
@@ -295,16 +312,40 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         return { ok: true, mood: nextMood };
       }
 
+      if (call.name === 'perform_gesture') {
+        const g = String(call.arguments.gesture || 'handup') as TeacherGestureName;
+        const allowed: TeacherGestureName[] = ['handup', 'thumbup', 'ok', 'index', 'side', 'namaste', 'shrug'];
+        if (allowed.includes(g)) {
+          teacher3DRef.current?.playGesture(g, 2.5);
+        }
+        return { ok: true, gesture: g };
+      }
+
+      if (call.name === 'play_word_pronunciation') {
+        const reqWord = String(call.arguments.word || currentWordRef.current).trim();
+        const tracker = trackersRef.current[reqWord] || trackersRef.current[currentWordRef.current];
+        if (tracker?.entry) {
+          teacher3DRef.current?.lookAtChild();
+          await playStandardWholeWord(tracker.entry);
+          return { ok: true, playedStandardAudio: true, word: tracker.entry.word };
+        }
+        return { ok: false, word: reqWord };
+      }
+
       if (call.name === 'show_picture_hint') {
         setShowPicture(true);
         setMood('hinting');
+        teacher3DRef.current?.lookAtCard();
         return { ok: true, pictureVisible: true, word: currentWordRef.current };
       }
 
       if (call.name === 'highlight_character') {
         const idx = typeof call.arguments.char_index === 'number' ? Math.round(call.arguments.char_index) : -1;
         setHighlightedChar(idx);
-        if (idx >= 0) setMood('hinting');
+        if (idx >= 0) {
+          setMood('hinting');
+          teacher3DRef.current?.lookAtCard();
+        }
         return { ok: true, charIndex: idx };
       }
 
@@ -344,8 +385,10 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         if (result === 'mastered') {
           playChimeGood();
           setMood('praising');
+          teacher3DRef.current?.playGesture('thumbup', 2.6);
         } else {
           setMood('friendly');
+          teacher3DRef.current?.lookAtChild();
         }
 
         // Advance rolling mastery queue
@@ -390,6 +433,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         const reason = String(call.arguments.reason || 'all_mastered');
         const summary = typeof call.arguments.summary === 'string' ? call.arguments.summary : '';
         setMood('celebrating');
+        teacher3DRef.current?.playGesture('handup', 3.4);
         // Allow Miss Chan ~3.5s to finish her warm goodbye voice before closing WebRTC
         window.setTimeout(() => {
           void finishAndShowSummary(
@@ -402,7 +446,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
 
       return { ok: true };
     },
-    [finishAndShowSummary, selectedDeck]
+    [finishAndShowSummary, playStandardWholeWord, selectedDeck]
   );
 
   const startLiveLesson = async () => {
@@ -411,6 +455,10 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
     clearDemoTimers();
     setDemoRunning(false);
     setErrorMsg(null);
+
+    // Unlock 3D teacher's Web Audio context right inside the user tap gesture (mandatory on iPad Safari)
+    await teacher3DRef.current?.resumeAudio();
+    const audioBridge = teacher3DRef.current?.getAudioBridge();
 
     // Initialize rolling mastery trackers for EVERY word in the selected topic
     const initialTrackers: Record<string, WordTracker> = {};
@@ -461,6 +509,8 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
           micDeviceId: selectedMicId,
           transportPreference: 'ws-relay',
           audioElement: audioElRef.current,
+          externalAudioCtx: audioBridge?.audioCtx ?? null,
+          externalSpeechTap: audioBridge?.speechTapNode ?? null,
         },
         {
           onConnected: (transport, micLabel) => {
@@ -622,314 +672,312 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         </div>
       </header>
 
-      {/* PHASE 1: LOBBY / SETUP */}
-      {(phase === 'lobby' || phase === 'connecting') && (
-        <main className="live-lobby-grid">
-          <section className="live-lobby-teacher-card">
-            <AnimatedTeacherAvatar
-              mood={mood}
-              mouthLevel={mouthLevel}
-              micLevel={0}
-              isSpeaking={isSpeaking}
-              isListening={false}
-              isConnected={phase === 'connecting'}
-              statusLabel={phase === 'connecting' ? '正在接通東京專線…' : demoRunning ? '示範講嘢中…' : '陳老師（廣東話）'}
-            />
-            <div className="live-caption-bubble">{teacherCaption}</div>
-            {errorMsg && (
-              <div className="live-alert-box err" role="alert" style={{ width: '100%', textAlign: 'left' }}>
-                {errorMsg}
-              </div>
-            )}
-          </section>
-
-          <section className="live-lobby-setup-card">
-            <div className="live-setup-kicker">
-              {selectedDeck?.badge || '中文認讀'} · 全組 {activeWords.length} 個詞語一次讀晒
-            </div>
-            <h2>{selectedDeck?.label || '跟陳老師上堂'}</h2>
-            <p className="live-setup-sub">
-              撳一次開始就全程免撳掣！陳老師會先等小朋友自己試讀，唔識會幫手開圖片解釋再全詞帶讀，並自動喺 2–3 張卡後重溫，直至全組讀熟為止。
-            </p>
-
-            <div className="live-config-row">
-              <label className="live-field">
-                <span>選擇週次／主題</span>
-                <select
-                  className="wood-input"
-                  value={selectedDeckId}
-                  onChange={(e) => setSelectedDeckId(e.target.value)}
-                  disabled={phase === 'connecting'}
-                >
-                  {decks.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      [{d.badge}] {d.label}（{d.items.length} 字）
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="live-field">
-                <span>老師聲線（粵語）</span>
-                <select
-                  className="wood-input"
-                  value={voice}
-                  onChange={(e) => {
-                    const nextV = e.target.value;
-                    setVoice(nextV);
-                    if (keyConfigured) {
-                      void saveLiveConfig({ voice: nextV });
-                    }
-                  }}
-                  disabled={phase === 'connecting'}
-                >
-                  {VOICE_OPTIONS.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            {micDevices.length > 0 && (
-              <label className="live-field">
-                <span>收音麥克風（電腦有多個咪時請揀啱你講緊嘢嗰個）</span>
-                <select
-                  className="wood-input"
-                  value={selectedMicId}
-                  onChange={(e) => setSelectedMicId(e.target.value)}
-                  disabled={phase === 'connecting'}
-                >
-                  <option value="default">系統預設麥克風</option>
-                  {micDevices
-                    .filter((d) => d.deviceId && d.deviceId !== 'default')
-                    .map((d) => (
-                      <option key={d.deviceId} value={d.deviceId}>
-                        {d.label}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            )}
-
-            <div className="live-word-preview-strip">
-              {activeWords.map((w) => (
-                <span key={w.word} className="wood-chip">
-                  {w.word}
-                </span>
-              ))}
-            </div>
-
-            {errorMsg && (
-              <div className="live-alert-box err" role="alert">
-                {errorMsg}
-              </div>
-            )}
-
-            {keyChecking ? (
-              <div className="live-key-box">正在檢查 Gemini Live 連線設定…</div>
-            ) : !keyConfigured ? (
-              <div className="live-key-box">
-                <div className="live-key-header">
-                  <strong>第一步：貼上 Gemini API Key（只寫唔讀，安全存於你嘅雲端後端）</strong>
-                  <a
-                    href="https://aistudio.google.com/apikey"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="live-key-link"
+      {/* PERSISTENT INTERACTIVE 3D CLASSROOM STAGE (Lobby -> Connecting -> Live without reloading 3D rig!) */}
+      {phase !== 'summary' && (
+        <main className={`live-classroom-main phase-${phase}`}>
+          {/* Full Topic Set Mastery Strip (shown during live class) */}
+          {phase === 'live' && (
+            <div className="live-word-ribbon" aria-label="全組字詞掌握進度">
+              {activeWords.map((w) => {
+                const st = trackers[w.word]?.state || 'unseen';
+                const isCurrent = w.word === currentWord;
+                return (
+                  <span
+                    key={w.word}
+                    className={`live-ribbon-chip state-${st}${isCurrent ? ' current' : ''}`}
                   >
-                    去 Google AI Studio 免費拎 Key ↗
-                  </a>
-                </div>
-                <div className="live-key-input-row">
-                  <input
-                    type="password"
-                    className="wood-input"
-                    placeholder="貼上 Gemini API Key（AQ. 或 AIza 開頭）"
-                    value={apiKeyDraft}
-                    onChange={(e) => setApiKeyDraft(e.target.value)}
-                    autoComplete="off"
-                  />
-                  <button
-                    className="wood-btn primary sm"
-                    disabled={keySaving || apiKeyDraft.trim().length < 20}
-                    onClick={handleSaveApiKey}
-                  >
-                    {keySaving ? '驗證中…' : '測試並儲存'}
-                  </button>
-                </div>
-                {keyMessage && (
-                  <div className={`live-alert-box ${keyMessage.tone}`}>{keyMessage.text}</div>
-                )}
-              </div>
-            ) : (
-              <div className="live-start-cta-row">
-                <button
-                  className="wood-btn primary lg"
-                  disabled={phase === 'connecting'}
-                  onClick={startLiveLesson}
-                >
-                  {phase === 'connecting'
-                    ? '正在叫陳老師入課室…'
-                    : `開始跟陳老師上堂（${activeWords.length} 字免撳掣）`}
-                </button>
-                <span className="live-ready-hint">
-                  東京粵語專線已就緒 · 上堂時底部會有綠色收音條顯示麥克風音量
-                </span>
-              </div>
-            )}
-          </section>
-        </main>
-      )}
+                    {st === 'mastered' ? '✓ ' : st === 'reviewing' ? '↻ ' : ''}
+                    {w.word}
+                  </span>
+                );
+              })}
+            </div>
+          )}
 
-      {/* PHASE 2: LIVE HANDS-FREE CLASSROOM */}
-      {phase === 'live' && (
-        <main className="live-classroom-main">
-          {/* Full Topic Set Mastery Strip */}
-          <div className="live-word-ribbon" aria-label="全組字詞掌握進度">
-            {activeWords.map((w) => {
-              const st = trackers[w.word]?.state || 'unseen';
-              const isCurrent = w.word === currentWord;
-              return (
-                <span
-                  key={w.word}
-                  className={`live-ribbon-chip state-${st}${isCurrent ? ' current' : ''}`}
-                >
-                  {st === 'mastered' ? '✓ ' : st === 'reviewing' ? '↻ ' : ''}
-                  {w.word}
-                </span>
-              );
-            })}
-          </div>
-
-          <div className="live-split-board">
-            {/* LEFT: Animated Miss Chan + Live Speech Bubble */}
-            <aside className="live-teacher-pane">
-              <AnimatedTeacherAvatar
+          <div className={`live-split-board ${phase === 'live' ? 'is-live' : 'is-lobby'}`}>
+            {/* LEFT / TOP: Real Interactive 3D WebGL Miss Chan in Sunlit Montessori Classroom */}
+            <aside className="live-teacher-3d-pane">
+              <Teacher3DStage
+                ref={teacher3DRef}
                 mood={mood}
                 mouthLevel={mouthLevel}
-                micLevel={isMuted ? 0 : micLevel}
+                micLevel={phase === 'live' && !isMuted ? micLevel : 0}
                 isSpeaking={isSpeaking}
-                isListening={!isSpeaking && !isMuted}
-                isConnected={true}
+                caption={
+                  phase === 'connecting'
+                    ? '正在接通東京廣東話專線，陳老師即刻入課室…'
+                    : demoRunning
+                      ? teacherCaption
+                      : teacherCaption || '陳老師聽緊你讀呀！'
+                }
               />
-              <div className="live-transcript-box">
-                <div className="live-caption-bubble live">{teacherCaption || '陳老師聽緊你講嘢…'}</div>
-                {kidCaption && (
-                  <div className="live-kid-heard">
-                    <span>小朋友：</span>
-                    {kidCaption}
-                  </div>
-                )}
-              </div>
+              {phase === 'live' && kidCaption && (
+                <div className="live-kid-heard">
+                  <span>小朋友：</span>
+                  {kidCaption}
+                </div>
+              )}
+              {phase !== 'live' && errorMsg && (
+                <div className="live-alert-box err" role="alert" style={{ width: '100%', textAlign: 'left' }}>
+                  {errorMsg}
+                </div>
+              )}
             </aside>
 
-            {/* RIGHT: Clean Montessori Sandpaper Word Card */}
-            <section className="live-card-pane">
-              {currentEntry ? (
-                <div className="live-word-card">
-                  <div className="live-card-meta">
-                    {currentTracker && currentTracker.attempts > 0 ? (
-                      <span className="live-review-tag">重溫考驗 · 靠自己再讀一次！</span>
-                    ) : (
-                      <span className="live-prompt-tag">望住字卡，讀俾陳老師聽呀！</span>
-                    )}
-                    <div className="live-card-meta-actions">
-                      <button
-                        className="pic-toggle-btn"
-                        onClick={() => {
-                          playWoodTap();
-                          playVoiceKey(currentEntry.audioKey, { text: currentEntry.word, lang: 'yue' });
-                        }}
-                        title="播放錄音室標準香港廣東話示範"
+            {/* RIGHT / BOTTOM: Setup Panel (lobby/connecting) OR Giant Montessori Word Card (live) */}
+            {phase !== 'live' ? (
+              <section className="live-lobby-setup-card">
+                <div className="live-setup-kicker">
+                  {selectedDeck?.badge || '中文認讀'} · 全組 {activeWords.length} 個詞語一次讀晒
+                </div>
+                <h2>{selectedDeck?.label || '跟陳老師上堂'}</h2>
+                <p className="live-setup-sub">
+                  撳一次開始就全程免撳掣！3D 互動陳老師會望住你、揮手打招呼、聽你讀字點頭，唔識會指去字卡開圖片並用標準香港粵音帶讀。
+                </p>
+
+                <div className="live-config-row">
+                  <label className="live-field">
+                    <span>選擇週次／主題</span>
+                    <select
+                      className="wood-input"
+                      value={selectedDeckId}
+                      onChange={(e) => setSelectedDeckId(e.target.value)}
+                      disabled={phase === 'connecting'}
+                    >
+                      {decks.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          [{d.badge}] {d.label}（{d.items.length} 字）
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="live-field">
+                    <span>老師聲線（粵語）</span>
+                    <select
+                      className="wood-input"
+                      value={voice}
+                      onChange={(e) => {
+                        const nextV = e.target.value;
+                        setVoice(nextV);
+                        if (keyConfigured) {
+                          void saveLiveConfig({ voice: nextV });
+                        }
+                      }}
+                      disabled={phase === 'connecting'}
+                    >
+                      {VOICE_OPTIONS.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                {micDevices.length > 0 && (
+                  <label className="live-field">
+                    <span>收音麥克風（電腦有多個咪時請揀啱你講緊嘢嗰個）</span>
+                    <select
+                      className="wood-input"
+                      value={selectedMicId}
+                      onChange={(e) => setSelectedMicId(e.target.value)}
+                      disabled={phase === 'connecting'}
+                    >
+                      <option value="default">系統預設麥克風</option>
+                      {micDevices
+                        .filter((d) => d.deviceId && d.deviceId !== 'default')
+                        .map((d) => (
+                          <option key={d.deviceId} value={d.deviceId}>
+                            {d.label}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+
+                <div className="live-word-preview-strip">
+                  {activeWords.map((w) => (
+                    <span key={w.word} className="wood-chip">
+                      {w.word}
+                    </span>
+                  ))}
+                </div>
+
+                {errorMsg && (
+                  <div className="live-alert-box err" role="alert">
+                    {errorMsg}
+                  </div>
+                )}
+
+                {keyChecking ? (
+                  <div className="live-key-box">正在檢查 Gemini Live 連線設定…</div>
+                ) : !keyConfigured ? (
+                  <div className="live-key-box">
+                    <div className="live-key-header">
+                      <strong>第一步：貼上 Gemini API Key（只寫唔讀，安全存於你嘅雲端後端）</strong>
+                      <a
+                        href="https://aistudio.google.com/apikey"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="live-key-link"
                       >
-                        🔊 標準香港讀音
+                        去 Google AI Studio 免費拎 Key ↗
+                      </a>
+                    </div>
+                    <div className="live-key-input-row">
+                      <input
+                        type="password"
+                        className="wood-input"
+                        placeholder="貼上 Gemini API Key（AQ. 或 AIza 開頭）"
+                        value={apiKeyDraft}
+                        onChange={(e) => setApiKeyDraft(e.target.value)}
+                        autoComplete="off"
+                      />
+                      <button
+                        className="wood-btn primary sm"
+                        disabled={keySaving || apiKeyDraft.trim().length < 20}
+                        onClick={handleSaveApiKey}
+                      >
+                        {keySaving ? '驗證中…' : '測試並儲存'}
                       </button>
-                      {(currentEntry.picUrl || currentEntry.swatch) && (
+                    </div>
+                    {keyMessage && (
+                      <div className={`live-alert-box ${keyMessage.tone}`}>{keyMessage.text}</div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="live-start-cta-row">
+                    <button
+                      className="wood-btn primary lg"
+                      disabled={phase === 'connecting'}
+                      onClick={startLiveLesson}
+                    >
+                      {phase === 'connecting'
+                        ? '正在叫陳老師入課室…'
+                        : `開始跟陳老師上堂（${activeWords.length} 字免撳掣）`}
+                    </button>
+                    <span className="live-ready-hint">
+                      3D 實時互動課室 + 東京粵語專線已就緒 · 輕點陳老師可以互動打招呼
+                    </span>
+                  </div>
+                )}
+              </section>
+            ) : (
+              <section className="live-card-pane">
+                {currentEntry ? (
+                  <div className="live-word-card">
+                    <div className="live-card-meta">
+                      {currentTracker && currentTracker.attempts > 0 ? (
+                        <span className="live-review-tag">重溫考驗 · 靠自己再讀一次！</span>
+                      ) : (
+                        <span className="live-prompt-tag">望住字卡，讀俾陳老師聽呀！</span>
+                      )}
+                      <div className="live-card-meta-actions">
                         <button
-                          className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
+                          className="pic-toggle-btn"
                           onClick={() => {
                             playWoodTap();
-                            setShowPicture((v) => !v);
+                            void playStandardWholeWord(currentEntry);
                           }}
+                          title="播放錄音室標準香港廣東話全詞示範"
                         >
-                          <PictureFrameIcon size={16} />
-                          {showPicture ? '收起圖片' : '睇圖片解釋'}
+                          🔊 標準香港讀音
                         </button>
-                      )}
+                        {(currentEntry.picUrl || currentEntry.swatch) && (
+                          <button
+                            className={`pic-toggle-btn${showPicture ? ' open' : ''}`}
+                            onClick={() => {
+                              playWoodTap();
+                              const next = !showPicture;
+                              setShowPicture(next);
+                              if (next) teacher3DRef.current?.lookAtCard();
+                            }}
+                          >
+                            <PictureFrameIcon size={16} />
+                            {showPicture ? '收起圖片' : '睇圖片解釋'}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Giant Montessori Word Display (always plays whole compound word audio to prevent polyphone errors) */}
-                  <div className="live-char-tiles">
-                    {chars.map((ch, idx) => (
-                      <button
-                        key={`${currentWord}-${idx}`}
-                        type="button"
-                        className={`live-char-tile${highlightedChar === idx ? ' highlighted' : ''}`}
-                        onClick={() => {
-                          playWoodTap();
-                          playVoiceKey(currentEntry.audioKey, { text: currentEntry.word, lang: 'yue' });
-                        }}
-                        title="點一下聽標準香港廣東話全詞讀音"
-                      >
-                        {ch}
-                      </button>
-                    ))}
-                  </div>
+                    {/* Unified Whole-Word Montessori Display (strictly whole-word HK Cantonese pronunciation) */}
+                    <button
+                      type="button"
+                      className={`live-whole-word-btn${highlightedChar >= 0 ? ' highlighted' : ''}`}
+                      onClick={() => {
+                        playWoodTap();
+                        void playStandardWholeWord(currentEntry);
+                      }}
+                      title="點一下由陳老師用標準香港廣東話讀出成個詞語"
+                    >
+                      <span className="live-whole-word-text">
+                        {chars.map((ch, idx) => (
+                          <span
+                            key={`${currentWord}-${idx}`}
+                            className={highlightedChar === idx ? 'live-char-accent' : undefined}
+                          >
+                            {ch}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="live-whole-word-hint">點字卡聽標準香港全詞讀音</span>
+                    </button>
 
-                  {/* Hidden-by-default Picture Explanation */}
-                  {showPicture && (currentEntry.picUrl || currentEntry.swatch) && (
-                    <WordPictureCard
-                      picUrl={currentEntry.picUrl}
-                      swatch={currentEntry.swatch}
-                      label={currentEntry.word}
-                      caption={currentEntry.explain}
-                      compact
-                      onHide={() => setShowPicture(false)}
-                    />
-                  )}
-                </div>
-              ) : (
-                <div className="live-word-card">
-                  <div className="live-prompt-tag">全部詞語完成！聽埋陳老師總結呀…</div>
-                </div>
-              )}
-            </section>
+                    {/* Hidden-by-default Picture Explanation */}
+                    {showPicture && (currentEntry.picUrl || currentEntry.swatch) && (
+                      <WordPictureCard
+                        picUrl={currentEntry.picUrl}
+                        swatch={currentEntry.swatch}
+                        label={currentEntry.word}
+                        caption={currentEntry.explain}
+                        compact
+                        onHide={() => setShowPicture(false)}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="live-word-card">
+                    <div className="live-prompt-tag">全部詞語完成！聽埋陳老師總結呀…</div>
+                  </div>
+                )}
+              </section>
+            )}
           </div>
 
-          {/* Minimal Bottom Live Mic Meter + Parent Controls */}
-          <footer className="live-bottom-bar">
-            <div className="live-mic-meter-box" title={`使用中麥克風：${activeMicLabel || '系統預設'}`}>
-              <span className="live-mic-label">
-                {isMuted ? '🔇 已靜音' : `🎙️ ${activeMicLabel || '收音中'}`}
-              </span>
-              <div className="live-mic-track" aria-label="即時麥克風音量">
-                <div
-                  className="live-mic-fill"
-                  style={{ width: `${isMuted ? 0 : Math.min(100, Math.round(micLevel * 100))}%` }}
-                />
-              </div>
-              {!isMuted && (
-                <span className="live-mic-pill">
-                  {micLevel > 0.12
-                    ? '聽到你把聲 ✓'
-                    : chunksSent > 5
-                    ? '收音連線正常'
-                    : '準備收音…'}
+          {/* Minimal Bottom Live Mic Meter + Parent Controls (shown during live class) */}
+          {phase === 'live' && (
+            <footer className="live-bottom-bar">
+              <div className="live-mic-meter-box" title={`使用中麥克風：${activeMicLabel || '系統預設'}`}>
+                <span className="live-mic-label">
+                  {isMuted ? '🔇 已靜音' : `🎙️ ${activeMicLabel || '收音中'}`}
                 </span>
-              )}
-            </div>
-            <div className="live-parent-actions">
-              <button className="wood-btn sm" onClick={handleParentSkipNext}>
-                下一個字 →
-              </button>
-              <button className="wood-btn sm primary" onClick={handleParentEndEarly}>
-                結束今堂並睇報告
-              </button>
-            </div>
-          </footer>
+                <div className="live-mic-track" aria-label="即時麥克風音量">
+                  <div
+                    className="live-mic-fill"
+                    style={{ width: `${isMuted ? 0 : Math.min(100, Math.round(micLevel * 100))}%` }}
+                  />
+                </div>
+                {!isMuted && (
+                  <span className="live-mic-pill">
+                    {micLevel > 0.12
+                      ? '聽到你把聲 ✓'
+                      : chunksSent > 5
+                        ? '收音連線正常'
+                        : '準備收音…'}
+                  </span>
+                )}
+              </div>
+              <div className="live-parent-actions">
+                <button className="wood-btn sm" onClick={handleParentSkipNext}>
+                  下一個字 →
+                </button>
+                <button className="wood-btn sm primary" onClick={handleParentEndEarly}>
+                  結束今堂並睇報告
+                </button>
+              </div>
+            </footer>
+          )}
         </main>
       )}
 
