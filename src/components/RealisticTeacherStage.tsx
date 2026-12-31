@@ -9,7 +9,10 @@ export interface LipSyncFrame {
   highRatio: number;
 }
 
+export type TeacherPersona = 'chan' | 'emma';
+
 interface RealisticTeacherStageProps {
+  teacherId?: TeacherPersona;
   mood: TeacherMood;
   gesture: TeacherGesture;
   lipSync: LipSyncFrame;
@@ -22,26 +25,68 @@ interface RealisticTeacherStageProps {
   onTapTeacher?: () => void;
 }
 
-const FRAMES = {
-  idle: '/assets/teacher/chan_a_idle.webp',
-  listen: '/assets/teacher/chan_a_listen.webp',
-  blink: '/assets/teacher/chan_a_blink.webp',
-  talkSoft: '/assets/teacher/chan_a_talk_soft.webp',
-  talkOpen: '/assets/teacher/chan_a_talk_open.webp',
-  talkRound: '/assets/teacher/chan_a_talk_round.webp',
-  wave: '/assets/teacher/chan_a_wave.webp',
-  praise: '/assets/teacher/chan_a_praise.webp',
-  hint: '/assets/teacher/chan_a_hint.webp',
+const FRAME_PACKS = {
+  chan: {
+    name: '陳老師',
+    ariaLabel: '陳老師互動課室',
+    frames: {
+      idle: '/assets/teacher/chan_a_idle.webp',
+      listen: '/assets/teacher/chan_a_listen.webp',
+      blink: '/assets/teacher/chan_a_blink.webp',
+      talkSoft: '/assets/teacher/chan_a_talk_soft.webp',
+      talkOpen: '/assets/teacher/chan_a_talk_open.webp',
+      talkRound: '/assets/teacher/chan_a_talk_round.webp',
+      wave: '/assets/teacher/chan_a_wave.webp',
+      praise: '/assets/teacher/chan_a_praise.webp',
+      hint: '/assets/teacher/chan_a_hint.webp',
+    },
+    labels: {
+      tapWave: '👋 哈囉呀小朋友！',
+      thinking: '💭 陳老師聽完諗緊…',
+      praising: '👍 好叻呀！',
+      hinting: '👉 睇下隔離張字卡',
+      speaking: '🔊 陳老師講緊廣東話',
+      hearing: '🟢 聽到你讀緊啦！',
+      listening: '👂 陳老師聽緊你讀…',
+      idle: '👋 輕點陳老師打招呼',
+    },
+  },
+  emma: {
+    name: 'Miss Emma',
+    ariaLabel: 'Miss Emma English Classroom',
+    frames: {
+      idle: '/assets/teacher/emma_a_idle.webp',
+      listen: '/assets/teacher/emma_a_listen.webp',
+      blink: '/assets/teacher/emma_a_blink.webp',
+      talkSoft: '/assets/teacher/emma_a_talk_soft.webp',
+      talkOpen: '/assets/teacher/emma_a_talk_open.webp',
+      talkRound: '/assets/teacher/emma_a_talk_round.webp',
+      wave: '/assets/teacher/emma_a_wave.webp',
+      praise: '/assets/teacher/emma_a_praise.webp',
+      hint: '/assets/teacher/emma_a_hint.webp',
+    },
+    labels: {
+      tapWave: '👋 Hello there!',
+      thinking: '💭 Miss Emma is listening…',
+      praising: '👍 Brilliant job!',
+      hinting: '👉 Look at the clue card',
+      speaking: '🔊 Miss Emma is speaking',
+      hearing: '🟢 I can hear you!',
+      listening: '👂 Your turn to speak…',
+      idle: '👋 Tap Miss Emma to say hello',
+    },
+  },
 } as const;
 
 /**
- * Photorealistic Hong Kong Kindergarten Teacher (Teacher A) in a tall 3:4 sunlit classroom window.
- * - Keeps 100% of Teacher A's exact natural Hong Kong portrait look.
+ * Photorealistic Montessori Classroom Teacher (Miss Chan / Miss Emma) in a tall 3:4 sunlit window.
+ * - Keeps 100% of the confirmed portrait look.
  * - Real interactive gesture poses (wave hello, thumbs-up praise, gesturing toward flashcard,
  *   attentive listening) cross-faded cleanly with identical background & camera framing.
  * - 3-shape frequency-driven lip-sync (closed / soft / open / rounded) + autonomous natural blinking.
  */
 export const RealisticTeacherStage: React.FC<RealisticTeacherStageProps> = ({
+  teacherId = 'chan',
   mood,
   gesture,
   lipSync,
@@ -53,13 +98,16 @@ export const RealisticTeacherStage: React.FC<RealisticTeacherStageProps> = ({
   compact = false,
   onTapTeacher,
 }) => {
+  const pack = FRAME_PACKS[teacherId];
+  const FRAMES = pack.frames;
   const [isBlinking, setIsBlinking] = useState(false);
   const [tapWave, setTapWave] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  // Preload all 9 lightweight (~50KB each) WebP frames immediately for zero-flicker transitions
+  // Preload all 9 lightweight (~50-75KB each) WebP frames immediately for zero-flicker transitions
   useEffect(() => {
     let alive = true;
+    setLoaded(false);
     const urls = Object.values(FRAMES);
     let count = 0;
     urls.forEach((src) => {
@@ -73,7 +121,7 @@ export const RealisticTeacherStage: React.FC<RealisticTeacherStageProps> = ({
     return () => {
       alive = false;
     };
-  }, []);
+  }, [FRAMES]);
 
   // Natural autonomous blinking every 2.9–5.2s
   useEffect(() => {
@@ -142,20 +190,20 @@ export const RealisticTeacherStage: React.FC<RealisticTeacherStageProps> = ({
   const eq4 = Math.max(24, Math.min(100, Math.round(24 + rms * 92)));
 
   const statusText = tapWave
-    ? '👋 哈囉呀小朋友！'
+    ? pack.labels.tapWave
     : isThinking
-      ? '💭 陳老師聽完諗緊…'
+      ? pack.labels.thinking
       : mood === 'praising' || mood === 'celebrating'
-        ? '👍 好叻呀！'
+        ? pack.labels.praising
         : mood === 'hinting'
-          ? '👉 睇下隔離張字卡'
+          ? pack.labels.hinting
           : isSpeaking
-            ? '🔊 陳老師講緊廣東話'
+            ? pack.labels.speaking
             : hearingChild
-              ? '🟢 聽到你讀緊啦！'
+              ? pack.labels.hearing
               : isListening
-                ? '👂 陳老師聽緊你讀…'
-                : '👋 輕點陳老師打招呼';
+                ? pack.labels.listening
+                : pack.labels.idle;
 
   return (
     <div
@@ -165,14 +213,14 @@ export const RealisticTeacherStage: React.FC<RealisticTeacherStageProps> = ({
       onClick={handleTap}
       role="button"
       tabIndex={0}
-      aria-label="陳老師互動課室"
+      aria-label={pack.ariaLabel}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') handleTap();
       }}
     >
       {/* Stacked GPU-composited photorealistic frames (zero jarring jumps!) */}
       <div className="real-teacher-frame-stack">
-        <img src={FRAMES.idle} alt="陳老師" className="real-teacher-img base" draggable={false} />
+        <img src={FRAMES.idle} alt={pack.name} className="real-teacher-img base" draggable={false} />
         <img
           src={FRAMES.listen}
           alt=""
@@ -265,7 +313,7 @@ export const RealisticTeacherStage: React.FC<RealisticTeacherStageProps> = ({
         )}
         {caption && (
           <div className="teacher3d-caption" aria-live="polite">
-            <span className="teacher3d-caption-name">陳老師</span>
+            <span className="teacher3d-caption-name">{pack.name}</span>
             <span className="teacher3d-caption-text">{caption}</span>
           </div>
         )}

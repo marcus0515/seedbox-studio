@@ -31,6 +31,11 @@ import { MathHub } from './components/MathHub';
 import { TeacherStage, type TeacherDeckOption } from './components/TeacherStage';
 import { AdultZone } from './components/AdultZone';
 import { LiveChineseTutorStage, type LiveDeckOption } from './components/LiveChineseTutorStage';
+import { TrinityExamStage } from './components/TrinityExamStage';
+import { LiveEnglishTutorStage, type EnglishLiveDeck } from './components/LiveEnglishTutorStage';
+import { EnglishSelfStudyStage, type EnglishWordEntry } from './components/EnglishSelfStudyStage';
+import { SYNTHETIC_PHONICS_GROUPS, type SyntheticSoundItem } from './data/syntheticPhonics';
+import { TRINITY_GRADE1_MODULES } from './data/trinityGrade1';
 
 const curriculum = curriculumRaw as unknown as CourseDeck[];
 const cambridgeData = cambridgeRaw as unknown as {
@@ -87,6 +92,29 @@ type ViewRoute =
       returnTo: 'chinese';
     }
   | {
+      name: 'en_deck_hub';
+      deck: EnglishLiveDeck;
+      badge: string;
+      returnTo: 'home' | 'cambridge' | 'english_phonics' | 'adult';
+    }
+  | {
+      name: 'play_en_live';
+      deck: EnglishLiveDeck;
+      badge: string;
+      returnTo: 'home' | 'cambridge' | 'english_phonics' | 'adult';
+    }
+  | {
+      name: 'play_en_self';
+      deck: EnglishLiveDeck;
+      badge: string;
+      returnTo: 'home' | 'cambridge' | 'english_phonics' | 'adult';
+    }
+  | {
+      name: 'play_trinity';
+      initialTopicId?: string;
+      returnTo: 'home' | 'cambridge' | 'english_phonics';
+    }
+  | {
       name: 'play_cambridge';
       deckId: string;
       deckTitle: string;
@@ -117,17 +145,6 @@ type ViewRoute =
       returnTo: 'home' | 'math';
     };
 
-const PHONICS_SECTIONS: { id: string; label: string }[] = [
-  { id: 'all', label: '全部課本內容' },
-  { id: 'vowels', label: 'a·e·i·o·u' },
-  { id: 'sat', label: 's·a·t' },
-  { id: 'pin', label: 'p·i·n' },
-  { id: 'md', label: 'm·d' },
-  { id: 'go', label: 'g·o' },
-  { id: 'blend', label: '短字拼讀' },
-  { id: 'review', label: '起首音溫習' },
-];
-
 export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [route, setRoute] = useState<ViewRoute>({ name: 'home' });
@@ -136,11 +153,8 @@ export const App: React.FC = () => {
 
   // Sub-page controls
   const [zhTab, setZhTab] = useState<'reading' | 'writing' | 'p1' | 'custom'>('reading');
-  const [camLevel, setCamLevel] = useState<'starters' | 'movers' | 'speaking'>('starters');
-  const [camPlayMode, setCamPlayMode] = useState<'memory' | 'listen' | 'spell'>('memory');
-  const [camPureReading, setCamPureReading] = useState(false);
-  const [phonicsLesson, setPhonicsLesson] = useState<string>('all');
-  const [phonicsMode, setPhonicsMode] = useState<PhonicsMode>('mix');
+  const [enStudioTab, setEnStudioTab] = useState<'trinity' | 'phonics' | 'school' | 'cambridge'>('trinity');
+  const [camSubLevel, setCamSubLevel] = useState<'starters' | 'movers'>('starters');
   const [tutorTab, setTutorTab] = useState<'tutoring' | 'p1'>('tutoring');
 
   // Adult 1.2s long-press lock
@@ -519,6 +533,159 @@ export const App: React.FC = () => {
     );
   }
 
+  if (route.name === 'en_deck_hub') {
+    return (
+      <div
+        className="shelf-page"
+        style={
+          {
+            '--accent': 'var(--wood-en)',
+            '--accent-lip': 'var(--wood-en-lip)',
+            '--accent-soft': 'var(--wood-en-soft)',
+          } as React.CSSProperties
+        }
+      >
+        <div className="subpage-bar">
+          <div className="subpage-heading">
+            <button
+              className="wood-btn sm"
+              onClick={() => {
+                playWoodTap();
+                goShelf(route.returnTo);
+              }}
+            >
+              ← 返回英文課室
+            </button>
+            <h1>
+              {route.badge} · {route.deck.label}
+            </h1>
+          </div>
+        </div>
+
+        <div className="week-hub-shell">
+          <section className="week-hub-header-card">
+            <div className="live-setup-kicker">
+              Synthetic Phonics 系統 · 全組 {route.deck.words.length} 個英文字一次學晒
+            </div>
+            <h2>請揀今次英文訓練模式</h2>
+            <div className="live-word-preview-strip">
+              {route.deck.words.slice(0, 32).map((w) => (
+                <span key={w.word} className="wood-chip font-en">
+                  {w.word}
+                </span>
+              ))}
+              {route.deck.words.length > 32 && (
+                <span className="wood-chip">+{route.deck.words.length - 32} words</span>
+              )}
+            </div>
+          </section>
+
+          <div className="week-hub-mode-grid">
+            <button
+              className="week-mode-card ai-primary"
+              onClick={() => {
+                playWoodTap();
+                setRoute({
+                  name: 'play_en_live',
+                  deck: route.deck,
+                  badge: route.badge,
+                  returnTo: route.returnTo,
+                });
+              }}
+            >
+              <div className="week-mode-top">
+                <img
+                  src="/assets/teacher/emma_a_idle.webp"
+                  alt="AI Miss Emma"
+                  className="week-mode-avatar"
+                />
+                <div>
+                  <span className="live-trial-pill">推薦 · 免撳掣英式對話</span>
+                  <h3>AI Miss Emma 外籍老師模式</h3>
+                </div>
+              </div>
+              <p>
+                英國女老師 Miss Emma 用純正英式英語陪小朋友免撳掣讀晒全組 {route.deck.words.length} 個字；先等小朋友自己試讀，唔識會打開實物圖同 Synthetic Phonics 純音拼讀示範。
+              </p>
+              <span className="week-mode-cta">進入 Miss Emma 英文課室 →</span>
+            </button>
+
+            <button
+              className="week-mode-card self-study"
+              onClick={() => {
+                playWoodTap();
+                setRoute({
+                  name: 'play_en_self',
+                  deck: route.deck,
+                  badge: route.badge,
+                  returnTo: route.returnTo,
+                });
+              }}
+            >
+              <div className="week-mode-top">
+                <div className="week-mode-icon-box font-en">Aa</div>
+                <div>
+                  <span className="wood-chip">純音拼讀 · 語速可調</span>
+                  <h3>學生自學模式（Synthetic Phonics）</h3>
+                </div>
+              </div>
+              <p>
+                先顯示完整英文字（唔會即刻自動讀），需要時先一撳斬開 Synthetic Phonics 英國純音慢慢拼讀（Blend），實物圖片預設收起，並可自由調較慢速／標準英式語速。
+              </p>
+              <span className="week-mode-cta">開始自己拼讀全組字 →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (route.name === 'play_en_live') {
+    return (
+      <LiveEnglishTutorStage
+        deck={route.deck}
+        onSwitchToSelfStudy={() =>
+          setRoute({
+            name: 'play_en_self',
+            deck: route.deck,
+            badge: route.badge,
+            returnTo: route.returnTo,
+          })
+        }
+        onExit={() => goShelf(route.returnTo)}
+      />
+    );
+  }
+
+  if (route.name === 'play_en_self') {
+    return (
+      <EnglishSelfStudyStage
+        deckTitle={route.deck.label}
+        subtitle={route.badge}
+        words={route.deck.words}
+        groupSounds={route.deck.groupSounds}
+        onSwitchToAiTeacher={() =>
+          setRoute({
+            name: 'play_en_live',
+            deck: route.deck,
+            badge: route.badge,
+            returnTo: route.returnTo,
+          })
+        }
+        onExit={() => goShelf(route.returnTo)}
+      />
+    );
+  }
+
+  if (route.name === 'play_trinity') {
+    return (
+      <TrinityExamStage
+        initialTopicId={route.initialTopicId}
+        onExit={() => goShelf(route.returnTo)}
+      />
+    );
+  }
+
   if (route.name === 'play_cambridge') {
     return (
       <CambridgeStage
@@ -771,9 +938,25 @@ export const App: React.FC = () => {
     );
   }
 
-  if (route.name === 'cambridge') {
-    const activeDecks = camLevel === 'starters' ? startersDecks : moversDecks;
-    const levelAllWords = camLevel === 'starters' ? startersWords : moversWords;
+  if (route.name === 'cambridge' || route.name === 'english_phonics') {
+    const activeCamDecks = camSubLevel === 'starters' ? startersDecks : moversDecks;
+
+    const openEnglishDeck = (
+      id: string,
+      label: string,
+      badge: string,
+      subtitle: string,
+      words: EnglishWordEntry[],
+      groupSounds?: SyntheticSoundItem[]
+    ) => {
+      playWoodTap();
+      setRoute({
+        name: 'en_deck_hub',
+        badge,
+        deck: { id, label, subtitle, words, groupSounds },
+        returnTo: route.name,
+      });
+    };
 
     return (
       <div
@@ -791,108 +974,257 @@ export const App: React.FC = () => {
             <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
               ← 返回教具架
             </button>
-            <h1>Cambridge 2025 官方字庫 · 拆音記憶盒</h1>
+            <h1>英文課室 · Miss Emma + Trinity Grade 1 + Synthetic Phonics</h1>
           </div>
-          <span className="wood-chip">
-            官方共 {allCambridgeWords.length} 字 · 已牢記 {memoryStats.camMastered} 字
-          </span>
+          <span className="wood-chip">純正英式英語 · 42 純音系統 · 免撳掣傾偈</span>
         </div>
 
         <div className="filter-tabs">
           <button
-            className={`filter-tab${camLevel === 'starters' ? ' active' : ''}`}
-            onClick={() => setCamLevel('starters')}
+            className={`filter-tab${enStudioTab === 'trinity' ? ' active' : ''}`}
+            onClick={() => {
+              playWoodTap();
+              setEnStudioTab('trinity');
+            }}
           >
-            Pre A1 Starters（{startersDecks.length} 主題 · {startersWords.length} 字）
+            🏆 Trinity Grade 1 模擬面試（{TRINITY_GRADE1_MODULES.length}）
           </button>
           <button
-            className={`filter-tab${camLevel === 'movers' ? ' active' : ''}`}
-            onClick={() => setCamLevel('movers')}
+            className={`filter-tab${enStudioTab === 'phonics' ? ' active' : ''}`}
+            onClick={() => {
+              playWoodTap();
+              setEnStudioTab('phonics');
+            }}
           >
-            A1 Movers（{moversDecks.length} 主題 · {moversWords.length} 字）
+            🔤 Synthetic Phonics 42 純音（7 組）
           </button>
           <button
-            className={`filter-tab${camLevel === 'speaking' ? ' active' : ''}`}
-            onClick={() => setCamLevel('speaking')}
+            className={`filter-tab${enStudioTab === 'school' ? ' active' : ''}`}
+            onClick={() => {
+              playWoodTap();
+              setEnStudioTab('school');
+            }}
           >
-            升小一面試：英文口語錄音
+            📖 學校每週英文 & Phonics Fun（{schoolEnglish.length + 1}）
+          </button>
+          <button
+            className={`filter-tab${enStudioTab === 'cambridge' ? ' active' : ''}`}
+            onClick={() => {
+              playWoodTap();
+              setEnStudioTab('cambridge');
+            }}
+          >
+            📚 Cambridge Starters / Movers（{allCambridgeWords.length} 字）
           </button>
         </div>
 
-        {camLevel !== 'speaking' ? (
-          <>
-            <div className="mode-picker-row">
-              <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                訓練模式：
-              </span>
-              {([
-                ['memory', 'Phonics 拆音記憶盒'],
-                ['listen', '聽英式讀音認純字'],
-                ['spell', '拆音木塊拼字'],
-              ] as const).map(([m, lbl]) => (
+        {enStudioTab === 'trinity' && (
+          <div>
+            <section className="trinity-banner-card">
+              <img
+                src="/assets/teacher/emma_a_idle.webp"
+                alt="Miss Emma"
+                className="trinity-banner-avatar"
+              />
+              <div className="trinity-banner-body">
+                <div className="live-setup-kicker">
+                  TRINITY COLLEGE LONDON · GESE GRADE 1（CEFR PRE-A1）
+                </div>
+                <h2>跟英國考官 Miss Emma 1 對 1 實景練口語</h2>
+                <p>
+                  涵蓋官方全部 7 大必考範疇（打招呼、課室指令、五官動作、動物、數字 1–20、顏色是非題、衣物及不規則眾數）。接受 1–2 字短答再溫柔示範靚句，幫小朋友自然開口講英文！
+                </p>
                 <button
-                  key={m}
-                  className={`wood-btn sm${camPlayMode === m ? ' primary' : ''}`}
-                  onClick={() => {
-                    playWoodTap();
-                    setCamPlayMode(m);
-                  }}
-                >
-                  {lbl}
-                </button>
-              ))}
-
-              <button
-                className={`wood-btn sm${camPureReading ? ' primary' : ''}`}
-                onClick={() => {
-                  playWoodTap();
-                  setCamPureReading((v) => !v);
-                }}
-              >
-                {camPureReading ? '純英文模式：開（圖片預設隱藏）' : '同時隱藏中文解釋：關（圖片預設隱藏）'}
-              </button>
-
-              <button
-                className="wood-btn soft sm"
-                style={{ marginLeft: 'auto' }}
-                onClick={() => {
-                  playWoodTap();
-                  setRoute({
-                    name: 'play_cambridge',
-                    deckId: `all-${camLevel}`,
-                    deckTitle: camLevel === 'starters' ? '全部 Starters 隨機抽題' : '全部 Movers 隨機抽題',
-                    words: levelAllWords,
-                    mode: camPlayMode,
-                    defaultHideHints: camPureReading,
-                    returnTo: 'cambridge',
-                  });
-                }}
-              >
-                全級 {levelAllWords.length} 字隨機 {settings.roundSize} 珠 →
-              </button>
-            </div>
-
-            <div className="deck-shelf">
-              {activeDecks.map((d) => (
-                <button
-                  key={d.id}
-                  className="deck-block"
+                  className="wood-btn primary"
                   onClick={() => {
                     playWoodTap();
                     setRoute({
-                      name: 'play_cambridge',
-                      deckId: d.id,
-                      deckTitle: `${d.titleZh} · ${d.titleEn}`,
-                      words: d.items,
-                      mode: camPlayMode,
-                      defaultHideHints: camPureReading,
-                      returnTo: 'cambridge',
+                      name: 'play_trinity',
+                      initialTopicId: 'trinity-full-mock',
+                      returnTo: route.name,
+                    });
+                  }}
+                >
+                  🏆 立即開始 5 分鐘全真模擬面試 →
+                </button>
+              </div>
+            </section>
+
+            <div className="deck-shelf" style={{ marginTop: 16 }}>
+              {TRINITY_GRADE1_MODULES.map((m) => (
+                <button
+                  key={m.id}
+                  className={`deck-block ${m.isFullMock ? 'trinity-featured' : ''}`}
+                  onClick={() => {
+                    playWoodTap();
+                    setRoute({
+                      name: 'play_trinity',
+                      initialTopicId: m.id,
+                      returnTo: route.name,
                     });
                   }}
                 >
                   <div className="deck-block-top">
-                    <span className="deck-badge font-en">{d.level === 'starters' ? 'Starters' : 'Movers'}</span>
-                    <span className="wood-chip font-en">{d.items.length} words</span>
+                    <span className="deck-badge">{m.badge}</span>
+                    <span className="wood-chip">{m.durationLabel}</span>
+                  </div>
+                  <h3>{m.titleZh}</h3>
+                  <p className="font-en" style={{ color: 'var(--wood-en)', fontWeight: 700, marginBottom: 4 }}>
+                    {m.titleEn}
+                  </p>
+                  <p>{m.syllabusFocusZh}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {enStudioTab === 'phonics' && (
+          <div className="deck-shelf">
+            {SYNTHETIC_PHONICS_GROUPS.map((g) => (
+              <button
+                key={g.id}
+                className="deck-block"
+                onClick={() =>
+                  openEnglishDeck(
+                    g.id,
+                    g.titleEn,
+                    `Synthetic Phonics 第 ${g.groupNumber} 組`,
+                    g.subtitleZh,
+                    g.words.map((w) => ({
+                      word: w.word,
+                      meaningZh: w.meaningZh,
+                      emoji: w.emoji,
+                      picUrl: w.picUrl,
+                      audioKey: w.audioKey,
+                    })),
+                    g.sounds
+                  )
+                }
+              >
+                <div className="deck-block-top">
+                  <span className="deck-badge font-en">Group {g.groupNumber}</span>
+                  <span className="wood-chip">AI 老師 · 自學 · {g.words.length} 拼讀詞</span>
+                </div>
+                <h3>{g.titleZh}</h3>
+                <p>{g.subtitleZh}</p>
+                <p className="font-en" style={{ marginTop: 6, fontWeight: 700, color: 'var(--wood-en)' }}>
+                  {g.words.slice(0, 7).map((w) => w.word).join(' · ')}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {enStudioTab === 'school' && (
+          <div className="deck-shelf">
+            {phonicsCourse && (
+              <button
+                className="deck-block"
+                onClick={() =>
+                  openEnglishDeck(
+                    phonicsCourse.id,
+                    'Phonics Fun 1（全冊合成拼讀）',
+                    '學校 Phonics 課本',
+                    `全冊 ${phonicsCourse.items.length} 個英文字，可隨時按需拆音拼讀`,
+                    phonicsCourse.items.map((it) => ({
+                      word: it.word,
+                      meaningZh: it.meaning || it.explain || '',
+                      audioKey: it.audioKey,
+                      picUrl: it.picUrl || it.photo || null,
+                    }))
+                  )
+                }
+              >
+                <div className="deck-block-top">
+                  <span className="deck-badge">Phonics 課本</span>
+                  <span className="wood-chip">AI 老師 · 自學 · {phonicsCourse.items.length} 字</span>
+                </div>
+                <h3 className="font-en">Phonics Fun 1</h3>
+                <p className="font-en">{phonicsCourse.items.slice(0, 7).map((i) => i.word).join(', ')}</p>
+              </button>
+            )}
+            {schoolEnglish.map((c) => (
+              <button
+                key={c.id}
+                className="deck-block"
+                onClick={() =>
+                  openEnglishDeck(
+                    c.id,
+                    c.topic || c.title,
+                    `${grade} 學校英文 · 第 ${c.week ?? '•'} 週`,
+                    `全組 ${c.items.length} 個生字，支援 Synthetic Phonics 按需拆音與實物圖隱藏`,
+                    c.items.map((it) => ({
+                      word: it.word,
+                      meaningZh: it.meaning || it.explain || '',
+                      audioKey: it.audioKey,
+                      picUrl: it.picUrl || it.photo || null,
+                    }))
+                  )
+                }
+              >
+                <div className="deck-block-top">
+                  <span className="deck-badge">第 {c.week ?? '•'} 週</span>
+                  <span className="wood-chip">AI 老師 · 自學 · {c.items.length} 字</span>
+                </div>
+                <h3 className="font-en">{c.topic || c.title}</h3>
+                <p className="font-en">{c.items.slice(0, 6).map((i) => i.word).join(', ')}</p>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {enStudioTab === 'cambridge' && (
+          <>
+            <div className="mode-picker-row">
+              <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+                Cambridge 官方級別：
+              </span>
+              <button
+                className={`wood-btn sm${camSubLevel === 'starters' ? ' primary' : ''}`}
+                onClick={() => {
+                  playWoodTap();
+                  setCamSubLevel('starters');
+                }}
+              >
+                Pre A1 Starters（{startersDecks.length} 主題 · {startersWords.length} 字）
+              </button>
+              <button
+                className={`wood-btn sm${camSubLevel === 'movers' ? ' primary' : ''}`}
+                onClick={() => {
+                  playWoodTap();
+                  setCamSubLevel('movers');
+                }}
+              >
+                A1 Movers（{moversDecks.length} 主題 · {moversWords.length} 字）
+              </button>
+            </div>
+
+            <div className="deck-shelf">
+              {activeCamDecks.map((d) => (
+                <button
+                  key={d.id}
+                  className="deck-block"
+                  onClick={() =>
+                    openEnglishDeck(
+                      d.id,
+                      `${d.titleZh} · ${d.titleEn}`,
+                      `Cambridge ${d.level === 'starters' ? 'Starters' : 'Movers'}`,
+                      `官方完整主題共 ${d.items.length} 個單字 · Synthetic Phonics 拆音＋隱藏實物圖`,
+                      d.items.map((it) => ({
+                        word: it.word,
+                        meaningZh: it.meaningZh,
+                        audioKey: it.audioKey,
+                        picUrl: it.picUrl || it.photo || null,
+                      }))
+                    )
+                  }
+                >
+                  <div className="deck-block-top">
+                    <span className="deck-badge font-en">
+                      {d.level === 'starters' ? 'Starters' : 'Movers'}
+                    </span>
+                    <span className="wood-chip">AI 老師 · 自學 · {d.items.length} 字</span>
                   </div>
                   <h3>
                     {d.titleZh}{' '}
@@ -905,158 +1237,7 @@ export const App: React.FC = () => {
               ))}
             </div>
           </>
-        ) : (
-          <div className="wood-panel" style={{ textAlign: 'center', padding: 28 }}>
-            <h2 className="font-serif" style={{ margin: '0 0 8px' }}>
-              升小一英文面試：實景口語熱身（10 題）
-            </h2>
-            <p style={{ margin: '0 auto 18px', maxWidth: 520, color: 'var(--ink-secondary)' }}>
-              涵蓋自我介紹、屋企人、動物、書包、公園、幫忙做家務等必問英文題，支援真實錄音回放。
-            </p>
-            <button
-              className="wood-btn primary lg"
-              onClick={() => {
-                playWoodTap();
-                setRoute({
-                  name: 'play_speaking',
-                  title: '升小一面試英文口語',
-                  prompts: cambridgeData.p1Speaking,
-                  returnTo: 'cambridge',
-                });
-              }}
-            >
-              開始 5 題面試口語熱身
-            </button>
-          </div>
         )}
-      </div>
-    );
-  }
-
-  if (route.name === 'english_phonics') {
-    const phonicsItems =
-      phonicsLesson === 'all'
-        ? phonicsCourse.items
-        : phonicsCourse.items.filter((it) => it.lessons?.includes(phonicsLesson));
-
-    return (
-      <div
-        className="shelf-page"
-        style={
-          {
-            '--accent': 'var(--wood-phonics)',
-            '--accent-lip': 'var(--wood-phonics-lip)',
-            '--accent-soft': 'var(--wood-phonics-soft)',
-          } as React.CSSProperties
-        }
-      >
-        <div className="subpage-bar">
-          <div className="subpage-heading">
-            <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
-              ← 返回教具架
-            </button>
-            <h1>Phonics Fun 1 & 學校英文（{grade}）</h1>
-          </div>
-        </div>
-
-        <div className="wood-panel">
-          <h2 className="font-serif" style={{ margin: '0 0 10px', fontSize: '1.2rem' }}>
-            Phonics Fun 1 聽音筒工坊（先聽英式讀音，再解鎖選項）
-          </h2>
-          <div className="filter-tabs" style={{ marginBottom: 12 }}>
-            {PHONICS_SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                className={`filter-tab${phonicsLesson === s.id ? ' active' : ''}`}
-                onClick={() => {
-                  playWoodTap();
-                  setPhonicsLesson(s.id);
-                }}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <div className="mode-picker-row" style={{ marginBottom: 0 }}>
-            {([
-              ['mix', '混合挑戰'],
-              ['picture', '聽音揀圖'],
-              ['word', '聽音揀字'],
-              ['beginning', '搵起首字母'],
-            ] as const).map(([m, lbl]) => (
-              <button
-                key={m}
-                className={`wood-btn sm${phonicsMode === m ? ' primary' : ''}`}
-                onClick={() => {
-                  playWoodTap();
-                  setPhonicsMode(m);
-                }}
-              >
-                {lbl}
-              </button>
-            ))}
-            <button
-              className="wood-btn primary"
-              style={{ marginLeft: 'auto' }}
-              onClick={() => {
-                playWoodTap();
-                setRoute({
-                  name: 'play_phonics',
-                  deckTitle: `Phonics Fun 1（${PHONICS_SECTIONS.find((s) => s.id === phonicsLesson)?.label}）`,
-                  items: phonicsItems,
-                  mode: phonicsMode,
-                  returnTo: 'english_phonics',
-                });
-              }}
-            >
-              開始 {settings.roundSize} 粒珠拼讀（{phonicsItems.length} 字）
-            </button>
-          </div>
-        </div>
-
-        <div className="tier-heading" style={{ marginTop: 18 }}>
-          <h2>學校每週英文教材（{grade} · {schoolEnglish.length} 週）</h2>
-          <span>點擊進入 Phonics 拆音記憶盒</span>
-        </div>
-        <div className="deck-shelf">
-          {schoolEnglish.map((c) => (
-            <button
-              key={c.id}
-              className="deck-block"
-              onClick={() => {
-                playWoodTap();
-                const words: CambridgeWord[] = c.items.map((it, idx) => ({
-                  id: `${c.id}-${idx}`,
-                  word: it.word,
-                  meaningZh: it.meaning || it.explain || '',
-                  level: 'starters',
-                  photo: it.photo ?? null,
-                  picUrl: it.picUrl ?? null,
-                  swatch: it.swatch,
-                  chunks: it.chunks && it.chunks.length > 0 ? it.chunks : [{ t: it.word, k: 'cons' }],
-                  spellable: !it.word.includes(' ') && it.word.length >= 2 && it.word.length <= 8,
-                  audioKey: it.audioKey || '',
-                  zhAudioKey: it.meaningAudioKey || '',
-                }));
-                setRoute({
-                  name: 'play_cambridge',
-                  deckId: c.id,
-                  deckTitle: c.topic || c.title,
-                  words,
-                  mode: 'memory',
-                  returnTo: 'english_phonics',
-                });
-              }}
-            >
-              <div className="deck-block-top">
-                <span className="deck-badge">第 {c.week ?? '•'} 週</span>
-                <span className="wood-chip font-en">{c.items.length} words</span>
-              </div>
-              <h3 className="font-en">{c.topic || c.title}</h3>
-              <p className="font-en">{c.items.slice(0, 5).map((i) => i.word).join(', ')}</p>
-            </button>
-          ))}
-        </div>
       </div>
     );
   }
@@ -1231,11 +1412,11 @@ export const App: React.FC = () => {
       <section className="workmat-hero">
         <div>
           <div className="warmup-kicker">
-            升小一認讀訓練 · 全組詞語一次讀晒 · 純正香港廣東話
+            升小一中英雙語訓練 · AI 陳老師（廣東話）＋ Miss Emma（英式英語）
           </div>
-          <h2 className="warmup-title">直接揀週次開始練習</h2>
+          <h2 className="warmup-title">直接揀課堂開始練習</h2>
           <p className="warmup-desc">
-            每個中文週次同補習主題已經直接整合「AI 陳老師模式」同「學生自學模式」，一入去即刻開工，唔使儲珠仔、冇額外干擾。
+            中文認讀（純正香港廣東話）同英文 Synthetic Phonics／Trinity Grade 1 模擬面試（純正英式英語）已經全面整合，免撳掣對話、唔儲珠仔、冇多餘干擾。
           </p>
         </div>
 
@@ -1254,43 +1435,52 @@ export const App: React.FC = () => {
               setRoute({ name: 'chinese' });
             }}
           >
-            進入中文每週訓練（{schoolZhReading.length} 週）→
+            中文每週訓練（AI 陳老師）→
+          </button>
+          <button
+            className="wood-btn primary lg"
+            style={
+              {
+                '--accent': 'var(--wood-en)',
+                '--accent-lip': 'var(--wood-en-lip)',
+                '--accent-soft': 'var(--wood-en-soft)',
+              } as React.CSSProperties
+            }
+            onClick={() => {
+              playWoodTap();
+              setRoute({
+                name: 'play_trinity',
+                initialTopicId: 'trinity-full-mock',
+                returnTo: 'home',
+              });
+            }}
+          >
+            🏆 Trinity Grade 1 模擬面試（Miss Emma）→
           </button>
           <button
             className="wood-btn soft"
             style={
               {
-                '--accent': 'var(--wood-zh)',
-                '--accent-lip': 'var(--wood-zh-lip)',
-                '--accent-soft': 'var(--wood-zh-soft)',
+                '--accent': 'var(--wood-en)',
+                '--accent-lip': 'var(--wood-en-lip)',
+                '--accent-soft': 'var(--wood-en-soft)',
               } as React.CSSProperties
             }
             onClick={() => {
               playWoodTap();
-              const wk3 = schoolZhReading.find((c) => c.id === 'k2-school-week3-sunshine-reading') || schoolZhReading[0];
-              if (wk3) {
-                setRoute({
-                  name: 'zh_week_hub',
-                  deckId: wk3.id,
-                  deckTitle: wk3.topic || wk3.title,
-                  badge: `${grade} 第 ${wk3.week ?? '•'} 週`,
-                  items: wk3.items,
-                  returnTo: 'home',
-                });
-              } else {
-                setRoute({ name: 'chinese' });
-              }
+              setEnStudioTab('phonics');
+              setRoute({ name: 'cambridge' });
             }}
           >
-            快速進入《陽光校園》（15 字）→
+            🔤 Synthetic Phonics & 英文詞庫 →
           </button>
         </div>
       </section>
 
-      {/* SHELF TIER 1: Core Language & Memory Cabinet */}
+      {/* SHELF TIER 1: Core Bilingual AI Classrooms */}
       <section className="cabinet-tier">
         <div className="tier-heading">
-          <h2>第一層教具架 · 中英認讀與記憶盒</h2>
+          <h2>第一層教具架 · 中英雙語 AI 課室</h2>
           <span>已牢記中英 {memoryStats.zhMastered + memoryStats.camMastered} 字</span>
         </div>
 
@@ -1310,7 +1500,7 @@ export const App: React.FC = () => {
               </span>
             </div>
             <div className="tray-caption">
-              <span className="tray-caption-kicker">CHINESE LITERACY · AI 老師與自學</span>
+              <span className="tray-caption-kicker">CHINESE LITERACY · AI 陳老師與自學</span>
               <h3>中文認讀（AI 陳老師 ＋ 自學）& 寫字</h3>
               <p>每個週次直接提供「AI 陳老師對話上堂」同「學生全組自讀」，另保留逐筆互動寫字。</p>
             </div>
@@ -1321,20 +1511,21 @@ export const App: React.FC = () => {
             style={{ '--accent': 'var(--wood-en)' } as React.CSSProperties}
             onClick={() => {
               playWoodTap();
+              setEnStudioTab('trinity');
               setRoute({ name: 'cambridge' });
             }}
           >
             <div className="tray-photo-frame">
-              <img src="/assets/trays/tray_cambridge_alphabet.webp" alt="蒙特梭利活動字母箱 Cambridge 英文記憶盒" />
+              <img src="/assets/trays/tray_cambridge_alphabet.webp" alt="蒙特梭利英文 Synthetic Phonics 與 Cambridge 課室" />
               <span className="tray-count-stamp font-en">
-                {allCambridgeWords.length} Official Words
+                Trinity G1 · 42 Phonics · {allCambridgeWords.length} Words
               </span>
             </div>
             <div className="tray-caption">
-              <span className="tray-caption-kicker">CAMBRIDGE 2025 · STARTERS & MOVERS</span>
-              <h3>Cambridge 拆音記憶盒</h3>
+              <span className="tray-caption-kicker">ENGLISH STUDIO · MISS EMMA BRITISH RP</span>
+              <h3>英文課室（Miss Emma ＋ Synthetic Phonics）</h3>
               <p>
-                官方 Starters {startersWords.length} 字 ＋ Movers {moversWords.length} 字：Phonics 分色拆音合讀、一鍵收起圖與中文純記字。
+                Trinity Grade 1 模擬考官、英國 42 純音 Synthetic Phonics、學校每週英文同 Cambridge {allCambridgeWords.length} 字全面打通！
               </p>
             </div>
           </button>
@@ -1342,10 +1533,10 @@ export const App: React.FC = () => {
         <div className="wood-shelf-plank" aria-hidden="true" />
       </section>
 
-      {/* SHELF TIER 2: Phonics, Montessori Math Apparatus, Tutoring & P1 */}
+      {/* SHELF TIER 2: Trinity Direct Entry, Math Apparatus, Tutoring & P1 */}
       <section className="cabinet-tier">
         <div className="tier-heading">
-          <h2>第二層教具架 · 聽音筒、數棒與升小一衝刺</h2>
+          <h2>第二層教具架 · Trinity 模擬考室、數棒與升小一衝刺</h2>
           <span>{grade} 學校課程完整同步</span>
         </div>
 
@@ -1355,17 +1546,25 @@ export const App: React.FC = () => {
             style={{ '--accent': 'var(--wood-phonics)' } as React.CSSProperties}
             onClick={() => {
               playWoodTap();
-              setRoute({ name: 'english_phonics' });
+              setRoute({
+                name: 'play_trinity',
+                initialTopicId: 'trinity-full-mock',
+                returnTo: 'home',
+              });
             }}
           >
             <div className="tray-photo-frame">
-              <img src="/assets/trays/tray_phonics_cylinders.webp" alt="蒙特梭利聽音筒 Phonics 拼讀教具" />
-              <span className="tray-count-stamp">94 Phonics 字</span>
+              <img
+                src="/assets/teacher/emma_a_wave.webp"
+                alt="Miss Emma Trinity GESE Grade 1 模擬面試考官"
+                style={{ objectPosition: 'center 18%' }}
+              />
+              <span className="tray-count-stamp">7 大主題 · 5 分鐘模擬考</span>
             </div>
             <div className="tray-caption">
-              <span className="tray-caption-kicker">SOUND CYLINDERS</span>
-              <h3>Phonics & 學校英文</h3>
-              <p>Phonics Fun 1 先聽英式讀音後解鎖，連同全部 {schoolEnglish.length} 週學校英文。</p>
+              <span className="tray-caption-kicker">TRINITY GESE GRADE 1 · LIVE EXAMINER</span>
+              <h3>Trinity Level 1 外籍考官傾偈</h3>
+              <p>英國女老師 Miss Emma 1 對 1 真人感對話，涵蓋打招呼、TPR 動作指令、顏色數字動物同不規則眾數。</p>
             </div>
           </button>
 

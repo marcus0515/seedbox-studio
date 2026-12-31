@@ -365,7 +365,7 @@ export class HandsFreeCantoneseEngine {
   }
 
   /** Play an already-decoded AudioBuffer with 0ms startup latency and 60fps lip-sync (guaranteed non-hanging). */
-  async playDecodedBuffer(decoded: AudioBuffer): Promise<void> {
+  async playDecodedBuffer(decoded: AudioBuffer, playbackRate = 1.0): Promise<void> {
     if (this.stopped || !this.audioCtx || !this.playAnalyser) return;
     this.pauseListening();
     this.stopCurrentPlayback();
@@ -373,6 +373,8 @@ export class HandsFreeCantoneseEngine {
     if (this.audioCtx.state === 'suspended') {
       await this.audioCtx.resume().catch(() => {});
     }
+
+    const safeRate = Math.max(0.65, Math.min(1.25, playbackRate));
 
     return await new Promise<void>((resolve) => {
       if (!this.audioCtx || !this.playAnalyser || this.stopped) {
@@ -402,6 +404,7 @@ export class HandsFreeCantoneseEngine {
 
       const src = this.audioCtx.createBufferSource();
       src.buffer = decoded;
+      src.playbackRate.value = safeRate;
       src.connect(this.playAnalyser);
       this.playSource = src;
       this.playResolve = finish;
@@ -409,7 +412,7 @@ export class HandsFreeCantoneseEngine {
       this.onSpeakingChange?.(true);
 
       src.onended = finish;
-      const maxMs = Math.max(1500, Math.round(decoded.duration * 1000) + 1200);
+      const maxMs = Math.max(1500, Math.round((decoded.duration / safeRate) * 1000) + 1200);
       this.playSafetyTimer = window.setTimeout(finish, maxMs);
 
       try {
@@ -420,23 +423,23 @@ export class HandsFreeCantoneseEngine {
     });
   }
 
-  async playAudioBuffer(rawBuf: ArrayBuffer): Promise<void> {
+  async playAudioBuffer(rawBuf: ArrayBuffer, playbackRate = 1.0): Promise<void> {
     if (this.stopped || !this.audioCtx) return;
     const decoded = await this.audioCtx.decodeAudioData(rawBuf.slice(0));
-    await this.playDecodedBuffer(decoded);
+    await this.playDecodedBuffer(decoded, playbackRate);
   }
 
-  async playAudioUrl(url: string): Promise<boolean> {
+  async playAudioUrl(url: string, playbackRate = 1.0): Promise<boolean> {
     const decoded = await this.preloadUrl(url);
     if (!decoded) return false;
-    await this.playDecodedBuffer(decoded);
+    await this.playDecodedBuffer(decoded, playbackRate);
     return true;
   }
 
-  async playPreset(id: TeacherVoicePresetId): Promise<boolean> {
+  async playPreset(id: TeacherVoicePresetId, playbackRate = 1.0): Promise<boolean> {
     const preset = TEACHER_VOICE_PRESETS[id];
     if (!preset) return false;
-    return await this.playAudioUrl(preset.url);
+    return await this.playAudioUrl(preset.url, playbackRate);
   }
 
   stopCurrentPlayback() {
