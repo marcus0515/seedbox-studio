@@ -2883,5 +2883,249 @@ button {
   flex-wrap: wrap;
 }
 
+/* ==========================================================================
+   CHINESE 2-MODE WEEK HUB & FULL-SET STUDENT SELF-STUDY STAGE
+   ========================================================================== */
+
+.week-hub-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.week-hub-header-card {
+  background: var(--mat-surface);
+  border: 2px solid var(--card-edge);
+  border-radius: 24px;
+  padding: 20px 22px;
+  box-shadow: 0 5px 0 var(--card-lip);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week-hub-header-card h2 {
+  margin: 0;
+  font-size: 1.48rem;
+  color: var(--ink-primary);
+}
+
+.week-hub-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.week-mode-card {
+  background: var(--card-ivory);
+  border: 2.5px solid var(--card-edge);
+  border-radius: 26px;
+  padding: 22px;
+  box-shadow: 0 6px 0 var(--card-lip);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 14px;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.week-mode-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--wood-zh);
+}
+
+.week-mode-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--card-lip);
+}
+
+.week-mode-card.ai-primary {
+  background: linear-gradient(155deg, #fffdf8 0%, #faefe9 100%);
+  border-color: #d9a798;
+  box-shadow: 0 6px 0 #c69180;
+}
+
+.week-mode-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.week-mode-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  object-fit: cover;
+  object-position: center 20%;
+  border: 2.5px solid var(--wood-zh);
+  box-shadow: 0 4px 12px rgba(184, 70, 48, 0.18);
+  flex-shrink: 0;
+}
+
+.week-mode-icon-box {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: var(--wood-zh-soft);
+  border: 2px solid #e1c0b5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--wood-zh);
+  flex-shrink: 0;
+}
+
+.week-mode-card h3 {
+  margin: 0;
+  font-size: 1.24rem;
+  color: var(--ink-primary);
+}
+
+.week-mode-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.week-mode-cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 0.94rem;
+  background: var(--wood-zh);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--wood-zh-lip);
+}
+
+.week-mode-card.self-study .week-mode-cta {
+  background: #fff;
+  color: var(--wood-zh);
+  border: 2px solid var(--wood-zh);
+  box-shadow: 0 4px 0 #d5b4a8;
+}
+
+/* Student Self-Study Full-Set Stage */
+.self-study-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.self-word-card {
+  flex: 1;
+  min-height: 0;
+  background: var(--card-ivory);
+  border: 2px solid var(--card-edge);
+  border-radius: 26px;
+  padding: 20px 24px;
+  box-shadow: 0 6px 0 var(--card-lip);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.self-big-word-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: clamp(22px, 4vh, 38px) clamp(28px, 6vw, 64px);
+  border-radius: 26px;
+  background: #fbf4e7;
+  border: 2.5px solid #d4be9a;
+  box-shadow: 0 7px 0 #b89d74;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  max-width: 100%;
+}
+
+.self-big-word-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #b89d74;
+}
+
+.self-big-word-btn.speaking {
+  border-color: var(--wood-zh);
+  background: #fdf1e6;
+  box-shadow: 0 7px 0 var(--wood-zh-lip), 0 0 0 6px rgba(184, 70, 48, 0.14);
+}
+
+.self-big-word-text {
+  font-family: var(--font-serif);
+  font-size: clamp(3.1rem, 9.5vw, 5.8rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  color: var(--ink-primary);
+}
+
+.self-big-word-audio-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fffdf8;
+  border: 1.5px solid var(--card-edge);
+  color: var(--ink-secondary);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.self-speed-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.self-speed-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
+.self-actions-bar {
+  display: grid;
+  grid-template-columns: auto 1fr 1.25fr;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .week-hub-mode-grid {
+    grid-template-columns: 1fr;
+  }
+  .self-word-card {
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .self-actions-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .self-actions-bar > button:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+
 
 

@@ -21,7 +21,8 @@ import {
   todayIsoDate,
 } from './lib/storage';
 import { SeedboxEmblem } from './components/MontessoriIcons';
-import { ChineseReadingStage, type ZhWordEntry } from './components/ChineseReadingStage';
+import type { ZhWordEntry } from './components/ChineseReadingStage';
+import { ChineseSelfStudyStage } from './components/ChineseSelfStudyStage';
 import { ChineseWritingStage } from './components/ChineseWritingStage';
 import { CambridgeStage, SpeakingStage } from './components/CambridgeStage';
 import { PhonicsStage, type PhonicsMode } from './components/PhonicsStage';
@@ -58,19 +59,24 @@ type ViewRoute =
   | { name: 'teacher' }
   | { name: 'adult' }
   | {
-      name: 'play_zh_live';
-      initialDeckId?: string;
-      returnTo: 'home' | 'chinese';
-    }
-  | {
-      name: 'play_zh_read';
+      name: 'zh_week_hub';
       deckId: string;
       deckTitle: string;
+      badge: string;
       items: ZhWordEntry[];
-      mode: 'mix' | 'cards' | 'listen';
-      accent?: string;
-      accentLip?: string;
-      accentSoft?: string;
+      returnTo: 'home' | 'chinese' | 'tutoring_p1' | 'adult';
+    }
+  | {
+      name: 'play_zh_live';
+      initialDeckId?: string;
+      returnTo: 'home' | 'chinese' | 'tutoring_p1' | 'adult';
+    }
+  | {
+      name: 'play_zh_self';
+      deckId: string;
+      deckTitle: string;
+      badge?: string;
+      items: ZhWordEntry[];
       returnTo: 'home' | 'chinese' | 'tutoring_p1' | 'adult';
     }
   | {
@@ -130,7 +136,6 @@ export const App: React.FC = () => {
 
   // Sub-page controls
   const [zhTab, setZhTab] = useState<'reading' | 'writing' | 'p1' | 'custom'>('reading');
-  const [zhPlayMode, setZhPlayMode] = useState<'mix' | 'cards' | 'listen'>('mix');
   const [camLevel, setCamLevel] = useState<'starters' | 'movers' | 'speaking'>('starters');
   const [camPlayMode, setCamPlayMode] = useState<'memory' | 'listen' | 'spell'>('memory');
   const [camPureReading, setCamPureReading] = useState(false);
@@ -306,50 +311,13 @@ export const App: React.FC = () => {
     setHoldPct(0);
   };
 
-  const startDailyWarmup = () => {
-    playWoodTap();
-    const cycle = todayStamps.length % 3;
-    if (cycle === 0) {
-      setRoute({
-        name: 'play_zh_read',
-        deckId: 'warmup-p1-zh',
-        deckTitle: '今日熱身・升小一認字',
-        items: p1Chinese.flatMap((d) => d.items),
-        mode: 'mix',
-        accent: 'var(--wood-zh)',
-        accentLip: 'var(--wood-zh-lip)',
-        accentSoft: 'var(--wood-zh-soft)',
-        returnTo: 'home',
-      });
-    } else if (cycle === 1) {
-      setRoute({
-        name: 'play_cambridge',
-        deckId: 'warmup-cambridge',
-        deckTitle: '今日熱身・Cambridge 拆音記憶',
-        words: startersWords,
-        mode: 'memory',
-        defaultHideHints: false,
-        returnTo: 'home',
-      });
-    } else {
-      setRoute({
-        name: 'play_math',
-        deckId: 'warmup-math',
-        deckTitle: '今日熱身・青蛙荷葉動畫加減數',
-        topic: 'pond_story',
-        config: { countMax: 15, bonds: [4, 5, 6, 8] },
-        returnTo: 'home',
-      });
-    }
-  };
-
   const liveChineseDecks: LiveDeckOption[] = useMemo(() => {
     const list: LiveDeckOption[] = [];
     for (const c of schoolZhReading) {
       list.push({
         id: c.id,
         label: c.topic || c.title,
-        badge: `${grade} 學校`,
+        badge: `${grade} 第 ${c.week ?? '•'} 週`,
         items: c.items,
       });
     }
@@ -386,32 +354,153 @@ export const App: React.FC = () => {
   };
 
   // =========================================================================
-  // FULL-SCREEN WOVEN WORK MAT EXERCISE STAGES (100dvh ZERO SCROLL)
+  // FULL-SCREEN WORK MAT EXERCISE STAGES
   // =========================================================================
+  if (route.name === 'zh_week_hub') {
+    return (
+      <div
+        className="shelf-page"
+        style={
+          {
+            '--accent': 'var(--wood-zh)',
+            '--accent-lip': 'var(--wood-zh-lip)',
+            '--accent-soft': 'var(--wood-zh-soft)',
+          } as React.CSSProperties
+        }
+      >
+        <div className="subpage-bar">
+          <div className="subpage-heading">
+            <button
+              className="wood-btn sm"
+              onClick={() => {
+                playWoodTap();
+                goShelf(route.returnTo);
+              }}
+            >
+              ← 返回
+            </button>
+            <h1>
+              {route.badge} · {route.deckTitle}
+            </h1>
+          </div>
+        </div>
+
+        <div className="week-hub-shell">
+          <section className="week-hub-header-card">
+            <div className="live-setup-kicker">全組 {route.items.length} 個詞語 · 一次過全部讀晒</div>
+            <h2>請揀今次訓練模式</h2>
+            <div className="live-word-preview-strip">
+              {route.items.map((it) => (
+                <span key={it.word} className="wood-chip">
+                  {it.word}
+                </span>
+              ))}
+            </div>
+          </section>
+
+          <div className="week-hub-mode-grid">
+            <button
+              className="week-mode-card ai-primary"
+              onClick={() => {
+                playWoodTap();
+                setRoute({
+                  name: 'play_zh_live',
+                  initialDeckId: route.deckId,
+                  returnTo: route.returnTo,
+                });
+              }}
+            >
+              <div className="week-mode-top">
+                <img
+                  src="/assets/teacher/chan_idle.webp"
+                  alt="AI 陳老師"
+                  className="week-mode-avatar"
+                />
+                <div>
+                  <span className="live-trial-pill">推薦 · 免撳掣對話</span>
+                  <h3>AI 陳老師模式</h3>
+                </div>
+              </div>
+              <p>
+                3D 動畫陳老師用純正廣東話陪小朋友一次過讀晒全組 {route.items.length} 個字；先等小朋友自己試讀，唔識會開圖片解釋並自動排返去重考。
+              </p>
+              <span className="week-mode-cta">進入 AI 陳老師上堂 →</span>
+            </button>
+
+            <button
+              className="week-mode-card self-study"
+              onClick={() => {
+                playWoodTap();
+                setRoute({
+                  name: 'play_zh_self',
+                  deckId: route.deckId,
+                  deckTitle: route.deckTitle,
+                  badge: route.badge,
+                  items: route.items,
+                  returnTo: route.returnTo,
+                });
+              }}
+            >
+              <div className="week-mode-top">
+                <div className="week-mode-icon-box">讀</div>
+                <div>
+                  <span className="wood-chip">零干擾 · 全組自讀</span>
+                  <h3>學生自學模式</h3>
+                </div>
+              </div>
+              <p>
+                純字卡一次過讀晒全組 {route.items.length} 個字，唔會自動讀出答案；需要核對先點字卡聽標準香港廣東話全詞讀音，圖片解釋預設隱藏。
+              </p>
+              <span className="week-mode-cta">開始自己讀全組字 →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (route.name === 'play_zh_live') {
     return (
       <LiveChineseTutorStage
         decks={liveChineseDecks}
         initialDeckId={route.initialDeckId}
+        onSwitchToSelfStudy={(deckId) => {
+          const found = liveChineseDecks.find((d) => d.id === deckId);
+          if (!found) return;
+          setRoute({
+            name: 'play_zh_self',
+            deckId: found.id,
+            deckTitle: found.label,
+            badge: found.badge,
+            items: found.items,
+            returnTo: route.returnTo,
+          });
+        }}
         onLessonFinished={onRoundFinished}
         onExit={() => goShelf(route.returnTo)}
       />
     );
   }
 
-  if (route.name === 'play_zh_read') {
+  if (route.name === 'play_zh_self') {
+    const hasAiDeck = liveChineseDecks.some((d) => d.id === route.deckId);
     return (
-      <ChineseReadingStage
+      <ChineseSelfStudyStage
         deckId={route.deckId}
         deckTitle={route.deckTitle}
+        badge={route.badge}
         items={route.items}
-        mode={route.mode}
-        roundSize={settings.roundSize}
-        accent={route.accent}
-        accentLip={route.accentLip}
-        accentSoft={route.accentSoft}
-        showBreathingBreak={showBreathingBreak}
-        onRoundFinished={onRoundFinished}
+        onSwitchToAiTeacher={
+          hasAiDeck
+            ? () =>
+                setRoute({
+                  name: 'play_zh_live',
+                  initialDeckId: route.deckId,
+                  returnTo: route.returnTo,
+                })
+            : undefined
+        }
+        onFinished={onRoundFinished}
         onExit={() => goShelf(route.returnTo)}
       />
     );
@@ -504,11 +593,11 @@ export const App: React.FC = () => {
           const map = new Map(allZh.map((it) => [it.word, it]));
           const items: ZhWordEntry[] = weakWords.map((w) => map.get(w) ?? { word: w });
           setRoute({
-            name: 'play_zh_read',
+            name: 'play_zh_self',
             deckId: 'review-weak-zh',
             deckTitle: '重溫未熟中文字',
+            badge: '大人專區',
             items,
-            mode: 'mix',
             returnTo: 'adult',
           });
         }}
@@ -552,37 +641,14 @@ export const App: React.FC = () => {
             <button className="wood-btn sm" onClick={() => setRoute({ name: 'home' })}>
               ← 返回教具架
             </button>
-            <h1>中文砂紙字卡 & 筆順寫字（{grade}）</h1>
+            <h1>中文認讀（AI 陳老師 ＋ 自學）& 寫字（{grade}）</h1>
           </div>
+          <span className="wood-chip">撳入任何一週即揀「AI 老師」或「自己讀」</span>
         </div>
-
-        {/* Trial Entry: Live Animated Cantonese AI Teacher */}
-        <section className="live-trial-banner">
-          <div className="live-trial-banner-text">
-            <span className="live-trial-pill">新功能試堂 · 免費預覽動畫</span>
-            <h3>AI 動畫陳老師・廣東話免撳掣對話認字</h3>
-            <p>
-              一撳開始即全自動傾偈認晒成組字（預設《陽光校園》15 字）；唔識會幫手開圖片解釋＋自動排返去重考。
-            </p>
-          </div>
-          <button
-            className="wood-btn primary"
-            onClick={() => {
-              playWoodTap();
-              setRoute({
-                name: 'play_zh_live',
-                initialDeckId: 'k2-school-week3-sunshine-reading',
-                returnTo: 'chinese',
-              });
-            }}
-          >
-            進入 AI 老師試堂 →
-          </button>
-        </section>
 
         <div className="filter-tabs">
           <button className={`filter-tab${zhTab === 'reading' ? ' active' : ''}`} onClick={() => setZhTab('reading')}>
-            學校認讀（{schoolZhReading.length}）
+            學校每週認讀（{schoolZhReading.length} 週）
           </button>
           <button className={`filter-tab${zhTab === 'writing' ? ' active' : ''}`} onClick={() => setZhTab('writing')}>
             逐筆互動寫字（{schoolZhWriting.length}）
@@ -597,28 +663,6 @@ export const App: React.FC = () => {
           )}
         </div>
 
-        {zhTab !== 'writing' && (
-          <div className="mode-picker-row">
-            <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>練習方式：</span>
-            {([
-              ['mix', '綜合交替（護專注力）'],
-              ['cards', '砂紙字卡・逐字拆讀'],
-              ['listen', '純聽廣東話拍木牌'],
-            ] as const).map(([m, lbl]) => (
-              <button
-                key={m}
-                className={`wood-btn sm${zhPlayMode === m ? ' primary' : ''}`}
-                onClick={() => {
-                  playWoodTap();
-                  setZhPlayMode(m);
-                }}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-        )}
-
         <div className="deck-shelf">
           {zhTab === 'reading' &&
             schoolZhReading.map((c) => (
@@ -628,18 +672,18 @@ export const App: React.FC = () => {
                 onClick={() => {
                   playWoodTap();
                   setRoute({
-                    name: 'play_zh_read',
+                    name: 'zh_week_hub',
                     deckId: c.id,
                     deckTitle: c.topic || c.title,
+                    badge: `${grade} 第 ${c.week ?? '•'} 週`,
                     items: c.items,
-                    mode: zhPlayMode,
                     returnTo: 'chinese',
                   });
                 }}
               >
                 <div className="deck-block-top">
                   <span className="deck-badge">第 {c.week ?? '•'} 週</span>
-                  <span className="wood-chip">{c.items.length} 字</span>
+                  <span className="wood-chip">AI 老師 · 自學 · 全組 {c.items.length} 字</span>
                 </div>
                 <h3>{c.topic || c.title}</h3>
                 <p>{c.items.slice(0, 6).map((i) => i.word).join(' · ')}</p>
@@ -679,18 +723,18 @@ export const App: React.FC = () => {
                 onClick={() => {
                   playWoodTap();
                   setRoute({
-                    name: 'play_zh_read',
+                    name: 'zh_week_hub',
                     deckId: d.id,
                     deckTitle: d.title,
+                    badge: '升小一面試必認',
                     items: d.items,
-                    mode: zhPlayMode,
                     returnTo: 'chinese',
                   });
                 }}
               >
                 <div className="deck-block-top">
                   <span className="deck-badge">升小一</span>
-                  <span className="wood-chip">{d.items.length} 詞</span>
+                  <span className="wood-chip">AI 老師 · 自學 · 全組 {d.items.length} 詞</span>
                 </div>
                 <h3>{d.title}</h3>
                 <p>{d.items.slice(0, 5).map((i) => i.word).join(' · ')}</p>
@@ -705,18 +749,18 @@ export const App: React.FC = () => {
                 onClick={() => {
                   playWoodTap();
                   setRoute({
-                    name: 'play_zh_read',
+                    name: 'zh_week_hub',
                     deckId: d.id,
                     deckTitle: d.title,
+                    badge: '自訂字卡',
                     items: d.items,
-                    mode: zhPlayMode,
                     returnTo: 'chinese',
                   });
                 }}
               >
                 <div className="deck-block-top">
                   <span className="deck-badge">自訂</span>
-                  <span className="wood-chip">{d.items.length} 字</span>
+                  <span className="wood-chip">AI 老師 · 自學 · 全組 {d.items.length} 字</span>
                 </div>
                 <h3>{d.title}</h3>
                 <p>{d.items.slice(0, 6).map((i) => i.word).join(' · ')}</p>
@@ -1056,6 +1100,7 @@ export const App: React.FC = () => {
             </button>
             <h1>補習字卡 & 升小一面試衝刺（{grade}）</h1>
           </div>
+          <span className="wood-chip">撳入任何主題即揀「AI 老師」或「自己讀」</span>
         </div>
 
         <div className="filter-tabs">
@@ -1073,25 +1118,6 @@ export const App: React.FC = () => {
           </button>
         </div>
 
-        <div className="mode-picker-row">
-          {([
-            ['mix', '綜合交替'],
-            ['cards', '砂紙字卡・逐字拆讀'],
-            ['listen', '純聽廣東話拍木牌'],
-          ] as const).map(([m, lbl]) => (
-            <button
-              key={m}
-              className={`wood-btn sm${zhPlayMode === m ? ' primary' : ''}`}
-              onClick={() => {
-                playWoodTap();
-                setZhPlayMode(m);
-              }}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
-
         <div className="deck-shelf">
           {tutorTab === 'tutoring'
             ? tutoringZh.map((c) => (
@@ -1101,21 +1127,18 @@ export const App: React.FC = () => {
                   onClick={() => {
                     playWoodTap();
                     setRoute({
-                      name: 'play_zh_read',
+                      name: 'zh_week_hub',
                       deckId: c.id,
                       deckTitle: c.title,
+                      badge: `${grade} 補習字卡`,
                       items: c.items,
-                      mode: zhPlayMode,
-                      accent: 'var(--wood-p1)',
-                      accentLip: 'var(--wood-p1-lip)',
-                      accentSoft: 'var(--wood-p1-soft)',
                       returnTo: 'tutoring_p1',
                     });
                   }}
                 >
                   <div className="deck-block-top">
                     <span className="deck-badge">補習字卡</span>
-                    <span className="wood-chip">{c.items.length} 字</span>
+                    <span className="wood-chip">AI 老師 · 自學 · 全組 {c.items.length} 字</span>
                   </div>
                   <h3>{c.title}</h3>
                   <p>{c.items.slice(0, 6).map((i) => i.word).join(' · ')}</p>
@@ -1128,21 +1151,18 @@ export const App: React.FC = () => {
                   onClick={() => {
                     playWoodTap();
                     setRoute({
-                      name: 'play_zh_read',
+                      name: 'zh_week_hub',
                       deckId: d.id,
                       deckTitle: d.title,
+                      badge: '升小一面試必認',
                       items: d.items,
-                      mode: zhPlayMode,
-                      accent: 'var(--wood-p1)',
-                      accentLip: 'var(--wood-p1-lip)',
-                      accentSoft: 'var(--wood-p1-soft)',
                       returnTo: 'tutoring_p1',
                     });
                   }}
                 >
                   <div className="deck-block-top">
                     <span className="deck-badge">升小一</span>
-                    <span className="wood-chip">{d.items.length} 詞</span>
+                    <span className="wood-chip">AI 老師 · 自學 · 全組 {d.items.length} 詞</span>
                   </div>
                   <h3>{d.title}</h3>
                   <p>{d.items.slice(0, 5).map((i) => i.word).join(' · ')}</p>
@@ -1207,34 +1227,34 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Woven Sage Montessori Work Mat: Daily 5-Bead Warmup */}
+      {/* Direct Training Entry Work Mat (Zero Bead-Saving Clutter) */}
       <section className="workmat-hero">
         <div>
           <div className="warmup-kicker">
-            升小一專注力工作毯 · 每回合 {settings.roundSize} 粒木珠（約 2 分鐘）
+            升小一認讀訓練 · 全組詞語一次讀晒 · 純正香港廣東話
           </div>
-          <h2 className="warmup-title">鋪開工作毯，今日儲一粒木印仔</h2>
+          <h2 className="warmup-title">直接揀週次開始練習</h2>
           <p className="warmup-desc">
-            2,898 條真人香港廣東話與英國英語發音，零雜圖干擾，一屏專心操作。
+            每個中文週次同補習主題已經直接整合「AI 陳老師模式」同「學生自學模式」，一入去即刻開工，唔使儲珠仔、冇額外干擾。
           </p>
-          <div className="stamp-strip" aria-label="今日印仔進度">
-            {[0, 1, 2, 3, 4].map((slot) => {
-              const st = todayStamps[slot];
-              return (
-                <div key={slot} className={`stamp-slot${st ? ' earned' : ''}`} title={st?.deckTitle || '待收集'}>
-                  {st ? st.stampIcon : '·'}
-                </div>
-              );
-            })}
-            <span style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', fontWeight: 700, marginLeft: 4 }}>
-              今日已儲 {todayStamps.length} 粒木印仔
-            </span>
-          </div>
         </div>
 
         <div className="hero-cta-group">
-          <button className="wood-btn primary lg" onClick={startDailyWarmup}>
-            開始今日熱身（{settings.roundSize} 粒珠）
+          <button
+            className="wood-btn primary lg"
+            style={
+              {
+                '--accent': 'var(--wood-zh)',
+                '--accent-lip': 'var(--wood-zh-lip)',
+                '--accent-soft': 'var(--wood-zh-soft)',
+              } as React.CSSProperties
+            }
+            onClick={() => {
+              playWoodTap();
+              setRoute({ name: 'chinese' });
+            }}
+          >
+            進入中文每週訓練（{schoolZhReading.length} 週）→
           </button>
           <button
             className="wood-btn soft"
@@ -1247,14 +1267,22 @@ export const App: React.FC = () => {
             }
             onClick={() => {
               playWoodTap();
-              setRoute({
-                name: 'play_zh_live',
-                initialDeckId: 'k2-school-week3-sunshine-reading',
-                returnTo: 'home',
-              });
+              const wk3 = schoolZhReading.find((c) => c.id === 'k2-school-week3-sunshine-reading') || schoolZhReading[0];
+              if (wk3) {
+                setRoute({
+                  name: 'zh_week_hub',
+                  deckId: wk3.id,
+                  deckTitle: wk3.topic || wk3.title,
+                  badge: `${grade} 第 ${wk3.week ?? '•'} 週`,
+                  items: wk3.items,
+                  returnTo: 'home',
+                });
+              } else {
+                setRoute({ name: 'chinese' });
+              }
             }}
           >
-            試玩 AI 動畫陳老師（中文試堂）→
+            快速進入《陽光校園》（15 字）→
           </button>
         </div>
       </section>
@@ -1276,15 +1304,15 @@ export const App: React.FC = () => {
             }}
           >
             <div className="tray-photo-frame">
-              <img src="/assets/trays/tray_chinese_wood.webp" alt="蒙特梭利中文木刻字卡與筆順教具盤" />
+              <img src="/assets/trays/tray_chinese_wood.webp" alt="蒙特梭利中文認讀與筆順教具盤" />
               <span className="tray-count-stamp">
                 {schoolZhReading.length} 週認讀 · 26 字寫字
               </span>
             </div>
             <div className="tray-caption">
-              <span className="tray-caption-kicker">CHINESE LITERACY · 砂紙字卡與筆順</span>
-              <h3>中文認讀 & 逐筆互動寫字</h3>
-              <p>純字卡逐字廣東話拆讀、聽音拍木牌、米字格 26 字發光筆順軌道。</p>
+              <span className="tray-caption-kicker">CHINESE LITERACY · AI 老師與自學</span>
+              <h3>中文認讀（AI 陳老師 ＋ 自學）& 寫字</h3>
+              <p>每個週次直接提供「AI 陳老師對話上堂」同「學生全組自讀」，另保留逐筆互動寫字。</p>
             </div>
           </button>
 

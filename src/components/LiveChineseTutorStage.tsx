@@ -23,6 +23,7 @@ export interface LiveDeckOption {
 interface LiveChineseTutorStageProps {
   decks: LiveDeckOption[];
   initialDeckId?: string;
+  onSwitchToSelfStudy?: (deckId: string) => void;
   onLessonFinished?: () => void;
   onExit: () => void;
 }
@@ -48,6 +49,7 @@ const VOICE_OPTIONS: { id: string; label: string }[] = [
 export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
   decks,
   initialDeckId,
+  onSwitchToSelfStudy,
   onLessonFinished,
   onExit,
 }) => {
@@ -58,7 +60,6 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
   }, [decks, initialDeckId]);
 
   const [selectedDeckId, setSelectedDeckId] = useState(defaultDeckId);
-  const [subsetMode, setSubsetMode] = useState<'all' | 'quick5'>('all');
   const [voice, setVoice] = useState('yue-hk-advisor-1');
   const [micDevices, setMicDevices] = useState<AudioInputOption[]>([]);
   const [selectedMicId, setSelectedMicId] = useState('default');
@@ -91,7 +92,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
   const [micLevel, setMicLevel] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [teacherCaption, setTeacherCaption] = useState('準備好就按下面個掣，陳老師同你傾住偈認字呀！');
+  const [teacherCaption, setTeacherCaption] = useState('準備好就按下面個掣，陳老師陪你讀晒今組全部字呀！');
   const [kidCaption, setKidCaption] = useState('');
   const [demoRunning, setDemoRunning] = useState(false);
 
@@ -104,15 +105,19 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
   const idleNudgeSentRef = useRef<boolean>(false);
   const demoTimersRef = useRef<number[]>([]);
 
+  useEffect(() => {
+    if (initialDeckId && decks.some((d) => d.id === initialDeckId)) {
+      setSelectedDeckId(initialDeckId);
+    }
+  }, [initialDeckId, decks]);
+
   const selectedDeck = useMemo(
     () => decks.find((d) => d.id === selectedDeckId) || decks[0],
     [decks, selectedDeckId]
   );
 
-  const activeWords = useMemo(() => {
-    if (!selectedDeck) return [];
-    return subsetMode === 'quick5' ? selectedDeck.items.slice(0, 5) : selectedDeck.items;
-  }, [selectedDeck, subsetMode]);
+  // Always include EVERY word in the week/topic set (no 5-word cap!)
+  const activeWords = useMemo(() => selectedDeck?.items ?? [], [selectedDeck]);
 
   const activeEntryMap = useMemo(() => {
     const map = new Map<string, ZhWordEntry>();
@@ -581,24 +586,38 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
             onExit();
           }}
         >
-          ← 返回中文教具架
+          ← 返回
         </button>
 
         <div className="live-topbar-center">
-          <span className="live-stage-badge">AI 動畫老師試堂 · 廣東話免撳掣</span>
+          <span className="live-stage-badge">AI 陳老師模式 · 廣東話免撳掣（全組 {activeWords.length} 字）</span>
           <strong className="live-stage-title">{selectedDeck?.label || '中文認讀'}</strong>
         </div>
 
         <div className="live-topbar-right">
-          {phase === 'live' && (
+          {phase === 'live' ? (
             <>
               <span className="live-progress-pill">
                 已掌握 {masteredCount} / {totalCount}
               </span>
               <button className={`wood-btn sm${isMuted ? '' : ' soft'}`} onClick={toggleMute}>
-                {isMuted ? '🔇 已收咪' : '🎙️ 免撳掣收音中'}
+                {isMuted ? '🔇 已收咪' : '🎙️ 收音中'}
               </button>
             </>
+          ) : (
+            onSwitchToSelfStudy &&
+            selectedDeck && (
+              <button
+                className="wood-btn sm soft"
+                onClick={async () => {
+                  playWoodTap();
+                  await clientRef.current?.stop();
+                  onSwitchToSelfStudy(selectedDeck.id);
+                }}
+              >
+                切換學生自學 →
+              </button>
+            )
           )}
         </div>
       </header>
@@ -622,25 +641,20 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                 {errorMsg}
               </div>
             )}
-            <button
-              className="wood-btn sm soft"
-              disabled={demoRunning || phase === 'connecting'}
-              onClick={runAvatarPreview}
-            >
-              {demoRunning ? '示範緊動畫口型…' : '先預覽陳老師動畫效果（免 Key）'}
-            </button>
           </section>
 
           <section className="live-lobby-setup-card">
-            <div className="live-setup-kicker">先試玩體驗 · 滿意後再整合全部中文課堂</div>
-            <h2>跟陳老師傾住偈認晒成組字</h2>
+            <div className="live-setup-kicker">
+              {selectedDeck?.badge || '中文認讀'} · 全組 {activeWords.length} 個詞語一次讀晒
+            </div>
+            <h2>{selectedDeck?.label || '跟陳老師上堂'}</h2>
             <p className="live-setup-sub">
-              撳一次開始就全程免撳掣！陳老師會先等小朋友自己試讀；唔識會幫手開圖片解釋再逐字帶讀，並自動喺 2–3 張卡之後重考，直到真係記到先算過關。
+              撳一次開始就全程免撳掣！陳老師會先等小朋友自己試讀，唔識會幫手開圖片解釋再全詞帶讀，並自動喺 2–3 張卡後重溫，直至全組讀熟為止。
             </p>
 
             <div className="live-config-row">
               <label className="live-field">
-                <span>選擇試堂主題</span>
+                <span>選擇週次／主題</span>
                 <select
                   className="wood-input"
                   value={selectedDeckId}
@@ -698,27 +712,6 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                 </select>
               </label>
             )}
-
-            <div className="live-subset-row">
-              <button
-                className={`filter-tab${subsetMode === 'all' ? ' active' : ''}`}
-                onClick={() => {
-                  playWoodTap();
-                  setSubsetMode('all');
-                }}
-              >
-                全組通關（全部 {selectedDeck?.items.length ?? 0} 字）
-              </button>
-              <button
-                className={`filter-tab${subsetMode === 'quick5' ? ' active' : ''}`}
-                onClick={() => {
-                  playWoodTap();
-                  setSubsetMode('quick5');
-                }}
-              >
-                快速試玩（頭 {Math.min(5, selectedDeck?.items.length ?? 0)} 字）
-              </button>
-            </div>
 
             <div className="live-word-preview-strip">
               {activeWords.map((w) => (
@@ -868,7 +861,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                     </div>
                   </div>
 
-                  {/* Giant Montessori Character Tiles */}
+                  {/* Giant Montessori Word Display (always plays whole compound word audio to prevent polyphone errors) */}
                   <div className="live-char-tiles">
                     {chars.map((ch, idx) => (
                       <button
@@ -877,10 +870,9 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                         className={`live-char-tile${highlightedChar === idx ? ' highlighted' : ''}`}
                         onClick={() => {
                           playWoodTap();
-                          const ck = currentEntry.charAudioKeys?.[idx];
-                          playVoiceKey(ck, { text: ch, lang: 'yue' });
+                          playVoiceKey(currentEntry.audioKey, { text: currentEntry.word, lang: 'yue' });
                         }}
-                        title="點一下可單字聽標準廣東話讀音"
+                        title="點一下聽標準香港廣東話全詞讀音"
                       >
                         {ch}
                       </button>
