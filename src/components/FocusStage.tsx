@@ -21,6 +21,7 @@ interface FocusStageProps {
   stampIcon?: string;
   summaryText?: string;
   showBreathingBreak?: boolean;
+  audioLang?: 'yue' | 'en';
   onExit: () => void;
   onPlayAgain: () => void;
   children: React.ReactNode;
@@ -44,6 +45,7 @@ export const FocusStage: React.FC<FocusStageProps> = ({
   stampIcon = '木',
   summaryText,
   showBreathingBreak = false,
+  audioLang = 'yue',
   onExit,
   onPlayAgain,
   children,
@@ -64,11 +66,13 @@ export const FocusStage: React.FC<FocusStageProps> = ({
     if (done) {
       playStampThump();
       const t = setTimeout(() => {
-        playSystemPrompt('round_done');
+        if (audioLang === 'yue') {
+          playSystemPrompt('round_done');
+        }
       }, 360);
       return () => clearTimeout(t);
     }
-  }, [done]);
+  }, [done, audioLang]);
 
   useEffect(() => {
     if (!breathing) return;

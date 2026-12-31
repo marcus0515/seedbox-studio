@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MathConfig } from '../types';
 import {
   generateBondSession,
@@ -12,9 +12,21 @@ import {
   type NumberLineCpaTask,
   type StoryCpaTask,
 } from '../data/bilingualMath';
-import { playChimeGood, playGentleRetry, playWoodTap } from '../lib/audio';
-import { fetchMathTtsBlobUrl, speakMathPrompt, stopMathSpeech } from '../lib/mathTutor';
+import { playChimeGood, playSoftThud, playWoodTap } from '../lib/audio';
+import { base64ToArrayBuffer, HandsFreeCantoneseEngine } from '../lib/cantoneseTutor';
+import {
+  fetchMathTtsBlobUrl,
+  requestMathTutorTurn,
+  speakMathPrompt,
+  stopMathSpeech,
+} from '../lib/mathTutor';
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
+import {
+  RealisticTeacherStage,
+  type LipSyncFrame,
+  type TeacherGesture,
+} from './RealisticTeacherStage';
+import type { TeacherMood } from './AnimatedTeacherAvatar';
 
 export type CpaLabMode = 'bonds_cpa' | 'story_cpa' | 'numline_cpa';
 
@@ -42,9 +54,9 @@ const MODE_META: Record<CpaLabMode, { kicker: string; titleZh: string; titleEn: 
     titleEn: 'Real-Life Story Problems (+ / −)',
   },
   numline_cpa: {
-    kicker: 'NUMBER LINE & PLACE VALUE · 順倒數與位值',
-    titleZh: '順數・倒數數線 & 十位個位棒',
-    titleEn: 'Number Line & Tens/Ones Builder',
+    kicker: 'NUMBER TRACK · 順數與倒數',
+    titleZh: '順數・倒數數線練習',
+    titleEn: 'Count On & Count Back Track',
   },
 };
 
@@ -60,17 +72,49 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
   onExit,
 }) => {
   const [lang, setLang] = useState<MathLangMode>(initialLang);
+  const langRef = useRef<MathLangMode>(initialLang);
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
   const [autoRead, setAutoRead] = useState(true);
   const [sessionSeed, setSessionSeed] = useState(0);
   const [idx, setIdx] = useState(0);
   const [solved, setSolved] = useState(false);
+  const solvedRef = useRef(false);
+  useEffect(() => {
+    solvedRef.current = solved;
+  }, [solved]);
+
   const [wrongCount, setWrongCount] = useState(0);
+  const wrongCountRef = useRef(0);
+  useEffect(() => {
+    wrongCountRef.current = wrongCount;
+  }, [wrongCount]);
+
   const [feedbackZh, setFeedbackZh] = useState('');
   const [feedbackEn, setFeedbackEn] = useState('');
   const [showHelper, setShowHelper] = useState(false);
-  const [isSpeakingPrompt, setIsSpeakingPrompt] = useState(false);
   const [sessionResults, setSessionResults] = useState<{ conceptId: MathConceptId; firstTry: boolean }[]>([]);
   const [finished, setFinished] = useState(false);
+
+  // Live Photorealistic AI Teacher State (Miss Emma in EN/Both, Miss Chan in ZH)
+  const [mood, setMood] = useState<TeacherMood>('friendly');
+  const [gesture, setGesture] = useState<TeacherGesture>('wave');
+  const [lipSync, setLipSync] = useState<LipSyncFrame>({ rms: 0, lowRatio: 0, highRatio: 0 });
+  const [micLevel, setMicLevel] = useState(0);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isThinking, setIsThinking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceChatOn, setVoiceChatOn] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [teacherCaption, setTeacherCaption] = useState('');
+  const [kidHeard, setKidHeard] = useState('');
+
+  const engineRef = useRef<HandsFreeCantoneseEngine | null>(null);
+  const voiceChatOnRef = useRef(false);
+  const turnBusyRef = useRef(false);
+  const unmountedRef = useRef(false);
 
   // Module 1 (Number Bonds) hands-on bowl state
   const [leftBeads, setLeftBeads] = useState(0);
@@ -81,10 +125,6 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
   const [addedExtras, setAddedExtras] = useState(0);
   const [showCompareMatch, setShowCompareMatch] = useState(false);
 
-  // Module 3 (Place Value) hands-on ten-bars & unit-beads state
-  const [builtTens, setBuiltTens] = useState(0);
-  const [builtOnes, setBuiltOnes] = useState(0);
-
   const tasks = useMemo(() => {
     if (mode === 'bonds_cpa') return generateBondSession(config);
     if (mode === 'story_cpa') return generateStorySession();
@@ -93,7 +133,306 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
   }, [mode, config, sessionSeed]);
 
   const currentTask = tasks[idx];
+  const currentTaskRef = useRef(currentTask);
+  useEffect(() => {
+    currentTaskRef.current = currentTask;
+  }, [currentTask]);
+
   const meta = MODE_META[mode];
+  const speakLang: 'en' | 'zh' = lang === 'zh' ? 'zh' : 'en';
+  const activeTeacherId: 'emma' | 'chan' = speakLang === 'zh' ? 'chan' : 'emma';
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      stopMathSpeech();
+      engineRef.current?.stop();
+      engineRef.current = null;
+    };
+  }, []);
+
+  /** Speak text through the teacher (with real lip-sync if live engine is active, or gentle speaking animation!) */
+  const speakAsTeacher = useCallback(
+    async (
+      text: string,
+      targetLang: 'en' | 'zh',
+      opts?: { mood?: TeacherMood; gesture?: TeacherGesture; inlineAudioBase64?: string }
+    ) => {
+      if (unmountedRef.current || !text.trim()) return;
+      if (opts?.mood) setMood(opts.mood);
+      if (opts?.gesture) setGesture(opts.gesture);
+      setTeacherCaption(text);
+
+      const engine = engineRef.current;
+      if (engine && voiceChatOnRef.current) {
+        setIsListening(false);
+        engine.pauseListening();
+        try {
+          if (opts?.inlineAudioBase64) {
+            await engine.playAudioBuffer(base64ToArrayBuffer(opts.inlineAudioBase64), 1.04);
+          } else {
+            const url = await fetchMathTtsBlobUrl(text, targetLang);
+            if (url && !unmountedRef.current) {
+              const ok = await engine.playAudioUrl(url, 1.04);
+              if (!ok) await speakMathPrompt(text, targetLang, 1.04);
+            } else {
+              await speakMathPrompt(text, targetLang, 1.04);
+            }
+          }
+        } finally {
+          if (!unmountedRef.current && voiceChatOnRef.current && !turnBusyRef.current) {
+            setMood('listening');
+            setGesture('listen');
+            setIsListening(true);
+            engine.beginListening();
+          }
+        }
+        return;
+      }
+
+      // Non-mic mode: still animate teacher speaking gently while Miss Emma / Miss Chan reads aloud!
+      setIsSpeaking(true);
+      let animTimer = 0;
+      animTimer = window.setInterval(() => {
+        setLipSync({
+          rms: 0.28 + Math.random() * 0.42,
+          lowRatio: 0.35 + Math.random() * 0.3,
+          highRatio: 0.2 + Math.random() * 0.25,
+        });
+      }, 110);
+      try {
+        if (opts?.inlineAudioBase64) {
+          const blob = new Blob([base64ToArrayBuffer(opts.inlineAudioBase64)], { type: 'audio/wav' });
+          const u = URL.createObjectURL(blob);
+          await new Promise<void>((resolve) => {
+            const a = new Audio(u);
+            a.playbackRate = 1.04;
+            a.onended = () => { URL.revokeObjectURL(u); resolve(); };
+            a.onerror = () => { URL.revokeObjectURL(u); resolve(); };
+            window.setTimeout(() => { URL.revokeObjectURL(u); resolve(); }, 12_000);
+            a.play().catch(() => { URL.revokeObjectURL(u); resolve(); });
+          });
+        } else {
+          await speakMathPrompt(text, targetLang, 1.04);
+        }
+      } finally {
+        window.clearInterval(animTimer);
+        if (!unmountedRef.current) {
+          setIsSpeaking(false);
+          setLipSync({ rms: 0, lowRatio: 0, highRatio: 0 });
+        }
+      }
+    },
+    []
+  );
+
+  // Build concise question metadata for AI teacher conversation ("I don't know / Why? / spoken answer")
+  const getTaskContext = useCallback((t: BondCpaTask | StoryCpaTask | NumberLineCpaTask) => {
+    if (mode === 'bonds_cpa') {
+      const bt = t as BondCpaTask;
+      return {
+        expectedAnswer: bt.missingPart,
+        equation: `${bt.knownPart} + ${bt.missingPart} = ${bt.total}`,
+        conceptLabel: 'Number Bonds',
+      };
+    }
+    if (mode === 'story_cpa') {
+      const st = t as StoryCpaTask;
+      return {
+        expectedAnswer: st.answer,
+        equation: st.equationDisplay,
+        conceptLabel: st.stageLabelEn,
+      };
+    }
+    const nt = t as NumberLineCpaTask;
+    return {
+      expectedAnswer: nt.answer,
+      equation: `${nt.answer}`,
+      conceptLabel: nt.stageLabelEn,
+    };
+  }, [mode]);
+
+  const markTaskSuccess = useCallback(
+    (conceptId: MathConceptId, successZh: string, successEn: string, skipVoice = false) => {
+      const firstTry = wrongCountRef.current === 0;
+      playChimeGood();
+      setSolved(true);
+      setFeedbackZh(successZh);
+      setFeedbackEn(successEn);
+      recordMathConceptAttempt(conceptId, firstTry);
+      recordPracticeAttempt({
+        mode: 'math',
+        deckId,
+        deckTitle,
+        domain: 'math',
+        itemKey: `math:${conceptId}:${currentTaskRef.current?.id || idx}`,
+        itemLabel: MATH_CONCEPT_LABELS[conceptId].zh,
+        meaning: MATH_CONCEPT_LABELS[conceptId].en,
+        correct: firstTry,
+      });
+      setSessionResults((prev) => [...prev, { conceptId, firstTry }]);
+
+      if (!skipVoice) {
+        const activeLang: 'en' | 'zh' = langRef.current === 'zh' ? 'zh' : 'en';
+        void speakAsTeacher(activeLang === 'en' ? successEn : successZh, activeLang, {
+          mood: 'praising',
+          gesture: 'praise',
+        });
+      }
+    },
+    [deckId, deckTitle, idx, speakAsTeacher]
+  );
+
+  // Handle live child voice (e.g. "I don't know", "Why?", "我唔明", OR speaking the numeric answer!)
+  const handleLiveChildSpeech = useCallback(
+    async (extra: { audioBase64?: string; audioMime?: string; textInput?: string }) => {
+      const t = currentTaskRef.current;
+      if (!t || unmountedRef.current || turnBusyRef.current) return;
+      turnBusyRef.current = true;
+      setIsListening(false);
+      setIsThinking(true);
+      setVoiceError(null);
+      engineRef.current?.pauseListening();
+
+      const activeLang: 'en' | 'zh' = langRef.current === 'zh' ? 'zh' : 'en';
+      const ctx = getTaskContext(t);
+
+      try {
+        const decision = await requestMathTutorTurn({
+          lang: activeLang,
+          conceptLabel: ctx.conceptLabel,
+          questionPrompt: activeLang === 'en' ? t.promptEn : t.promptZh,
+          expectedAnswer: ctx.expectedAnswer,
+          equation: ctx.equation,
+          scaffoldHint: activeLang === 'en' ? t.hintEn : t.hintZh,
+          attemptsOnQuestion: wrongCountRef.current,
+          audioBase64: extra.audioBase64,
+          audioMime: extra.audioMime,
+          textInput: extra.textInput,
+        });
+
+        if (unmountedRef.current) return;
+        setIsThinking(false);
+
+        if (decision.action === 'ignore_noise' || decision.isNoise) return;
+
+        if (decision.childHeard) {
+          setKidHeard(decision.childHeard);
+        }
+        if (decision.showVisualHelper) {
+          setShowHelper(true);
+          if (mode === 'story_cpa') setShowCompareMatch(true);
+          if (mode === 'bonds_cpa') {
+            const bt = t as BondCpaTask;
+            if (bt.stage === 'worksheet_missing') {
+              setLeftBeads(bt.knownPart);
+              setRightBeads(0);
+            }
+          }
+        }
+
+        if (decision.isCorrect && !solvedRef.current) {
+          if (mode === 'bonds_cpa') {
+            const bt = t as BondCpaTask;
+            setLeftBeads(bt.missingSide === 'left' ? bt.missingPart : bt.knownPart);
+            setRightBeads(bt.missingSide === 'right' ? bt.missingPart : bt.knownPart);
+          }
+          markTaskSuccess(
+            t.conceptId,
+            decision.replyText || `好叻呀！答案係 ${ctx.expectedAnswer}！`,
+            decision.replyText || `Well done! The answer is ${ctx.expectedAnswer}!`,
+            true
+          );
+          await speakAsTeacher(decision.replyText, activeLang, {
+            mood: 'praising',
+            gesture: 'praise',
+            inlineAudioBase64: decision.inlineAudioBase64,
+          });
+        } else {
+          if (decision.detectedNumber !== null && decision.detectedNumber !== undefined) {
+            setWrongCount((w) => w + 1);
+            recordMathConceptAttempt(t.conceptId, false);
+          }
+          if (activeLang === 'en') {
+            setFeedbackEn(decision.replyText);
+            setFeedbackZh(decision.parentTipZh || '');
+          } else {
+            setFeedbackZh(decision.replyText);
+            setFeedbackEn('');
+          }
+          await speakAsTeacher(decision.replyText, activeLang, {
+            mood: decision.mood || 'hinting',
+            gesture: decision.gesture || 'hint',
+            inlineAudioBase64: decision.inlineAudioBase64,
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setVoiceError(msg);
+      } finally {
+        setIsThinking(false);
+        turnBusyRef.current = false;
+        if (!unmountedRef.current && voiceChatOnRef.current) {
+          setMood('listening');
+          setGesture('listen');
+          setIsListening(true);
+          engineRef.current?.beginListening();
+        }
+      }
+    },
+    [getTaskContext, markTaskSuccess, mode, speakAsTeacher]
+  );
+
+  // Toggle live hands-free mic right inside the school weekly math lab!
+  const toggleVoiceChat = async () => {
+    playWoodTap();
+    setVoiceError(null);
+    if (voiceChatOnRef.current) {
+      voiceChatOnRef.current = false;
+      setVoiceChatOn(false);
+      setIsListening(false);
+      engineRef.current?.stop();
+      engineRef.current = null;
+      return;
+    }
+
+    const engine = new HandsFreeCantoneseEngine();
+    engineRef.current = engine;
+    try {
+      await engine.start({
+        vadProfile: 'fast',
+        onLipSync: setLipSync,
+        onMicLevel: setMicLevel,
+        onSpeakingChange: setIsSpeaking,
+        onUtteranceCaptured: (audioBase64, mimeType) => {
+          void handleLiveChildSpeech({ audioBase64, audioMime: mimeType });
+        },
+        onIdleTimeout: () => {
+          // Stay quietly ready while child works with hands-on manipulatives
+          if (!unmountedRef.current && voiceChatOnRef.current) {
+            engine.beginListening();
+          }
+        },
+      });
+      voiceChatOnRef.current = true;
+      setVoiceChatOn(true);
+      const greeting =
+        speakLang === 'zh'
+          ? '陳老師聽緊你講嘢呀！唔明或者想答都可以直接開口講！'
+          : "I'm listening! You can tell me your answer, or say 'I don't know' anytime!";
+      await speakAsTeacher(greeting, speakLang, { mood: 'friendly', gesture: 'wave' });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setVoiceError(
+        /Permission denied|NotAllowedError/i.test(msg)
+          ? '請允許麥克風權限，咁小朋友就可以直接開口問老師！'
+          : msg
+      );
+      engine.stop();
+      engineRef.current = null;
+    }
+  };
 
   // Reset per-task interactive manipulatives when task changes
   useEffect(() => {
@@ -102,12 +441,11 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
     setWrongCount(0);
     setFeedbackZh('');
     setFeedbackEn('');
+    setKidHeard('');
     setShowHelper(false);
     setTappedIndices([]);
     setAddedExtras(0);
     setShowCompareMatch(false);
-    setBuiltTens(0);
-    setBuiltOnes(0);
 
     if (mode === 'bonds_cpa' && currentTask) {
       const bt = currentTask as BondCpaTask;
@@ -119,29 +457,28 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         setRightBeads(0);
       }
     }
-    return () => stopMathSpeech();
   }, [idx, sessionSeed, mode, currentTask]);
 
   // AUTO-READ EVERY MATH QUESTION ALOUD IMMEDIATELY (English-first by default!) + prefetch next question for 0ms
   useEffect(() => {
-    if (!currentTask || finished || !autoRead) return;
-    let cancelled = false;
-    const speakLang: 'en' | 'zh' = lang === 'zh' ? 'zh' : 'en';
-    const text = speakLang === 'en' ? currentTask.promptEn : currentTask.promptZh;
+    if (!currentTask || finished) return;
+    const activeLang: 'en' | 'zh' = lang === 'zh' ? 'zh' : 'en';
+    const text = activeLang === 'en' ? currentTask.promptEn : currentTask.promptZh;
+    setTeacherCaption(text);
 
     // Prefetch next question audio in background so clicking Next speaks in 0ms!
     const nextTask = tasks[idx + 1];
     if (nextTask) {
-      const nextText = speakLang === 'en' ? nextTask.promptEn : nextTask.promptZh;
-      void fetchMathTtsBlobUrl(nextText, speakLang);
+      const nextText = activeLang === 'en' ? nextTask.promptEn : nextTask.promptZh;
+      void fetchMathTtsBlobUrl(nextText, activeLang);
     }
 
+    if (!autoRead) return;
+
+    let cancelled = false;
     const timer = window.setTimeout(() => {
       if (cancelled) return;
-      setIsSpeakingPrompt(true);
-      void speakMathPrompt(text, speakLang, 1.04).finally(() => {
-        if (!cancelled) setIsSpeakingPrompt(false);
-      });
+      void speakAsTeacher(text, activeLang, { mood: 'friendly', gesture: idx === 0 ? 'wave' : 'idle' });
     }, 120);
 
     return () => {
@@ -149,7 +486,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
       window.clearTimeout(timer);
       stopMathSpeech();
     };
-  }, [currentTask, idx, lang, autoRead, finished, tasks]);
+  }, [currentTask, idx, lang, autoRead, finished, tasks, speakAsTeacher]);
 
   const switchLang = (next: MathLangMode) => {
     playWoodTap();
@@ -157,46 +494,45 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
     onLangChange?.(next);
   };
 
-  const speakCurrent = async (speakLang: 'zh' | 'en') => {
-    if (!currentTask) return;
-    playWoodTap();
-    setIsSpeakingPrompt(true);
-    try {
-      const txt = speakLang === 'en' ? currentTask.promptEn : currentTask.promptZh;
-      await speakMathPrompt(txt, speakLang, 1.04);
-    } finally {
-      setIsSpeakingPrompt(false);
-    }
-  };
-
-  const markTaskSuccess = (conceptId: MathConceptId, successZh: string, successEn: string) => {
-    const firstTry = wrongCount === 0;
-    playChimeGood();
-    setSolved(true);
-    setFeedbackZh(successZh);
-    setFeedbackEn(successEn);
-    recordMathConceptAttempt(conceptId, firstTry);
-    recordPracticeAttempt({
-      mode: 'math',
-      deckId,
-      deckTitle,
-      domain: 'math',
-      itemKey: `math:${conceptId}:${currentTask?.id || idx}`,
-      itemLabel: MATH_CONCEPT_LABELS[conceptId].zh,
-      meaning: MATH_CONCEPT_LABELS[conceptId].en,
-      correct: firstTry,
-    });
-    setSessionResults((prev) => [...prev, { conceptId, firstTry }]);
-  };
-
-  const markTaskWrong = (conceptId: MathConceptId, hintZh: string, hintEn: string) => {
-    playGentleRetry();
+  /** Wrong answer: NEVER play Cantonese audio in English mode! Play soft wood thud + speak WHY it's wrong! */
+  const markTaskWrongWithExplanation = (conceptId: MathConceptId, explainZh: string, explainEn: string) => {
+    playSoftThud();
     setWrongCount((w) => w + 1);
     setShowHelper(true);
     if (mode === 'story_cpa') setShowCompareMatch(true);
-    setFeedbackZh(hintZh);
-    setFeedbackEn(hintEn);
+    setFeedbackZh(explainZh);
+    setFeedbackEn(explainEn);
     recordMathConceptAttempt(conceptId, false);
+
+    const activeLang: 'en' | 'zh' = langRef.current === 'zh' ? 'zh' : 'en';
+    void speakAsTeacher(activeLang === 'en' ? explainEn : explainZh, activeLang, {
+      mood: 'hinting',
+      gesture: 'hint',
+    });
+  };
+
+  /** Instant "I don't understand / 我唔明" button — opens concrete visual helper & explains gently out loud! */
+  const handleAskTeacherHelp = () => {
+    if (!currentTask) return;
+    playWoodTap();
+    setShowHelper(true);
+    if (mode === 'story_cpa') setShowCompareMatch(true);
+    if (mode === 'bonds_cpa') {
+      const bt = currentTask as BondCpaTask;
+      if (bt.stage === 'worksheet_missing') {
+        setLeftBeads(bt.knownPart);
+        setRightBeads(0);
+      }
+    }
+    const helpEn = `That's totally okay! Let's work it out together. ${currentTask.hintEn}`;
+    const helpZh = `唔緊要呀，老師陪你一齊睇！${currentTask.hintZh}`;
+    setFeedbackEn(helpEn);
+    setFeedbackZh(helpZh);
+    const activeLang: 'en' | 'zh' = lang === 'zh' ? 'zh' : 'en';
+    void speakAsTeacher(activeLang === 'en' ? helpEn : helpZh, activeLang, {
+      mood: 'friendly',
+      gesture: 'hint',
+    });
   };
 
   const goNext = () => {
@@ -242,16 +578,18 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         </div>
 
         <div className="live-summary-card">
-          <div className="live-summary-badge">🌟 CPA Math Complete · 過關成功！</div>
-          <h3 className="live-summary-title">好叻呀！完成今輪 5 題蒙特梭利數學挑戰！</h3>
+          <div className="live-summary-badge">🌟 Well Done · 過關成功！</div>
+          <h3 className="live-summary-title">Fantastic job! 完成今輪 {tasks.length} 題數學練習！</h3>
           <p className="live-summary-sub">
             {weakConcepts.length === 0
-              ? '全部概念一擊即中！小朋友由實物操作去到算式應用都好穩陣！'
-              : `建議下次重點重溫：${weakConcepts.map((c) => `${MATH_CONCEPT_LABELS[c].zh} (${MATH_CONCEPT_LABELS[c].en})`).join('、')}`}
+              ? '全部題目一擊即中，概念非常穩陣！'
+              : `建議下次重點重溫：${weakConcepts.map((c) => `${MATH_CONCEPT_LABELS[c].en} (${MATH_CONCEPT_LABELS[c].zh})`).join('、')}`}
           </p>
           <div className="live-summary-stats">
             <div className="live-stat">
-              <strong>{firstTryCount} / {tasks.length}</strong>
+              <strong>
+                {firstTryCount} / {tasks.length}
+              </strong>
               <span>一次過關題數</span>
             </div>
             <div className="live-stat">
@@ -261,11 +599,11 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           </div>
           <div className="live-summary-actions">
             <button type="button" className="btn-primary-wood" onClick={restartNewRandomSet}>
-              🎲 再開一組全新隨機題目 →
+              🎲 Play Again (New Random Questions) →
             </button>
             {onOpenAiInterview && (
               <button type="button" className="btn-secondary-wood" onClick={onOpenAiInterview}>
-                🎙️ 挑戰 AI 雙語面試官
+                🎙️ Miss Emma AI 1-on-1 Practice
               </button>
             )}
             <button type="button" className="btn-secondary-wood" onClick={onExit}>
@@ -280,7 +618,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
   if (!currentTask) return null;
 
   // =========================================================================
-  // MODULE-SPECIFIC WORKBENCH RENDERERS
+  // MODULE-SPECIFIC WORKBENCH RENDERERS (WITH SPECIFIC "WHY IT'S WRONG" EXPLANATIONS!)
   // =========================================================================
   const renderBondsBody = (t: BondCpaTask) => {
     const remainingInTray = Math.max(0, t.total - leftBeads - rightBeads);
@@ -291,19 +629,19 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
       if (leftBeads === t.knownPart && rightBeads === t.missingPart) {
         markTaskSuccess(
           t.conceptId,
-          `完全正確！${t.knownPart} 同 ${t.missingPart} 合起來就係 ${t.total}（${t.knownPart} + ${t.missingPart} = ${t.total}）！`,
-          `Spot on! ${t.knownPart} and ${t.missingPart} make ${t.total} (${t.knownPart} + ${t.missingPart} = ${t.total})!`
+          `完全正確！${t.knownPart} 同 ${t.missingPart} 合起來就係 ${t.total}！`,
+          `Spot on! ${t.knownPart} and ${t.missingPart} make ${t.total}!`
         );
       } else {
         const msgZh =
           leftBeads !== t.knownPart
-            ? `先睇睇左邊木碗：要放 ${t.knownPart} 粒木珠（依家有 ${leftBeads} 粒）呀！`
-            : `差少少！左邊有 ${leftBeads} 粒，右邊依家有 ${rightBeads} 粒，仲有 ${remainingInTray} 粒喺托盤未放落碗呀！`;
+            ? `未啱呀！睇下左邊木碗：題目要放 ${t.knownPart} 粒木珠，但依家放咗 ${leftBeads} 粒，試下調整左邊木碗先！`
+            : `仲差少少呀！托盤上面仲有 ${remainingInTray} 粒木珠未放落右邊碗，要將全部 ${t.total} 粒放晒落碗先啱！`;
         const msgEn =
           leftBeads !== t.knownPart
-            ? `Check the left bowl: put ${t.knownPart} beads there first (now ${leftBeads})!`
-            : `Almost! Left has ${leftBeads}, right has ${rightBeads}. Put all ${t.total} beads into the bowls!`;
-        markTaskWrong(t.conceptId, msgZh, msgEn);
+            ? `Not quite! Check the left bowl: we need ${t.knownPart} beads there, not ${leftBeads}. Let's fix the left bowl first!`
+            : `Almost! There are still ${remainingInTray} beads left on the tray. Move all remaining beads into the right bowl to make ${t.total}!`;
+        markTaskWrongWithExplanation(t.conceptId, msgZh, msgEn);
       }
     };
 
@@ -315,14 +653,22 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         setRightBeads(t.missingSide === 'right' ? val : t.knownPart);
         markTaskSuccess(
           t.conceptId,
-          `好棒！${t.total} 可以分成 ${t.knownPart} 同 ${t.missingPart}！`,
-          `Brilliant! ${t.knownPart} and ${t.missingPart} make ${t.total}!`
+          `好棒！因為 ${t.knownPart} 加 ${t.missingPart} 等於 ${t.total}！`,
+          `Brilliant! Because ${t.knownPart} and ${t.missingPart} make ${t.total}!`
         );
       } else {
-        // Slide open wooden beads automatically on mistake so child sees WHY!
         setLeftBeads(t.knownPart);
         setRightBeads(0);
-        markTaskWrong(t.conceptId, t.hintZh, t.hintEn);
+        const sum = t.knownPart + val;
+        const whyEn =
+          sum > t.total
+            ? `Not ${val}! Let's see why: ${t.knownPart} plus ${val} makes ${sum}, which is too big for ${t.total}! Use the beads to count on from ${t.knownPart} up to ${t.total}.`
+            : `Not ${val}! Let's see why: ${t.knownPart} plus ${val} only makes ${sum}, which is too small for ${t.total}! Add beads to the right bowl until you reach ${t.total}.`;
+        const whyZh =
+          sum > t.total
+            ? `唔係 ${val} 呀！點解呢？因為 ${t.knownPart} 加 ${val} 係 ${sum}，大過 ${t.total} 喇！用木珠由 ${t.knownPart} 數上去到 ${t.total} 試下！`
+            : `唔係 ${val} 呀！點解呢？因為 ${t.knownPart} 加 ${val} 得 ${sum}，未夠 ${t.total} 呀！試下逐粒加木珠數到 ${t.total}！`;
+        markTaskWrongWithExplanation(t.conceptId, whyZh, whyEn);
       }
     };
 
@@ -343,14 +689,13 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
 
     return (
       <div className="cpa-dual-layout">
-        {/* LEFT: Hands-On Montessori Wooden Beads & Bowls (always on in Steps 1-2, helper-toggled in Step 3) */}
         {(isHandsOn || showHelper) && (
           <div className="cpa-concrete-panel">
             <div className="cpa-panel-tag">
-              🪵 蒙特梭利木珠盤 · {remainingInTray > 0 ? `托盤仲剩 ${remainingInTray} 粒` : '全部木珠已放好！'}
+              🪵 Wooden Beads · {remainingInTray > 0 ? `${remainingInTray} left on tray` : 'All placed!'}
             </div>
 
-            <div className="bead-tray-box" aria-label="木珠托盤">
+            <div className="bead-tray-box" aria-label="Wooden bead tray">
               {remainingInTray > 0 ? (
                 Array.from({ length: remainingInTray }).map((_, i) => (
                   <button
@@ -366,18 +711,18 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                         setRightBeads((n) => n + 1);
                       }
                     }}
-                    title="點一粒木珠放入木碗"
+                    title="Tap a bead to move it into a bowl"
                   />
                 ))
               ) : (
-                <span className="bead-tray-empty">✨ {t.total} 粒木珠全部放入碗喇！</span>
+                <span className="bead-tray-empty">✨ All {t.total} beads are in the bowls!</span>
               )}
             </div>
 
             <div className="bead-bowls-row">
               <div className="wood-bowl-card left">
                 <div className="bowl-header">
-                  <span>左邊木碗 · Left</span>
+                  <span>Left Bowl</span>
                   <strong>{leftBeads}</strong>
                 </div>
                 <div className="bowl-beads-area">
@@ -401,7 +746,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                       disabled={remainingInTray <= 0}
                       onClick={() => { playWoodTap(); setLeftBeads((n) => n + 1); }}
                     >
-                      ＋1 粒
+                      +1
                     </button>
                   </div>
                 )}
@@ -409,7 +754,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
 
               <div className="wood-bowl-card right">
                 <div className="bowl-header">
-                  <span>右邊木碗 · Right</span>
+                  <span>Right Bowl</span>
                   <strong>{rightBeads}</strong>
                 </div>
                 <div className="bowl-beads-area">
@@ -433,7 +778,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                       disabled={remainingInTray <= 0}
                       onClick={() => { playWoodTap(); setRightBeads((n) => n + 1); }}
                     >
-                      ＋1 粒
+                      +1
                     </button>
                   </div>
                 )}
@@ -442,15 +787,14 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
 
             {isHandsOn && !solved && (
               <button type="button" className="btn-primary-wood cpa-check-btn" onClick={checkHandsOn}>
-                ✅ 檢查分與合 / Check My Bowls
+                ✅ Check My Bowls · 檢查分與合
               </button>
             )}
           </div>
         )}
 
-        {/* RIGHT: Live Synced School Worksheet Number Bond + Horizontal Equation */}
         <div className="cpa-abstract-panel">
-          <div className="cpa-panel-tag">📝 學校工作紙同步連結 · Worksheet Link</div>
+          <div className="cpa-panel-tag">📝 Worksheet Link · 學校工作紙</div>
 
           <div className="bond-diagram">
             <div className="bond-node total">{t.total}</div>
@@ -507,7 +851,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                     setShowHelper(true);
                   }}
                 >
-                  🪵 打開木珠幫手 / Open Bead Helper
+                  🪵 Open Bead Helper · 打開木珠幫手
                 </button>
               )}
             </>
@@ -531,34 +875,48 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         markTaskSuccess(
           t.conceptId,
           `好醒目！算式係 ${t.equationDisplay}，完全正確！`,
-          `Fantastic! ${t.equationDisplay} — you got it!`
+          `Fantastic! ${t.equationDisplay} — you worked it out!`
         );
       } else {
-        markTaskWrong(t.conceptId, t.hintZh, t.hintEn);
+        const whyEn =
+          t.storyKind === 'add'
+            ? `Not ${val}! "Altogether" means we add them up. Tap each picture to count from ${t.numA} and add ${t.numB} more!`
+            : t.storyKind === 'sub'
+              ? `Not ${val}! Because ${t.numB} went away, we take away instead of adding. Count only the ones without a cross!`
+              : t.storyKind === 'compare'
+                ? `Not ${val}! Look at the two rows lined up 1-to-1 — count only the extra ones sticking out on top!`
+                : `Not ${val}! You have ${t.numA} now and want ${t.numB}. Tap +1 and count how many more you need!`;
+        const whyZh =
+          t.storyKind === 'add'
+            ? `唔係 ${val} 呀！見到「一共」係加數，點住相片由 ${t.numA} 數多 ${t.numB} 個試下！`
+            : t.storyKind === 'sub'
+              ? `唔係 ${val} 呀！因為走咗 ${t.numB} 個要用減數，數下冇打交叉仲剩幾多個！`
+              : t.storyKind === 'compare'
+                ? `唔係 ${val} 呀！上下一對一排齊，數下上面多出嚟冇拍檔嗰啲就係答案！`
+                : `唔係 ${val} 呀！原本有 ${t.numA} 個想湊夠 ${t.numB}，撳「＋1」數下仲差幾多個！`;
+        markTaskWrongWithExplanation(t.conceptId, whyZh, whyEn);
       }
     };
 
     return (
       <div className="cpa-story-layout">
-        {/* Magic Bilingual Keyword Clue Strip (always visible after 1st mistake or solve, or as subtle pill) */}
         <div className={`story-keyword-bar ${showHelper || solved ? 'highlighted' : ''}`}>
-          <span>🔑 考試關鍵詞：</span>
+          <span>🔑 Clue Word:</span>
           <strong>
-            「{t.keywordZh}」 / “{t.keywordEn}”
+            “{t.keywordEn}” / 「{t.keywordZh}」
           </strong>
           {(showHelper || solved) && (
             <span className="story-op-pill">
-              {t.op === '+' ? '➕ 加法 Plus' : '➖ 減法 Minus'}
+              {t.op === '+' ? '➕ Plus (+)' : '➖ Minus (−)'}
             </span>
           )}
         </div>
 
-        {/* Real Nano Banana Photo Interactive Mat */}
         <div className="story-photo-mat">
           {t.storyKind === 'add' && (
             <div className="story-groups-row">
               <div className="story-photo-group">
-                <div className="story-group-cap">原本有 {t.numA}</div>
+                <div className="story-group-cap">Start: {t.numA}</div>
                 <div className="story-photo-grid">
                   {Array.from({ length: t.numA }).map((_, i) => {
                     const order = tappedIndices.indexOf(i);
@@ -578,7 +936,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
               </div>
               <div className="story-plus-sep">＋</div>
               <div className="story-photo-group added">
-                <div className="story-group-cap">再加 {t.numB}</div>
+                <div className="story-group-cap">Add: {t.numB}</div>
                 <div className="story-photo-grid">
                   {Array.from({ length: t.numB }).map((_, j) => {
                     const keyIdx = 100 + j;
@@ -603,7 +961,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           {t.storyKind === 'sub' && (
             <div className="story-sub-wrap">
               <div className="story-group-cap">
-                👆 小朋友可以親手點相片劃走 {t.numB} {t.objA.zhMeasure}（已劃走 {tappedIndices.length}）
+                👆 Tap {t.numB} pictures to cross them out ({tappedIndices.length} crossed)
               </div>
               <div className="story-photo-grid large">
                 {Array.from({ length: t.numA }).map((_, i) => {
@@ -628,7 +986,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           {t.storyKind === 'compare' && t.objB && (
             <div className="story-compare-wrap">
               <div className="compare-row">
-                <span className="compare-row-label">{t.objA.zhName} ({t.numA})</span>
+                <span className="compare-row-label">{t.numA}</span>
                 <div className="compare-row-tiles">
                   {Array.from({ length: t.numA }).map((_, i) => {
                     const isExtra = i >= t.numB;
@@ -649,7 +1007,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                 </div>
               </div>
               <div className="compare-row">
-                <span className="compare-row-label">{t.objB.zhName} ({t.numB})</span>
+                <span className="compare-row-label">{t.numB}</span>
                 <div className="compare-row-tiles">
                   {Array.from({ length: t.numB }).map((_, i) => (
                     <div
@@ -671,7 +1029,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                     setShowCompareMatch(true);
                   }}
                 >
-                  🔗 打開「一對一配對」幫手 / 1-to-1 Match Helper
+                  🔗 1-to-1 Match Helper · 一對一配對幫手
                 </button>
               )}
             </div>
@@ -680,8 +1038,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           {t.storyKind === 'missing_add' && (
             <div className="story-missing-wrap">
               <div className="story-group-cap">
-                已有 {t.numA} {t.objA.zhMeasure} ＋ 你加咗 <strong>{addedExtras}</strong> {t.objA.zhMeasure} ＝{' '}
-                <strong>{t.numA + addedExtras}</strong>（目標：{t.numB}）
+                Start {t.numA} + Added <strong>{addedExtras}</strong> = <strong>{t.numA + addedExtras}</strong> (Goal: {t.numB})
               </div>
               <div className="story-photo-grid large">
                 {Array.from({ length: t.numA }).map((_, i) => (
@@ -704,7 +1061,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                     disabled={addedExtras <= 0}
                     onClick={() => { playWoodTap(); setAddedExtras((n) => Math.max(0, n - 1)); }}
                   >
-                    − 減一個
+                    −1
                   </button>
                   <button
                     type="button"
@@ -712,7 +1069,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                     disabled={t.numA + addedExtras >= 12}
                     onClick={() => { playWoodTap(); setAddedExtras((n) => n + 1); }}
                   >
-                    ＋ 加多一個 (+1)
+                    + Add 1
                   </button>
                 </div>
               )}
@@ -720,7 +1077,6 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           )}
         </div>
 
-        {/* School Exam Equation Bridge + Answer Choices */}
         <div className={`cpa-equation-strip ${solved ? 'solved' : ''}`}>
           <span>{t.equationParts.left}</span>
           <span className="eq-op">{t.equationParts.op}</span>
@@ -751,149 +1107,82 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
       if (solved) return;
       playWoodTap();
       if (val === t.answer) {
-        markTaskSuccess(
-          t.conceptId,
-          `完全正確！答案就係 ${t.answer}！`,
-          `Spot on! The number is ${t.answer}!`
-        );
+        const okEn =
+          t.taskKind === 'track_bwd'
+            ? `Well done! Counting backwards, ${t.answer} is right!`
+            : t.taskKind === 'track_fwd'
+              ? `Brilliant! Counting forwards, ${t.answer} comes next!`
+              : `Spot on! ${t.answer} is in the exact right place!`;
+        const okZh = `完全正確！答案就係 ${t.answer}！`;
+        markTaskSuccess(t.conceptId, okZh, okEn);
       } else {
-        markTaskWrong(t.conceptId, t.hintZh, t.hintEn);
+        const prevNum = t.nums && t.missingIdx !== undefined && t.missingIdx > 0 ? t.nums[t.missingIdx - 1] : t.anchorNum;
+        let whyEn = `Not ${val}! ${t.hintEn}`;
+        let whyZh = `唔係 ${val} 呀！${t.hintZh}`;
+
+        if (t.taskKind === 'track_bwd' && prevNum !== undefined) {
+          whyEn =
+            val > t.answer
+              ? `Not ${val}! We are counting backwards, so the number gets 1 smaller than ${prevNum}, not bigger! Try again!`
+              : `Not ${val}! That jumped too far back! Count just 1 step smaller from ${prevNum}.`;
+          whyZh =
+            val > t.answer
+              ? `唔係 ${val} 呀！點解呢？因為我哋係倒數，要細過 ${prevNum} 1 個，唔係大過佢！試多一次！`
+              : `唔係 ${val} 呀！跳得太遠喇，由 ${prevNum} 細 1 個係幾多呀？`;
+        } else if (t.taskKind === 'track_fwd' && prevNum !== undefined) {
+          whyEn =
+            val < t.answer
+              ? `Not ${val}! We are counting forwards, so the number gets 1 bigger than ${prevNum}! Try again!`
+              : `Not ${val}! That jumped too far forward! Count just 1 more than ${prevNum}.`;
+          whyZh =
+            val < t.answer
+              ? `唔係 ${val} 呀！因為係順數，要大過 ${prevNum} 1 個！試多一次！`
+              : `唔係 ${val} 呀！跳得太遠喇，比 ${prevNum} 大 1 個係幾多呀？`;
+        } else if (t.taskKind === 'before_after' && t.anchorNum !== undefined) {
+          if (t.askRelation === 'before') {
+            whyEn = `Not ${val}! "Before" means 1 smaller than ${t.anchorNum}. Count back 1 from ${t.anchorNum}!`;
+            whyZh = `唔係 ${val} 呀！「前面」係比 ${t.anchorNum} 細 1 個，試下倒數 1 步！`;
+          } else if (t.askRelation === 'after') {
+            whyEn = `Not ${val}! "After" means 1 bigger than ${t.anchorNum}. Count on 1 from ${t.anchorNum}!`;
+            whyZh = `唔係 ${val} 呀！「後面」係比 ${t.anchorNum} 大 1 個，試下順數 1 步！`;
+          } else {
+            whyEn = `Not ${val}! Look at ${t.anchorNum - 1} and ${t.anchorNum + 1} — count on 1 from ${t.anchorNum - 1}!`;
+            whyZh = `唔係 ${val} 呀！睇住 ${t.anchorNum - 1} 同 ${t.anchorNum + 1}，由 ${t.anchorNum - 1} 順數下一個係邊個？`;
+          }
+        }
+        markTaskWrongWithExplanation(t.conceptId, whyZh, whyEn);
       }
     };
 
-    if (t.taskKind === 'place_value') {
-      const builtTotal = builtTens * 10 + builtOnes;
-      const checkPlaceValue = () => {
-        if (solved) return;
-        if (builtTotal === t.targetNumber) {
-          markTaskSuccess(
-            t.conceptId,
-            `好叻呀！${builtTens} 條十位棒（${builtTens * 10}）＋ ${builtOnes} 粒個位珠 ＝ ${t.targetNumber}！`,
-            `Awesome! ${builtTens} ten-bars (${builtTens * 10}) + ${builtOnes} ones = ${t.targetNumber}!`
-          );
-        } else {
-          markTaskWrong(
-            t.conceptId,
-            `依家砌到 ${builtTotal}，距離 ${t.targetNumber} 仲差少少！${t.hintZh}`,
-            `You built ${builtTotal}. Try again! ${t.hintEn}`
-          );
-        }
-      };
-
-      return (
-        <div className="pv-builder-wrap">
-          <div className="pv-target-banner">
-            <div className="pv-target-num">{t.targetNumber}</div>
-            <div className="pv-live-readout">
-              目前砌出：<strong>{builtTotal}</strong>（{builtTens} 個十 ＋ {builtOnes} 個一）
-            </div>
-          </div>
-
-          <div className="pv-mats-row">
-            <div className="pv-mat-col tens">
-              <div className="bowl-header">
-                <span>十位棒 · Tens (10)</span>
-                <strong>{builtTens * 10}</strong>
-              </div>
-              <div className="ten-bars-stage">
-                {Array.from({ length: builtTens }).map((_, i) => (
-                  <div key={i} className="montessori-ten-bar" title="10">
-                    {Array.from({ length: 10 }).map((__, b) => (
-                      <span key={b} className="ten-bar-bead" />
-                    ))}
-                  </div>
-                ))}
-                {builtTens === 0 && <span className="bead-tray-empty">未放十位棒</span>}
-              </div>
-              {!solved && (
-                <div className="bowl-step-btns">
-                  <button
-                    type="button"
-                    className="wood-peg-btn"
-                    disabled={builtTens <= 0}
-                    onClick={() => { playWoodTap(); setBuiltTens((n) => Math.max(0, n - 1)); }}
-                  >
-                    −10
-                  </button>
-                  <button
-                    type="button"
-                    className="wood-peg-btn add"
-                    disabled={builtTens >= 5}
-                    onClick={() => { playWoodTap(); setBuiltTens((n) => n + 1); }}
-                  >
-                    ＋1 條十位棒
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="pv-mat-col ones">
-              <div className="bowl-header">
-                <span>個位珠 · Ones (1)</span>
-                <strong>{builtOnes}</strong>
-              </div>
-              <div className="bowl-beads-area">
-                {Array.from({ length: builtOnes }).map((_, i) => (
-                  <span key={i} className="wood-bead bowl-b" />
-                ))}
-                {builtOnes === 0 && <span className="bead-tray-empty">未放個位珠</span>}
-              </div>
-              {!solved && (
-                <div className="bowl-step-btns">
-                  <button
-                    type="button"
-                    className="wood-peg-btn"
-                    disabled={builtOnes <= 0}
-                    onClick={() => { playWoodTap(); setBuiltOnes((n) => Math.max(0, n - 1)); }}
-                  >
-                    −1
-                  </button>
-                  <button
-                    type="button"
-                    className="wood-peg-btn add"
-                    disabled={builtOnes >= 9}
-                    onClick={() => { playWoodTap(); setBuiltOnes((n) => n + 1); }}
-                  >
-                    ＋1 粒個位珠
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {!solved && (
-            <button type="button" className="btn-primary-wood cpa-check-btn" onClick={checkPlaceValue}>
-              ✅ 檢查砌啱 {t.targetNumber} 未 / Check My Number
-            </button>
-          )}
-        </div>
-      );
-    }
-
-    // Track Forward / Backward OR Before / Between
     const trackList =
       t.taskKind === 'before_after' && t.anchorNum
         ? t.askRelation === 'before'
           ? [t.anchorNum - 1, t.anchorNum, t.anchorNum + 1]
-          : [t.anchorNum - 1, t.anchorNum, t.anchorNum + 1]
+          : t.askRelation === 'after'
+            ? [t.anchorNum - 1, t.anchorNum, t.anchorNum + 1]
+            : [t.anchorNum - 1, t.anchorNum, t.anchorNum + 1]
         : t.nums || [];
     const missPos =
       t.taskKind === 'before_after'
         ? t.askRelation === 'before'
           ? 0
-          : 1
+          : t.askRelation === 'after'
+            ? 2
+            : 1
         : t.missingIdx ?? 2;
 
     return (
       <div className="nl-stage-wrap">
         <div className="nl-direction-badge">
           {t.taskKind === 'track_bwd'
-            ? '⬅️ 倒數（每次減 1 · Count Backwards −1）'
+            ? '⬅️ Count Backwards (−1 each step)'
             : t.taskKind === 'track_fwd'
-              ? '➡️ 順數（每次加 1 · Count Forwards +1）'
+              ? '➡️ Count Forwards (+1 each step)'
               : t.askRelation === 'before'
-                ? '◀ 搵「前面一個」 · What comes BEFORE?'
-                : '◀▶ 搵「正中間」 · What comes BETWEEN?'}
+                ? '◀ What comes BEFORE? (−1)'
+                : t.askRelation === 'after'
+                  ? '▶ What comes AFTER? (+1)'
+                  : '◀▶ What comes BETWEEN?'}
         </div>
 
         <div className="nl-wooden-track">
@@ -908,12 +1197,18 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
                   onClick={() => {
                     playWoodTap();
                     if (!isMiss || solved) {
-                      void speakMathPrompt(String(num), lang === 'en' ? 'en' : 'zh', 1.0);
+                      void speakMathPrompt(String(num), speakLang, 1.02);
                     }
                   }}
                 >
                   <span className="nl-tile-num">{isMiss && !solved ? '?' : num}</span>
-                  {isTenMark && <span className="nl-ten-tag">十位界</span>}
+                  {/* Visual dot helper for numbers <= 10 so a 4yo SEES 1 smaller / 1 bigger! */}
+                  {(!isMiss || solved) && num <= 10 && showHelper && (
+                    <span className="nl-mini-dots" aria-hidden="true">
+                      {'•'.repeat(num)}
+                    </span>
+                  )}
+                  {isTenMark && <span className="nl-ten-tag">10s</span>}
                 </button>
                 {ti < trackList.length - 1 && (
                   <span className="nl-hop-arrow">{t.taskKind === 'track_bwd' ? '−1→' : '+1→'}</span>
@@ -945,6 +1240,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           onClick={() => {
             playWoodTap();
             stopMathSpeech();
+            engineRef.current?.stop();
             onExit();
           }}
         >
@@ -996,75 +1292,117 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         </div>
       </div>
 
-      <div className="cpa-main-card">
-        <div className="live-progress-strip">
-          <span>
-            Q <strong>{idx + 1}</strong> / {tasks.length} ·{' '}
-            <em>{lang === 'zh' ? currentTask.stageLabelZh : currentTask.stageLabelEn}</em>
-          </span>
-          <div className="live-progress-bar">
-            <div
-              className="live-progress-fill"
-              style={{ width: `${Math.round(((idx + (solved ? 1 : 0)) / tasks.length) * 100)}%` }}
-            />
-          </div>
-        </div>
+      {/* LIVE 2-COLUMN CLASSROOM: Photorealistic Miss Emma / Miss Chan on Left + Montessori Workbench on Right */}
+      <div className="live-classroom-grid">
+        <div className="live-teacher-col">
+          <RealisticTeacherStage
+            teacherId={activeTeacherId}
+            mood={mood}
+            gesture={gesture}
+            lipSync={lipSync}
+            micLevel={micLevel}
+            isSpeaking={isSpeaking}
+            isThinking={isThinking}
+            isListening={isListening}
+            caption={teacherCaption}
+            onTapTeacher={() => {
+              playWoodTap();
+              const text = speakLang === 'en' ? currentTask.promptEn : currentTask.promptZh;
+              void speakAsTeacher(text, speakLang, { mood: 'friendly', gesture: 'idle' });
+            }}
+          />
 
-        {/* English-First Prompt Header — Auto-Read Aloud Immediately on Every Question! */}
-        <div className="cpa-prompt-box">
-          <div className="cpa-prompt-texts">
-            {(lang === 'en' || lang === 'both') && (
-              <p className="cpa-prompt-zh">{currentTask.promptEn}</p>
-            )}
-            {(lang === 'zh' || lang === 'both') && (
-              <p className={`cpa-prompt-en ${lang === 'both' ? 'sub' : ''}`}>{currentTask.promptZh}</p>
-            )}
+          {/* Built-in Kid Voice & "I don't understand / 我唔明" Help Bar */}
+          <div className="math-teacher-talk-bar">
+            <button
+              type="button"
+              className={`math-talk-btn ${voiceChatOn ? 'active' : ''}`}
+              onClick={() => void toggleVoiceChat()}
+            >
+              {voiceChatOn ? '🎙️ 對話中（講「我唔明」或答案）' : '🎙️ 開咪問老師 / 開口答'}
+            </button>
+            <button
+              type="button"
+              className="math-help-btn"
+              disabled={isSpeaking || isThinking}
+              onClick={handleAskTeacherHelp}
+            >
+              🙋 I don&apos;t know · 我唔明
+            </button>
           </div>
-          <div className="cpa-voice-btns">
-            {(lang === 'en' || lang === 'both') && (
-              <button
-                type="button"
-                className="pic-toggle-btn"
-                disabled={isSpeakingPrompt}
-                onClick={() => void speakCurrent('en')}
-              >
-                {isSpeakingPrompt ? '🔊 Reading…' : '🔊 Listen Again (Miss Emma)'}
-              </button>
-            )}
-            {(lang === 'zh' || lang === 'both') && (
-              <button
-                type="button"
-                className="pic-toggle-btn"
-                disabled={isSpeakingPrompt}
-                onClick={() => void speakCurrent('zh')}
-              >
-                🔊 陳老師讀題
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Interactive CPA Body */}
-        {mode === 'bonds_cpa' && renderBondsBody(currentTask as BondCpaTask)}
-        {mode === 'story_cpa' && renderStoryBody(currentTask as StoryCpaTask)}
-        {mode === 'numline_cpa' && renderNumberLineBody(currentTask as NumberLineCpaTask)}
-
-        {/* Warm Feedback & Next Button */}
-        {(feedbackZh || feedbackEn) && (
-          <div className={`cpa-feedback-banner ${solved ? 'ok' : 'hint'}`}>
-            <div>
-              {(lang === 'en' || lang === 'both') && <div>{feedbackEn}</div>}
-              {(lang === 'zh' || lang === 'both') && (
-                <div className={lang === 'both' ? 'cpa-fb-en' : ''}>{feedbackZh}</div>
-              )}
+          {kidHeard && (
+            <div className="live-kid-heard" style={{ marginTop: 8 }}>
+              <span>Heard:</span>
+              <strong>{kidHeard}</strong>
             </div>
-            {solved && (
-              <button type="button" className="btn-primary-wood" onClick={goNext}>
-                {idx + 1 >= tasks.length ? 'See Results · 睇成績 →' : 'Next · 下一題 →'}
-              </button>
+          )}
+          {voiceError && <div className="live-error-banner" style={{ marginTop: 8 }}>{voiceError}</div>}
+        </div>
+
+        <div className="live-panel-col">
+          <div className="cpa-main-card">
+            <div className="live-progress-strip">
+              <span>
+                Q <strong>{idx + 1}</strong> / {tasks.length} ·{' '}
+                <em>{lang === 'zh' ? currentTask.stageLabelZh : currentTask.stageLabelEn}</em>
+              </span>
+              <div className="live-progress-bar">
+                <div
+                  className="live-progress-fill"
+                  style={{ width: `${Math.round(((idx + (solved ? 1 : 0)) / tasks.length) * 100)}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Prompt Box */}
+            <div className="cpa-prompt-box">
+              <div className="cpa-prompt-texts">
+                {(lang === 'en' || lang === 'both') && (
+                  <p className="cpa-prompt-zh">{currentTask.promptEn}</p>
+                )}
+                {(lang === 'zh' || lang === 'both') && (
+                  <p className={`cpa-prompt-en ${lang === 'both' ? 'sub' : ''}`}>{currentTask.promptZh}</p>
+                )}
+              </div>
+              <div className="cpa-voice-btns">
+                <button
+                  type="button"
+                  className="pic-toggle-btn"
+                  disabled={isSpeaking}
+                  onClick={() => {
+                    playWoodTap();
+                    const text = speakLang === 'en' ? currentTask.promptEn : currentTask.promptZh;
+                    void speakAsTeacher(text, speakLang, { mood: 'friendly', gesture: 'idle' });
+                  }}
+                >
+                  {isSpeaking ? '🔊 Reading…' : speakLang === 'zh' ? '🔊 重讀題目' : '🔊 Listen Again'}
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive Montessori Manipulatives */}
+            {mode === 'bonds_cpa' && renderBondsBody(currentTask as BondCpaTask)}
+            {mode === 'story_cpa' && renderStoryBody(currentTask as StoryCpaTask)}
+            {mode === 'numline_cpa' && renderNumberLineBody(currentTask as NumberLineCpaTask)}
+
+            {/* Spoken + Visual Feedback & Next Button */}
+            {(feedbackZh || feedbackEn) && (
+              <div className={`cpa-feedback-banner ${solved ? 'ok' : 'hint'}`}>
+                <div>
+                  {(lang === 'en' || lang === 'both') && feedbackEn && <div>{feedbackEn}</div>}
+                  {(lang === 'zh' || lang === 'both') && feedbackZh && (
+                    <div className={lang === 'both' ? 'cpa-fb-en' : ''}>{feedbackZh}</div>
+                  )}
+                </div>
+                {solved && (
+                  <button type="button" className="btn-primary-wood" onClick={goNext}>
+                    {idx + 1 >= tasks.length ? 'See Results →' : 'Next · 下一題 →'}
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

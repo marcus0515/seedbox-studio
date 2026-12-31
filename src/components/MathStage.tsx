@@ -3,7 +3,6 @@ import type { MathConfig } from '../types';
 import {
   playCantoneseNumber,
   playChimeGood,
-  playGentleRetry,
   playRandomPraise,
   playSoftThud,
   playSystemPrompt,
@@ -578,14 +577,20 @@ export const MathStage: React.FC<MathStageProps> = ({
   const succeed = (label: string, goodMsg: string) => {
     if (solved) return;
     setSolved(true);
-    setWhisper({ text: goodMsg, tone: 'good' });
+    const isZh = mathLang === 'zh';
+    const okText = isZh ? goodMsg : 'Well done! You got it right!';
+    setWhisper({ text: okText, tone: 'good' });
     playChimeGood();
-    playRandomPraise('yue');
+    if (isZh) {
+      playRandomPraise('yue');
+    } else {
+      void speakMathPrompt('Well done! Spot on!', 'en', 1.08);
+    }
     recordPracticeAttempt({
       mode: `math_${task?.kind}`,
       deckId,
       deckTitle,
-      domain: 'chinese',
+      domain: 'math',
       itemKey: `math:${deckId}:${label}`,
       itemLabel: label,
       correct: true,
@@ -601,15 +606,62 @@ export const MathStage: React.FC<MathStageProps> = ({
       } else {
         setIndex(index + 1);
       }
-    }, 1150);
+    }, 1500);
   };
 
   const failAttempt = (key: string, hintMsg: string) => {
     playSoftThud();
     setRetryKey(key);
     setShowVisualGuide(true);
-    setWhisper({ text: hintMsg, tone: 'retry' });
-    playGentleRetry('yue');
+    const isZh = mathLang === 'zh';
+
+    let whyEn = 'Not quite! Look closely and have another try!';
+    if (task?.kind === 'compare') {
+      const map: Record<CompareSubtype, [string, string]> = {
+        weight: [
+          'Not that side! Look at the seesaw — the heavier side pushes DOWN low! Tap the lower side!',
+          'Not that side! Look at the seesaw — the lighter side goes UP high! Tap the higher side!',
+        ],
+        length: [
+          'Not that one! Look at the ends — the longest pencil reaches the furthest!',
+          'Not that one! Look at the ends — the shortest pencil stops earlier!',
+        ],
+        height: [
+          'Not that one! Look up top — the taller tower reaches higher!',
+          'Not that one! Look up top — the shorter tower is lower!',
+        ],
+        size: [
+          'Not that balloon! Look closely — the biggest balloon takes up more space!',
+          'Not that balloon! Look closely — the smallest balloon is much tinier!',
+        ],
+        quantity: [
+          'Not that jar! Count the marbles inside — look for the jar with more marbles!',
+          'Not that jar! Count the marbles inside — look for the jar with fewer marbles!',
+        ],
+      };
+      whyEn = task.askMore ? map[task.subtype][0] : map[task.subtype][1];
+    } else if (task?.kind === 'shapes') {
+      whyEn = 'Not that shape! Look at the sides and corners of the shape in the middle frame!';
+    } else if (task?.kind === 'patterns') {
+      whyEn = 'Not quite! Say the pattern out loud one by one to hear which bead comes next!';
+    } else if (task?.kind === 'bus_queue') {
+      whyEn =
+        task.askType === 'front'
+          ? 'Not that one! The animal in front is closest to the yellow bus!'
+          : task.askType === 'middle'
+            ? 'Not that one! The middle animal has one friend in front and one behind!'
+            : 'Not that one! The animal at the back is the furthest from the bus!';
+    }
+
+    const displayHint = isZh ? hintMsg : mathLang === 'both' ? `${whyEn}（${hintMsg}）` : whyEn;
+    setWhisper({ text: displayHint, tone: 'retry' });
+
+    // NEVER play Cantonese retry in English mode — speak clear explanation in active language!
+    if (isZh) {
+      void speakMathPrompt(hintMsg, 'zh', 1.04);
+    } else {
+      void speakMathPrompt(whyEn, 'en', 1.04);
+    }
     setTimeout(() => setRetryKey(null), 550);
   };
 
@@ -623,7 +675,12 @@ export const MathStage: React.FC<MathStageProps> = ({
       completedBeads={completed}
       done={done}
       stampIcon="數"
-      summaryText={`好專心完成咗「${deckTitle}」全部 ${tasks.length} 個動畫數學挑戰！`}
+      audioLang={mathLang === 'zh' ? 'yue' : 'en'}
+      summaryText={
+        mathLang === 'zh'
+          ? `好專心完成咗「${deckTitle}」全部 ${tasks.length} 個動畫數學挑戰！`
+          : `Well done! You finished all ${tasks.length} challenges in ${deckTitle}!`
+      }
       showBreathingBreak={showBreathingBreak}
       onExit={onExit}
       onPlayAgain={() => setSeed((s) => s + 1)}
@@ -1295,7 +1352,11 @@ export const MathStage: React.FC<MathStageProps> = ({
                       const next = [...pickedBerries, i];
                       setPickedBerries(next);
                       playWoodTap();
-                      playCantoneseNumber(next.length);
+                      if (mathLang === 'zh') {
+                        playCantoneseNumber(next.length);
+                      } else {
+                        void speakMathPrompt(String(next.length), 'en', 1.06);
+                      }
                     }}
                   >
                     {isPicked ? (
@@ -1316,7 +1377,9 @@ export const MathStage: React.FC<MathStageProps> = ({
               })}
             </div>
             <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink-secondary)' }}>
-              已摘入木籃：{pickedBerries.length} 粒（逐粒點就會廣東話報數）
+              {mathLang === 'zh'
+                ? `已摘入木籃：${pickedBerries.length} 粒（逐粒點就會廣東話報數）`
+                : `In basket: ${pickedBerries.length} (tap each strawberry to count aloud!)`}
             </span>
           </div>
 

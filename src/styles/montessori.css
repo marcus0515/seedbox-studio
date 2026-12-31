@@ -5788,4 +5788,59 @@ button {
   border: 1.5px dashed #d89b44;
 }
 
+.math-teacher-talk-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.math-talk-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 2px solid #2b674b;
+  background: #2f6c4e;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  box-shadow: 0 4px 0 #1c4732;
+  cursor: pointer;
+}
+
+.math-talk-btn.active {
+  background: #b84630;
+  border-color: #963320;
+  box-shadow: 0 4px 0 #7b2818;
+}
+
+.math-help-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 2px solid #d5b27c;
+  background: #fff8ea;
+  color: #7d4c14;
+  font-weight: 800;
+  font-size: 0.9rem;
+  box-shadow: 0 3px 0 #d5b27c;
+  cursor: pointer;
+}
+
+.math-help-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nl-mini-dots {
+  font-size: 0.65rem;
+  line-height: 1;
+  letter-spacing: 1px;
+  color: #8c6b42;
+  max-width: 58px;
+  overflow: hidden;
+  text-align: center;
+}
+
+
 

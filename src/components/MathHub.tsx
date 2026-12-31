@@ -177,6 +177,9 @@ export const MathHub: React.FC<MathHubProps> = ({
           <div className="deck-shelf" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))' }}>
             {schoolMath.map((c) => {
               const m = c.math;
+              const weekMatch = c.id.match(/week(\d+)/i);
+              const weekNum = typeof c.week === 'number' ? c.week : weekMatch ? Number(weekMatch[1]) : null;
+              const weekPrefix = weekNum ? `Week ${weekNum}` : c.title;
               const hasBonds = Boolean(m && ((m.bonds && m.bonds.length > 0) || (m.bond && m.bond >= 3)));
               const hasCount = Boolean(m && (m.direction || m.type === 'ordering' || m.type === 'counting'));
               const compareKeys = (m?.concepts || []).filter((k) => k in COMPARE_CONCEPT_META);
@@ -197,8 +200,10 @@ export const MathHub: React.FC<MathHubProps> = ({
               return (
                 <div key={c.id} className="deck-block" style={{ cursor: 'default', gap: 10 }}>
                   <div className="deck-block-top">
-                    <span className="deck-badge">{c.week ? `Week ${c.week} · 第 ${c.week} 週` : `${grade} 單元`}</span>
-                    <span className="wood-chip">🔊 自動讀題</span>
+                    <span className="deck-badge">
+                      {weekNum ? `Week ${weekNum} · 第 ${weekNum} 週` : `${grade} 單元`}
+                    </span>
+                    <span className="wood-chip">🔊 Miss Emma 陪學</span>
                   </div>
                   <h3>{c.topic || c.title}</h3>
 
@@ -212,7 +217,7 @@ export const MathHub: React.FC<MathHubProps> = ({
                           onStartCpaLab({
                             mode: 'bonds_cpa',
                             deckId: `${c.id}-bonds`,
-                            deckTitle: `Week ${c.week ?? ''} · Number Bonds (${bondLabel})`,
+                            deckTitle: `${weekPrefix} · Number Bonds (${bondLabel})`,
                             config: m,
                           });
                         }}
@@ -230,7 +235,7 @@ export const MathHub: React.FC<MathHubProps> = ({
                           onStartCpaLab({
                             mode: 'numline_cpa',
                             deckId: `${c.id}-count`,
-                            deckTitle: `Week ${c.week ?? ''} · ${countDirLabel}`,
+                            deckTitle: `${weekPrefix} · ${countDirLabel}`,
                             config: m,
                           });
                         }}
@@ -250,7 +255,7 @@ export const MathHub: React.FC<MathHubProps> = ({
                             playWoodTap();
                             onStartLegacyMath({
                               deckId: `${c.id}-${ck}`,
-                              deckTitle: `Week ${c.week ?? ''} · ${cm.label}`,
+                              deckTitle: `${weekPrefix} · ${cm.label}`,
                               topic: cm.topic,
                               config: m,
                             });

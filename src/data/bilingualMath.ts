@@ -531,109 +531,125 @@ export interface NumberLineCpaTask {
 }
 
 export function generateNumberLineSession(config?: MathConfig): NumberLineCpaTask[] {
-  const maxNum = Math.max(20, Math.min(config?.countMax ?? config?.maxNumber ?? 40, 50));
-  const tensBoundaries = [10, 20, 30, 40].filter((t) => t + 2 <= maxNum);
-  const pickBoundary = () => (tensBoundaries.length > 0 ? tensBoundaries[randInt(0, tensBoundaries.length - 1)] : 10);
+  const maxNum = Math.max(5, Math.min(config?.countMax ?? config?.maxNumber ?? 20, 50));
+  const dirMode: 'forward' | 'backward' | 'both' =
+    config?.direction === 'forward'
+      ? 'forward'
+      : config?.direction === 'backward'
+        ? 'backward'
+        : 'both';
+
+  const makeTrackStart = (isBwd: boolean, preferBoundary: boolean): number[] => {
+    const boundaries = [10, 20, 30, 40].filter((b) => b >= 5 && b + 2 <= maxNum);
+    if (preferBoundary && boundaries.length > 0 && maxNum >= 15) {
+      const b = boundaries[randInt(0, boundaries.length - 1)];
+      return isBwd ? [b + 2, b + 1, b, b - 1, b - 2] : [b - 2, b - 1, b, b + 1, b + 2];
+    }
+    const loStart = randInt(1, Math.max(1, maxNum - 4));
+    const asc = [loStart, loStart + 1, loStart + 2, loStart + 3, loStart + 4];
+    return isBwd ? [...asc].reverse() : asc;
+  };
+
+  const trackDirs: ('forward' | 'backward')[] =
+    dirMode === 'backward'
+      ? ['backward', 'backward', 'backward']
+      : dirMode === 'forward'
+        ? ['forward', 'forward', 'forward']
+        : ['forward', 'backward', 'backward'];
 
   const tasks: NumberLineCpaTask[] = [];
+  const usedKeys = new Set<string>();
 
-  // Task 1: Forward count across a tens boundary (e.g. 18, 19, [?], 21, 22)
-  const b1 = pickBoundary();
-  const fwdNums = [b1 - 2, b1 - 1, b1, b1 + 1, b1 + 2];
-  const fwdMiss = randInt(1, 3);
-  tasks.push({
-    id: `nl-0-${Date.now()}`,
-    taskKind: 'track_fwd',
-    conceptId: 'count_forward',
-    stageLabelZh: '① 順數過十位挑戰（Count On）',
-    stageLabelEn: 'Step 1 · Count Forwards',
-    nums: fwdNums,
-    missingIdx: fwdMiss,
-    targetNumber: fwdNums[fwdMiss],
-    answer: fwdNums[fwdMiss],
-    promptZh: `順數（越數越大）：邊個數字唔見咗？點住木格順住數一次！`,
-    promptEn: `Count forwards (+1): Which number is missing on the wooden track?`,
-    hintZh: `由 ${fwdNums[0]} 開始逐格點住順數：${fwdNums[0]}、${fwdNums[1]}… 下一個係大 1 個嘅數！`,
-    hintEn: `Tap each tile from ${fwdNums[0]} and add 1 each hop!`,
-    choices: makeChoices(fwdNums[fwdMiss], Math.max(1, fwdNums[0] - 2), Math.min(50, fwdNums[4] + 2)),
+  // Tasks 1-3: Age-appropriate Number Track fill-in strictly within 1..maxNum
+  trackDirs.forEach((dir, idx) => {
+    const isBwd = dir === 'backward';
+    let nums = makeTrackStart(isBwd, idx === 1);
+    let missIdx = randInt(1, 3);
+    for (let retry = 0; retry < 12; retry++) {
+      const key = `${dir}:${nums[0]}:${missIdx}`;
+      if (!usedKeys.has(key)) {
+        usedKeys.add(key);
+        break;
+      }
+      nums = makeTrackStart(isBwd, false);
+      missIdx = randInt(1, 3);
+    }
+    const ans = nums[missIdx];
+    const prevNum = nums[missIdx - 1];
+    tasks.push({
+      id: `nl-${idx}-${Date.now()}`,
+      taskKind: isBwd ? 'track_bwd' : 'track_fwd',
+      conceptId: isBwd ? 'count_backward' : 'count_forward',
+      stageLabelZh: isBwd ? `第 ${idx + 1} 步 · 倒數 1–${maxNum}（越數越細）` : `第 ${idx + 1} 步 · 順數 1–${maxNum}（越數越大）`,
+      stageLabelEn: isBwd ? `Step ${idx + 1} · Count Backwards (1–${maxNum})` : `Step ${idx + 1} · Count Forwards (1–${maxNum})`,
+      nums,
+      missingIdx: missIdx,
+      targetNumber: ans,
+      answer: ans,
+      promptZh: isBwd
+        ? `倒數（越數越細）：${nums[0]}、${nums[1]}…… 空位應該填邊個數字？`
+        : `順數（越數越大）：${nums[0]}、${nums[1]}…… 空位應該填邊個數字？`,
+      promptEn: isBwd
+        ? `Count backwards! ${nums[0]}, ${nums[1]}... Which number is missing?`
+        : `Count forwards! ${nums[0]}, ${nums[1]}... Which number is missing?`,
+      hintZh: isBwd
+        ? `倒數係每次細 1 個！睇住「${prevNum}」，比 ${prevNum} 細 1 個係幾多？`
+        : `順數係每次大 1 個！睇住「${prevNum}」，比 ${prevNum} 大 1 個係幾多？`,
+      hintEn: isBwd
+        ? `Counting backwards gets 1 smaller each step! Look at ${prevNum} — what is 1 less than ${prevNum}?`
+        : `Counting forwards gets 1 bigger each step! Look at ${prevNum} — what is 1 more than ${prevNum}?`,
+      choices: makeChoices(ans, Math.max(1, Math.min(...nums) - 2), Math.min(maxNum, Math.max(...nums) + 2)),
+    });
   });
 
-  // Task 2: Backward count across a tens boundary (THE #1 K2 EXAM TRAP! e.g. 22, 21, 20, [?], 18)
-  const b2 = pickBoundary();
-  const bwdNums = [b2 + 2, b2 + 1, b2, b2 - 1, b2 - 2];
-  const bwdMiss = randInt(2, 3); // specifically tests 20 or 19!
-  tasks.push({
-    id: `nl-1-${Date.now()}`,
-    taskKind: 'track_bwd',
-    conceptId: 'count_backward',
-    stageLabelZh: '② 倒數過十位王牌訓練（Count Back）',
-    stageLabelEn: 'Step 2 · Count Backwards',
-    nums: bwdNums,
-    missingIdx: bwdMiss,
-    targetNumber: bwdNums[bwdMiss],
-    answer: bwdNums[bwdMiss],
-    promptZh: `倒數（越數越細，小心過十位！）：空位應該填邊個數字？`,
-    promptEn: `Count backwards (−1): Watch the tens boundary! Which number is missing?`,
-    hintZh: `倒數係每次減 1：${bwdNums[0]} → ${bwdNums[1]} → ${bwdNums[2]}… 細 1 個係邊個？`,
-    hintEn: `Counting backwards subtracts 1 each step: ${bwdNums[0]}, ${bwdNums[1]}... what is 1 less?`,
-    choices: makeChoices(bwdNums[bwdMiss], Math.max(1, bwdNums[4] - 2), Math.min(50, bwdNums[0] + 2)),
-  });
-
-  // Task 3: Montessori Ten-Bars + Unit Beads Place Value Builder!
-  const tens = randInt(1, Math.min(4, Math.floor((maxNum - 1) / 10)));
-  const ones = randInt(2, 8);
-  const pvTarget = tens * 10 + ones;
-  tasks.push({
-    id: `nl-2-${Date.now()}`,
-    taskKind: 'place_value',
-    conceptId: 'place_value',
-    stageLabelZh: '③ 蒙特梭利十位棒＋個位珠（Place Value）',
-    stageLabelEn: 'Step 3 · Build Tens & Ones',
-    targetNumber: pvTarget,
-    answer: pvTarget,
-    promptZh: `用「十位金色珠棒（10）」同「個位木珠（1）」，親手砌出數字 ${pvTarget}！`,
-    promptEn: `Use Ten-Bars (10) and One-Beads (1) to build the number ${pvTarget}!`,
-    hintZh: `${pvTarget} 入面有 ${tens} 條十位棒（${tens * 10}）同 ${ones} 粒個位珠（${ones}）！`,
-    hintEn: `${pvTarget} has ${tens} ten-bar${tens > 1 ? 's' : ''} (${tens * 10}) and ${ones} one-beads!`,
-    choices: [pvTarget],
-  });
-
-  // Task 4: P1 Interview Quick-Fire — What comes BEFORE?
-  const anchorBefore = pickBoundary(); // e.g., before 20 = 19!
+  // Task 4: What comes just BEFORE (if backward/both) or AFTER (if forward)? Strictly inside 1..maxNum!
+  const askBefore = dirMode !== 'forward';
+  const anchor = askBefore
+    ? randInt(3, maxNum)
+    : randInt(1, Math.max(2, maxNum - 1));
+  const relAns = askBefore ? anchor - 1 : anchor + 1;
   tasks.push({
     id: `nl-3-${Date.now()}`,
     taskKind: 'before_after',
     conceptId: 'before_after',
-    stageLabelZh: '④ 升小一快問：前面係邊個？（Before）',
-    stageLabelEn: 'Step 4 · What Comes Before?',
-    anchorNum: anchorBefore,
-    askRelation: 'before',
-    targetNumber: anchorBefore - 1,
-    answer: anchorBefore - 1,
-    promptZh: `考官快問：排喺「${anchorBefore}」前面一個（細 1 個）係邊個數字？`,
-    promptEn: `Quick question: What number comes just BEFORE ${anchorBefore}? (1 less)`,
-    hintZh: `「前面 / before」就係倒退 1 步（${anchorBefore} − 1）！`,
-    hintEn: `"Before" means 1 step backwards (${anchorBefore} − 1)!`,
-    choices: makeChoices(anchorBefore - 1, Math.max(1, anchorBefore - 3), Math.min(50, anchorBefore + 3)),
+    stageLabelZh: askBefore ? '第 4 步 · 搵前面一個（Before）' : '第 4 步 · 搵後面一個（After）',
+    stageLabelEn: askBefore ? 'Step 4 · What Comes Before?' : 'Step 4 · What Comes After?',
+    anchorNum: anchor,
+    askRelation: askBefore ? 'before' : 'after',
+    targetNumber: relAns,
+    answer: relAns,
+    promptZh: askBefore
+      ? `邊個數字排喺「${anchor}」前面一個（細 1 個）？`
+      : `邊個數字排喺「${anchor}」後面一個（大 1 個）？`,
+    promptEn: askBefore
+      ? `What number comes just BEFORE ${anchor}? Think of 1 less than ${anchor}!`
+      : `What number comes just AFTER ${anchor}? Think of 1 more than ${anchor}!`,
+    hintZh: askBefore
+      ? `「前面 / before」就係倒退 1 步，比 ${anchor} 細 1 個！`
+      : `「後面 / after」就係行前 1 步，比 ${anchor} 大 1 個！`,
+    hintEn: askBefore
+      ? `"Before" means 1 step smaller than ${anchor}! Count back 1 from ${anchor}.`
+      : `"After" means 1 step bigger than ${anchor}! Count on 1 from ${anchor}.`,
+    choices: makeChoices(relAns, Math.max(1, anchor - 3), Math.min(maxNum, anchor + 3)),
   });
 
-  // Task 5: P1 Interview Quick-Fire — What comes BETWEEN?
-  const mid = randInt(12, Math.min(48, maxNum - 1));
+  // Task 5: What comes BETWEEN? Strictly inside 1..maxNum!
+  const mid = randInt(2, Math.max(3, maxNum - 1));
   tasks.push({
     id: `nl-4-${Date.now()}`,
     taskKind: 'before_after',
     conceptId: 'before_after',
-    stageLabelZh: '⑤ 升小一快問：中間係邊個？（Between）',
+    stageLabelZh: '第 5 步 · 搵正中間（Between）',
     stageLabelEn: 'Step 5 · What Comes Between?',
     anchorNum: mid,
     askRelation: 'between',
     targetNumber: mid,
     answer: mid,
-    promptZh: `考官快問：邊個數字夾喺「${mid - 1}」同「${mid + 1}」正中間？`,
-    promptEn: `Quick question: What number comes BETWEEN ${mid - 1} and ${mid + 1}?`,
-    hintZh: `順住數一次：${mid - 1} → （？）→ ${mid + 1}！`,
-    hintEn: `Count on from ${mid - 1}: ${mid - 1}, ?, ${mid + 1}!`,
-    choices: makeChoices(mid, Math.max(1, mid - 3), Math.min(50, mid + 3)),
+    promptZh: `邊個數字夾喺「${mid - 1}」同「${mid + 1}」正中間？`,
+    promptEn: `What number comes BETWEEN ${mid - 1} and ${mid + 1}?`,
+    hintZh: `由 ${mid - 1} 順住數上去：${mid - 1}、下一個、${mid + 1}！`,
+    hintEn: `Count on from ${mid - 1}: ${mid - 1}, what comes next, then ${mid + 1}?`,
+    choices: makeChoices(mid, Math.max(1, mid - 3), Math.min(maxNum, mid + 3)),
   });
 
   return tasks;
