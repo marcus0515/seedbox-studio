@@ -73,6 +73,8 @@ export const TEACHER_VOICE_PRESETS: Record<TeacherVoicePresetId, { text: string;
 
 export interface TutorDecision {
   childHeard: string;
+  heardRaw?: string;
+  isCorrect?: boolean;
   replyCantonese: string;
   voicePresetId?: TeacherVoicePresetId | null;
   action:
@@ -106,12 +108,26 @@ export interface TutorTurnRequest {
   history: { role: '老師' | '小朋友'; text: string }[];
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export async function requestTutorTurn(payload: TutorTurnRequest): Promise<TutorDecision> {
-  const resp = await fetch('/api/tutor/turn', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const resp = await fetchWithTimeout(
+    '/api/tutor/turn',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+    10_000
+  );
   const data = (await resp.json()) as { ok: boolean; decision?: TutorDecision; error?: string };
   if (!resp.ok || !data.ok || !data.decision) {
     throw new Error(data.error || `AI 老師回應失敗（HTTP ${resp.status}）`);
@@ -134,11 +150,15 @@ export async function fetchCantoneseTtsBuffer(
 
   for (const cfg of attempts) {
     try {
-      const resp = await fetch('/api/tutor/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean, voice: cfg.voice, model: cfg.model }),
-      });
+      const resp = await fetchWithTimeout(
+        '/api/tutor/tts',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: clean, voice: cfg.voice, model: cfg.model }),
+        },
+        8_000
+      );
       if (resp.ok && (resp.headers.get('content-type') || '').includes('audio')) {
         const buf = await resp.arrayBuffer();
         if (buf.byteLength > 800) return buf;
@@ -178,6 +198,8 @@ export class HandsFreeCantoneseEngine {
   private audioCtx: AudioContext | null = null;
   private playAnalyser: AnalyserNode | null = null;
   private playSource: AudioBufferSourceNode | null = null;
+  private playResolve: (() => void) | null = null;
+  private playSafetyTimer = 0;
   private decodedCache = new Map<string, AudioBuffer>();
 
   private micStream: MediaStream | null = null;
@@ -292,7 +314,7 @@ export class HandsFreeCantoneseEngine {
     const hit = this.decodedCache.get(url);
     if (hit) return hit;
     try {
-      const resp = await fetch(url);
+      const resp = await fetchWithTimeout(url, {}, 6_000);
       if (!resp.ok) return null;
       const arr = await resp.arrayBuffer();
       if (!this.audioCtx || this.stopped) return null;
@@ -342,7 +364,7 @@ export class HandsFreeCantoneseEngine {
     this.abortCurrentRecording();
   }
 
-  /** Play an already-decoded AudioBuffer with 0ms startup latency and 60fps lip-sync. */
+  /** Play an already-decoded AudioBuffer with 0ms startup latency and 60fps lip-sync (guaranteed non-hanging). */
   async playDecodedBuffer(decoded: AudioBuffer): Promise<void> {
     if (this.stopped || !this.audioCtx || !this.playAnalyser) return;
     this.pauseListening();
@@ -357,23 +379,44 @@ export class HandsFreeCantoneseEngine {
         resolve();
         return;
       }
+
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (this.playSafetyTimer) {
+          window.clearTimeout(this.playSafetyTimer);
+          this.playSafetyTimer = 0;
+        }
+        if (this.playResolve === finish) {
+          this.playResolve = null;
+        }
+        if (this.playSource === src) {
+          this.playSource = null;
+        }
+        this.speaking = false;
+        this.onSpeakingChange?.(false);
+        this.onLipSync?.({ rms: 0, lowRatio: 0, highRatio: 0 });
+        resolve();
+      };
+
       const src = this.audioCtx.createBufferSource();
       src.buffer = decoded;
       src.connect(this.playAnalyser);
       this.playSource = src;
+      this.playResolve = finish;
       this.speaking = true;
       this.onSpeakingChange?.(true);
 
-      src.onended = () => {
-        if (this.playSource === src) {
-          this.playSource = null;
-          this.speaking = false;
-          this.onSpeakingChange?.(false);
-          this.onLipSync?.({ rms: 0, lowRatio: 0, highRatio: 0 });
-        }
-        resolve();
-      };
-      src.start(0);
+      src.onended = finish;
+      const maxMs = Math.max(1500, Math.round(decoded.duration * 1000) + 1200);
+      this.playSafetyTimer = window.setTimeout(finish, maxMs);
+
+      try {
+        src.start(0);
+      } catch {
+        finish();
+      }
     });
   }
 
@@ -397,6 +440,10 @@ export class HandsFreeCantoneseEngine {
   }
 
   stopCurrentPlayback() {
+    if (this.playSafetyTimer) {
+      window.clearTimeout(this.playSafetyTimer);
+      this.playSafetyTimer = 0;
+    }
     if (this.playSource) {
       try {
         this.playSource.onended = null;
@@ -404,10 +451,15 @@ export class HandsFreeCantoneseEngine {
       } catch {}
       this.playSource = null;
     }
+    const pendingResolve = this.playResolve;
+    this.playResolve = null;
     if (this.speaking) {
       this.speaking = false;
       this.onSpeakingChange?.(false);
       this.onLipSync?.({ rms: 0, lowRatio: 0, highRatio: 0 });
+    }
+    if (pendingResolve) {
+      pendingResolve();
     }
   }
 
@@ -455,12 +507,25 @@ export class HandsFreeCantoneseEngine {
         if (ev.data && ev.data.size > 0) this.recChunks.push(ev.data);
       };
 
+      mr.onerror = () => {
+        this.recActive = false;
+        this.recorder = null;
+        this.recChunks = [];
+        if (!this.stopped && !this.speaking) this.beginListening();
+      };
+
       mr.onstop = async () => {
         this.recActive = false;
         const chunks = this.recChunks;
         this.recChunks = [];
         this.recorder = null;
-        if (this.stopped || chunks.length === 0) return;
+        if (this.stopped) return;
+
+        // CRITICAL: Never leave listeningEnabled=false if recorder stopped with empty/tiny chunks!
+        if (chunks.length === 0) {
+          if (!this.speaking) this.beginListening();
+          return;
+        }
 
         const mime = mr.mimeType || this.recMime || 'audio/webm';
         const blob = new Blob(chunks, { type: mime });
@@ -481,6 +546,8 @@ export class HandsFreeCantoneseEngine {
       mr.start(100);
     } catch {
       this.recActive = false;
+      this.recorder = null;
+      if (!this.stopped && !this.speaking) this.beginListening();
     }
   }
 
@@ -492,6 +559,7 @@ export class HandsFreeCantoneseEngine {
       try {
         this.recorder.ondataavailable = null;
         this.recorder.onstop = null;
+        this.recorder.onerror = null;
         if (this.recorder.state !== 'inactive') this.recorder.stop();
       } catch {}
       this.recorder = null;
@@ -571,14 +639,25 @@ export class HandsFreeCantoneseEngine {
             }
             const spokeMs = now - this.speechStartedAt;
             const silentMs = now - this.lastVoiceAt;
-            // Snappy 480ms silence cutoff (after >= 240ms speech) for instant responsiveness!
-            if ((spokeMs >= 240 && silentMs >= 480) || spokeMs >= 5500) {
-              this.listeningEnabled = false;
-              try {
-                if (this.recorder && this.recorder.state === 'recording') {
+            // Snappy 520ms silence cutoff (after >= 260ms speech) for instant responsiveness!
+            if ((spokeMs >= 260 && silentMs >= 520) || spokeMs >= 5500) {
+              if (this.recorder && this.recorder.state === 'recording') {
+                this.listeningEnabled = false;
+                try {
+                  this.recorder.requestData();
+                } catch {}
+                try {
                   this.recorder.stop();
+                } catch {
+                  this.recActive = false;
+                  this.beginListening();
                 }
-              } catch {}
+              } else {
+                // Guard against stale recActive state
+                this.recActive = false;
+                this.recorder = null;
+                this.beginListening();
+              }
             }
           }
         }

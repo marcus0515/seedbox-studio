@@ -249,18 +249,29 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
 
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         await new Promise<void>((resolve) => {
-          const u = new SpeechSynthesisUtterance(clean);
-          const voices = window.speechSynthesis.getVoices();
-          const picked = voices.find((v) => /yue|zh[-_]HK/i.test(v.lang));
-          if (picked) u.voice = picked;
-          u.lang = 'zh-HK';
-          u.rate = 0.92;
-          setIsSpeaking(true);
-          u.onend = u.onerror = () => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            window.clearTimeout(timer);
             setIsSpeaking(false);
             resolve();
           };
-          window.speechSynthesis.speak(u);
+          const timer = window.setTimeout(finish, 5000);
+          try {
+            const u = new SpeechSynthesisUtterance(clean);
+            const voices = window.speechSynthesis.getVoices();
+            const picked = voices.find((v) => /yue|zh[-_]HK/i.test(v.lang));
+            if (picked) u.voice = picked;
+            u.lang = 'zh-HK';
+            u.rate = 0.92;
+            setIsSpeaking(true);
+            u.onend = finish;
+            u.onerror = finish;
+            window.speechSynthesis.speak(u);
+          } catch {
+            finish();
+          }
         });
       }
     },
@@ -276,7 +287,19 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
       if (ok) return;
     }
     await new Promise<void>((resolve) => {
-      playVoiceKey(entry.audioKey, { text: entry.word, lang: 'yue' }, () => resolve());
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        resolve();
+      };
+      const timer = window.setTimeout(finish, 4000);
+      try {
+        playVoiceKey(entry.audioKey, { text: entry.word, lang: 'yue' }, finish);
+      } catch {
+        finish();
+      }
     });
   }, []);
 
@@ -302,16 +325,35 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
       turnBusyRef.current = true;
       setIsListening(false);
       engineRef.current?.pauseListening();
-      setMood(nextMood);
-      setGesture(nextGesture);
-      const txt = TEACHER_VOICE_PRESETS[presetId].text;
-      setTeacherCaption(txt);
-      onBeforeSpeak?.();
-      await speakCantoneseLine(txt, { presetId });
-      turnBusyRef.current = false;
-      if (!stoppedRef.current) resumeHandsFreeListening();
+      try {
+        setMood(nextMood);
+        setGesture(nextGesture);
+        const txt = TEACHER_VOICE_PRESETS[presetId].text;
+        setTeacherCaption(txt);
+        onBeforeSpeak?.();
+        await speakCantoneseLine(txt, { presetId });
+      } finally {
+        turnBusyRef.current = false;
+        if (!stoppedRef.current) resumeHandsFreeListening();
+      }
     },
     [resumeHandsFreeListening, speakCantoneseLine]
+  );
+
+  const handleManualWordAudio = useCallback(
+    async (entry?: ZhWordEntry) => {
+      if (!entry || stoppedRef.current || turnBusyRef.current) return;
+      turnBusyRef.current = true;
+      setIsListening(false);
+      engineRef.current?.pauseListening();
+      try {
+        await playVerifiedWordAudio(entry);
+      } finally {
+        turnBusyRef.current = false;
+        if (!stoppedRef.current) resumeHandsFreeListening();
+      }
+    },
+    [playVerifiedWordAudio, resumeHandsFreeListening]
   );
 
   const executeTutorTurn = useCallback(
@@ -347,6 +389,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
       setIsListening(false);
       setIsThinking(true);
       engineRef.current?.pauseListening();
+      let lessonCompleted = false;
 
       try {
         const nextPreview = queueRef.current[1] || '';
@@ -371,7 +414,11 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         setIsThinking(false);
 
         if (decision.childHeard && eventType === 'child_audio') {
-          setKidCaption(decision.childHeard);
+          const heardDisplay =
+            decision.isCorrect === false
+              ? `「${decision.childHeard}」（未係「${word}」，睇下提示再試！）`
+              : decision.childHeard;
+          setKidCaption(heardDisplay);
           historyRef.current = [
             ...historyRef.current.slice(-4),
             { role: '小朋友', text: decision.childHeard },
@@ -386,7 +433,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
 
         // Pick instant 0ms voice preset whenever action matches a standard reaction!
         let chosenPreset: TeacherVoicePresetId | null = decision.voicePresetId ?? null;
-        let lessonCompleted = effectiveAction === 'finish_lesson';
+        lessonCompleted = effectiveAction === 'finish_lesson';
 
         if (effectiveAction === 'mark_mastered') {
           if (queueRef.current.length <= 1) {
@@ -534,22 +581,19 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
               '小朋友今日靠自己讀晒成組詞語，非常專心好叻呀！'
             );
           }, 700);
-        } else {
-          turnBusyRef.current = false;
-          resumeHandsFreeListening();
-          return;
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         setErrorMsg(msg);
         setIsThinking(false);
         setTeacherCaption('哎呀，啱啱收音有少少干擾，可以再試讀一次呀！');
+      } finally {
+        setIsThinking(false);
         turnBusyRef.current = false;
-        resumeHandsFreeListening();
-        return;
+        if (!stoppedRef.current && !lessonCompleted) {
+          resumeHandsFreeListening();
+        }
       }
-
-      turnBusyRef.current = false;
     },
     [
       finishAndShowSummary,
@@ -970,7 +1014,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                           className="pic-toggle-btn"
                           onClick={() => {
                             playWoodTap();
-                            void playVerifiedWordAudio(currentEntry);
+                            void handleManualWordAudio(currentEntry);
                           }}
                           title="播放錄音室標準香港廣東話全詞示範"
                         >
@@ -999,7 +1043,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                       className="live-whole-word-btn"
                       onClick={() => {
                         playWoodTap();
-                        void playVerifiedWordAudio(currentEntry);
+                        void handleManualWordAudio(currentEntry);
                       }}
                       title="點一下聽標準香港廣東話全詞讀音"
                     >
