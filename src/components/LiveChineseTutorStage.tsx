@@ -1,21 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAudioUrl, playChimeGood, playVoiceKey, playWoodTap } from '../lib/audio';
 import {
+  fetchCantoneseTtsBuffer,
+  HandsFreeCantoneseEngine,
+  requestTutorTurn,
+  type TutorDecision,
+} from '../lib/cantoneseTutor';
+import {
   fetchLiveStatus,
   listAudioInputDevices,
-  LiveTeacherClient,
   saveLiveConfig,
   type AudioInputOption,
-  type LiveToolCall,
 } from '../lib/geminiLive';
 import { awardRoundStamp, recordPracticeAttempt } from '../lib/storage';
-import { AnimatedTeacherAvatar, type TeacherMood } from './AnimatedTeacherAvatar';
-import {
-  Teacher3DStage,
-  type Teacher3DStageHandle,
-  type TeacherGestureName,
-} from './Teacher3DStage';
+import type { TeacherMood } from './AnimatedTeacherAvatar';
 import type { ZhWordEntry } from './ChineseReadingStage';
+import {
+  RealisticTeacherStage,
+  type LipSyncFrame,
+  type TeacherGesture,
+} from './RealisticTeacherStage';
 import { PictureFrameIcon, WordPictureCard } from './WordPictureReveal';
 
 export interface LiveDeckOption {
@@ -44,11 +48,8 @@ interface WordTracker {
 }
 
 const VOICE_OPTIONS: { id: string; label: string }[] = [
-  { id: 'yue-hk-advisor-1', label: '純正粵語女聲（最標準・推薦）' },
-  { id: 'Aoede', label: '溫柔年輕女聲（粵語調校）' },
-  { id: 'Leda', label: '親切輕柔女聲（粵語調校）' },
-  { id: 'Kore', label: '活潑明亮女聲（粵語調校）' },
-  { id: 'yue-hk-concierge-1', label: '純正粵語男聲（標準）' },
+  { id: 'yue-hk-advisor-1', label: '純正香港粵語女聲（最標準・推薦）' },
+  { id: 'yue-hk-concierge-1', label: '純正香港粵語男聲（標準）' },
 ];
 
 export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
@@ -60,7 +61,9 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
 }) => {
   const defaultDeckId = useMemo(() => {
     if (initialDeckId && decks.some((d) => d.id === initialDeckId)) return initialDeckId;
-    const sunshine = decks.find((d) => d.id === 'k2-school-week3-sunshine-reading' || d.label.includes('陽光校園'));
+    const sunshine = decks.find(
+      (d) => d.id === 'k2-school-week3-sunshine-reading' || d.label.includes('陽光校園')
+    );
     return sunshine?.id || decks[0]?.id || '';
   }, [decks, initialDeckId]);
 
@@ -69,9 +72,8 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
   const [micDevices, setMicDevices] = useState<AudioInputOption[]>([]);
   const [selectedMicId, setSelectedMicId] = useState('default');
   const [activeMicLabel, setActiveMicLabel] = useState('');
-  const [chunksSent, setChunksSent] = useState(0);
 
-  // Key configuration state
+  // API key configuration state
   const [keyChecking, setKeyChecking] = useState(true);
   const [keyConfigured, setKeyConfigured] = useState(false);
   const [apiKeyDraft, setApiKeyDraft] = useState('');
@@ -86,30 +88,34 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
 
   // Rolling mastery queue state
   const [trackers, setTrackers] = useState<Record<string, WordTracker>>({});
-  const [queue, setQueue] = useState<string[]>([]);
   const [currentWord, setCurrentWord] = useState<string>('');
-  const [highlightedChar, setHighlightedChar] = useState<number>(-1);
   const [showPicture, setShowPicture] = useState(false);
 
-  // Live avatar & audio state
+  // Realistic Teacher A state
   const [mood, setMood] = useState<TeacherMood>('friendly');
-  const [mouthLevel, setMouthLevel] = useState(0);
+  const [gesture, setGesture] = useState<TeacherGesture>('wave');
+  const [lipSync, setLipSync] = useState<LipSyncFrame>({ rms: 0, lowRatio: 0, highRatio: 0 });
   const [micLevel, setMicLevel] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isThinking, setIsThinking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [teacherCaption, setTeacherCaption] = useState('準備好就按下面個掣，陳老師陪你讀晒今組全部字呀！');
+  const [teacherCaption, setTeacherCaption] = useState(
+    '準備好就按下面個掣，陳老師用純正香港廣東話陪你讀晒全組字呀！'
+  );
   const [kidCaption, setKidCaption] = useState('');
-  const [demoRunning, setDemoRunning] = useState(false);
 
-  const clientRef = useRef<LiveTeacherClient | null>(null);
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
-  const teacher3DRef = useRef<Teacher3DStageHandle | null>(null);
+  const engineRef = useRef<HandsFreeCantoneseEngine | null>(null);
   const queueRef = useRef<string[]>([]);
   const trackersRef = useRef<Record<string, WordTracker>>({});
   const currentWordRef = useRef<string>('');
-  const lastActivityRef = useRef<number>(Date.now());
-  const idleNudgeSentRef = useRef<boolean>(false);
-  const demoTimersRef = useRef<number[]>([]);
+  const attemptsOnCurrentRef = useRef<number>(0);
+  const modeledCurrentRef = useRef<boolean>(false);
+  const historyRef = useRef<{ role: '老師' | '小朋友'; text: string }[]>([]);
+  const turnBusyRef = useRef<boolean>(false);
+  const stoppedRef = useRef<boolean>(false);
+  const voiceRef = useRef<string>(voice);
+  voiceRef.current = voice;
 
   useEffect(() => {
     if (initialDeckId && decks.some((d) => d.id === initialDeckId)) {
@@ -122,7 +128,6 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
     [decks, selectedDeckId]
   );
 
-  // Always include EVERY word in the week/topic set (no 5-word cap!)
   const activeWords = useMemo(() => selectedDeck?.items ?? [], [selectedDeck]);
 
   const activeEntryMap = useMemo(() => {
@@ -134,12 +139,13 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
   useEffect(() => {
     let alive = true;
     fetchLiveStatus()
-      .then((res) => {
+      .then((st) => {
         if (!alive) return;
-        setKeyConfigured(Boolean(res.configured));
-        if (res.voice) setVoice(res.voice);
+        setKeyConfigured(st.configured);
+        if (st.voice && VOICE_OPTIONS.some((v) => v.id === st.voice)) {
+          setVoice(st.voice);
+        }
       })
-      .catch(() => {})
       .finally(() => {
         if (alive) setKeyChecking(false);
       });
@@ -151,120 +157,304 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
     };
   }, []);
 
-  const clearDemoTimers = useCallback(() => {
-    for (const id of demoTimersRef.current) window.clearTimeout(id);
-    demoTimersRef.current = [];
-  }, []);
+  // Gentle settle from initial wave to idle in lobby
+  useEffect(() => {
+    if (phase !== 'lobby') return;
+    setGesture('wave');
+    const t = window.setTimeout(() => setGesture('idle'), 2200);
+    return () => window.clearTimeout(t);
+  }, [phase]);
 
-  // Clean up WebRTC & audio on unmount
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      clearDemoTimers();
-      void clientRef.current?.stop();
+      stoppedRef.current = true;
+      engineRef.current?.stop();
+      engineRef.current = null;
     };
-  }, [clearDemoTimers]);
-
-  // Idle attention nudge (18s) & safe auto-finish (80s) during live lesson
-  useEffect(() => {
-    if (phase !== 'live') return;
-    const interval = window.setInterval(() => {
-      if (isSpeaking || isMuted) {
-        lastActivityRef.current = Date.now();
-        idleNudgeSentRef.current = false;
-        return;
-      }
-      const idleMs = Date.now() - lastActivityRef.current;
-      if (idleMs > 18_000 && !idleNudgeSentRef.current) {
-        idleNudgeSentRef.current = true;
-        void clientRef.current?.sendSystemNote(
-          `[系統提示] 小朋友靜咗十幾秒未開口，而家畫面仲係「${currentWordRef.current}」。請用一句非常溫柔簡短嘅廣東話吸引返佢望住張字卡，或者問佢需唔需要睇圖片貼士。`
-        );
-      } else if (idleMs > 85_000) {
-        void finishAndShowSummary('靜止時間較長，已自動安全收咪結束課堂', '今日溫習到呢度先，隨時可以再叫陳老師繼續！');
-      }
-    }, 2500);
-    return () => window.clearInterval(interval);
-  }, [phase, isSpeaking, isMuted]);
+  }, []);
 
   const finishAndShowSummary = useCallback(
-    async (headline: string, note: string) => {
-      await clientRef.current?.stop();
-      clientRef.current = null;
+    (headline: string, note: string) => {
+      stoppedRef.current = true;
+      engineRef.current?.stop();
+      engineRef.current = null;
       setIsSpeaking(false);
-      setMouthLevel(0);
-      setMicLevel(0);
+      setIsThinking(false);
+      setIsListening(false);
       setMood('celebrating');
+      setGesture('wave');
       setSummaryHeadline(headline);
       setSummaryNote(note);
       setPhase('summary');
 
-      const allTracked = Object.values(trackersRef.current);
-      const masteredCount = allTracked.filter((t) => t.state === 'mastered').length;
-      if (masteredCount > 0 && selectedDeck) {
-        awardRoundStamp('chinese', `AI老師・${selectedDeck.label}`, '師');
-        onLessonFinished?.();
+      const all = Object.values(trackersRef.current);
+      const mastered = all.filter((t) => t.state === 'mastered').length;
+      if (selectedDeck && mastered > 0) {
+        awardRoundStamp('zh_live_tutor', `${selectedDeck.label}（AI 陳老師）`, 'leaf');
       }
+      onLessonFinished?.();
     },
     [onLessonFinished, selectedDeck]
   );
 
-  // Offline animated preview (zero API key needed!) so parent immediately sees Miss Chan in action
-  const runAvatarPreview = () => {
-    if (demoRunning) return;
-    playWoodTap();
-    clearDemoTimers();
-    setDemoRunning(true);
-    setMood('friendly');
-    setIsSpeaking(true);
+  /** Play text in authentic Hong Kong Cantonese via /api/tutor/tts (with browser zh-HK emergency fallback). */
+  const speakCantoneseLine = useCallback(async (text: string) => {
+    const clean = text.trim();
+    if (!clean || stoppedRef.current) return;
 
-    const previewWord = activeWords[0];
-    setTeacherCaption(`哈囉！我係陳老師呀！一陣我會望住你，陪你讀晒「${selectedDeck?.label || '呢組字'}」！`);
+    const engine = engineRef.current;
+    const wavBuf = await fetchCantoneseTtsBuffer(clean, voiceRef.current);
+    if (stoppedRef.current) return;
 
-    // Play a real neural Cantonese sample word if available, while animating realistic lip-sync curve
-    if (previewWord?.audioKey) {
-      playVoiceKey(previewWord.audioKey, { text: previewWord.word, lang: 'yue' });
+    if (wavBuf && engine) {
+      try {
+        await engine.playAudioBuffer(wavBuf);
+        return;
+      } catch {
+        // fall through to browser speech fallback
+      }
     }
 
-    const startMs = Date.now();
-    let frameId = 0;
-    const animatePreview = () => {
-      const elapsed = Date.now() - startMs;
-      if (elapsed > 5600) {
-        setMouthLevel(0);
-        setIsSpeaking(false);
-        setMood('friendly');
-        setDemoRunning(false);
+    // Emergency fallback only if cloud TTS fails transiently
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      await new Promise<void>((resolve) => {
+        const u = new SpeechSynthesisUtterance(clean);
+        const voices = window.speechSynthesis.getVoices();
+        const picked = voices.find((v) => /yue|zh[-_]HK/i.test(v.lang));
+        if (picked) u.voice = picked;
+        u.lang = 'zh-HK';
+        u.rate = 0.92;
+        setIsSpeaking(true);
+        u.onend = u.onerror = () => {
+          setIsSpeaking(false);
+          resolve();
+        };
+        window.speechSynthesis.speak(u);
+      });
+    }
+  }, []);
+
+  /** Play 100% verified whole-word HK Cantonese studio MP3 through Teacher A's lip-sync engine. */
+  const playVerifiedWordAudio = useCallback(async (entry?: ZhWordEntry) => {
+    if (!entry || stoppedRef.current) return;
+    const engine = engineRef.current;
+    if (entry.audioKey && engine) {
+      const ok = await engine.playAudioUrl(getAudioUrl(entry.audioKey));
+      if (ok) return;
+    }
+    await new Promise<void>((resolve) => {
+      playVoiceKey(entry.audioKey, { text: entry.word, lang: 'yue' }, () => resolve());
+    });
+  }, []);
+
+  const resumeHandsFreeListening = useCallback(() => {
+    if (stoppedRef.current) return;
+    window.setTimeout(() => {
+      if (stoppedRef.current || turnBusyRef.current) return;
+      setMood('listening');
+      setGesture('listen');
+      setIsListening(true);
+      engineRef.current?.beginListening();
+    }, 280);
+  }, []);
+
+  const executeTutorTurn = useCallback(
+    async (
+      eventType: 'start' | 'child_audio' | 'idle_nudge' | 'parent_skip' | 'child_text',
+      extra?: { audioBase64?: string; audioMime?: string; textInput?: string }
+    ) => {
+      if (stoppedRef.current || turnBusyRef.current || !selectedDeck) return;
+      const word = currentWordRef.current;
+      const tracker = word ? trackersRef.current[word] : undefined;
+      if (!word || !tracker) return;
+
+      turnBusyRef.current = true;
+      setIsListening(false);
+      setIsThinking(true);
+      engineRef.current?.pauseListening();
+
+      try {
+        const nextPreview = queueRef.current[1] || '';
+        const decision: TutorDecision = await requestTutorTurn({
+          deckTitle: selectedDeck.label,
+          currentWord: word,
+          currentExplain: tracker.entry.explain,
+          hasPicture: Boolean(tracker.entry.picUrl || tracker.entry.swatch),
+          isReview: tracker.attempts > 0,
+          attemptsOnWord: attemptsOnCurrentRef.current,
+          remainingCount: queueRef.current.length,
+          nextWordPreview: nextPreview,
+          eventType,
+          audioBase64: extra?.audioBase64,
+          audioMime: extra?.audioMime,
+          textInput: extra?.textInput,
+          history: historyRef.current,
+        });
+
+        if (stoppedRef.current) return;
+        setIsThinking(false);
+
+        if (decision.childHeard && eventType === 'child_audio') {
+          setKidCaption(decision.childHeard);
+          historyRef.current = [
+            ...historyRef.current.slice(-5),
+            { role: '小朋友', text: decision.childHeard },
+          ];
+        }
+
+        const reply = (decision.replyCantonese || '').trim();
+        if (reply) {
+          setTeacherCaption(reply);
+          historyRef.current = [
+            ...historyRef.current.slice(-5),
+            { role: '老師', text: reply },
+          ];
+        }
+
+        // Apply mood & real interactive hand gesture immediately
+        const nextMood: TeacherMood = ['friendly', 'listening', 'hinting', 'praising', 'celebrating'].includes(
+          decision.mood
+        )
+          ? decision.mood
+          : 'friendly';
+        const nextGesture: TeacherGesture = ['idle', 'wave', 'praise', 'hint', 'listen'].includes(
+          decision.gesture
+        )
+          ? decision.gesture
+          : 'idle';
+        setMood(nextMood);
+        setGesture(nextGesture);
+
+        // Enforce rolling mastery fairness: if Miss Chan already modeled this word earlier,
+        // it counts as needs_practice (re-queued 2 cards later) rather than instant mastered!
+        let effectiveAction = decision.action;
+        if (effectiveAction === 'mark_mastered' && modeledCurrentRef.current) {
+          effectiveAction = 'mark_needs_practice';
+        }
+
+        if (effectiveAction === 'show_picture') {
+          setShowPicture(true);
+          attemptsOnCurrentRef.current += 1;
+        } else if (effectiveAction === 'model_word') {
+          setShowPicture(Boolean(tracker.entry.picUrl || tracker.entry.swatch));
+          attemptsOnCurrentRef.current += 1;
+          modeledCurrentRef.current = true;
+        } else if (eventType === 'child_audio' && effectiveAction === 'keep_waiting') {
+          attemptsOnCurrentRef.current += 1;
+        }
+
+        let lessonCompleted = effectiveAction === 'finish_lesson';
+
+        if (effectiveAction === 'mark_mastered' || effectiveAction === 'mark_needs_practice') {
+          const isMastered = effectiveAction === 'mark_mastered';
+          const updated: WordTracker = {
+            ...tracker,
+            attempts: tracker.attempts + 1,
+            state: isMastered ? 'mastered' : 'reviewing',
+            neededHelp: tracker.neededHelp || !isMastered,
+            note: decision.teacherNote || tracker.note,
+          };
+          trackersRef.current = { ...trackersRef.current, [word]: updated };
+          setTrackers({ ...trackersRef.current });
+
+          recordPracticeAttempt({
+            mode: 'zh_live_tutor',
+            deckId: selectedDeck.id,
+            deckTitle: selectedDeck.label,
+            domain: 'chinese',
+            itemKey: `zh:${word}`,
+            itemLabel: word,
+            meaning: tracker.entry.explain,
+            correct: isMastered,
+          });
+
+          if (isMastered) {
+            playChimeGood();
+            setMood('praising');
+            setGesture('praise');
+          }
+
+          // Advance rolling mastery queue
+          const rest = queueRef.current.slice(1).filter((w) => w !== word);
+          let nextQueue = rest;
+          if (!isMastered) {
+            const insertPos = Math.min(nextQueue.length, 2);
+            nextQueue = [...nextQueue.slice(0, insertPos), word, ...nextQueue.slice(insertPos)];
+          }
+          queueRef.current = nextQueue;
+
+          if (nextQueue.length === 0) {
+            lessonCompleted = true;
+            currentWordRef.current = '';
+            setCurrentWord('');
+          } else {
+            const nextW = nextQueue[0];
+            currentWordRef.current = nextW;
+            attemptsOnCurrentRef.current = 0;
+            modeledCurrentRef.current = false;
+            // Small visual beat before switching card so child sees the praise first
+            window.setTimeout(() => {
+              if (!stoppedRef.current) {
+                setCurrentWord(nextW);
+                setShowPicture(false);
+                setKidCaption('');
+              }
+            }, isMastered ? 900 : 500);
+          }
+        }
+
+        // Speak Miss Chan's authentic Hong Kong Cantonese reply
+        if (reply) {
+          await speakCantoneseLine(reply);
+        }
+
+        // If Miss Chan is modeling the target word, play the 100% verified studio HK Cantonese MP3
+        if (
+          !stoppedRef.current &&
+          (decision.playStudioWord || effectiveAction === 'model_word') &&
+          tracker.entry
+        ) {
+          await new Promise((r) => window.setTimeout(r, 150));
+          await playVerifiedWordAudio(tracker.entry);
+        }
+
+        if (stoppedRef.current) return;
+
+        if (lessonCompleted) {
+          setMood('celebrating');
+          setGesture('wave');
+          window.setTimeout(() => {
+            finishAndShowSummary(
+              '全組中文字過關喇！',
+              '小朋友今日靠自己讀晒成組詞語，非常專心好叻呀！'
+            );
+          }, 900);
+        } else {
+          turnBusyRef.current = false;
+          resumeHandsFreeListening();
+          return;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setErrorMsg(msg);
+        setIsThinking(false);
+        setTeacherCaption('哎呀，啱啱收音有少少干擾，可以再試讀一次呀！');
+        turnBusyRef.current = false;
+        resumeHandsFreeListening();
         return;
       }
-      // Natural syllabic speech envelope for preview
-      const syllable =
-        Math.abs(Math.sin(elapsed * 0.017)) * 0.65 +
-        Math.abs(Math.sin(elapsed * 0.043)) * 0.35;
-      const pause = elapsed > 2100 && elapsed < 2600 ? 0.05 : elapsed > 4000 && elapsed < 4400 ? 0.05 : 1;
-      setMouthLevel(syllable * pause * 0.85);
-      frameId = window.requestAnimationFrame(animatePreview);
-    };
-    frameId = window.requestAnimationFrame(animatePreview);
 
-    demoTimersRef.current.push(
-      window.setTimeout(() => {
-        setMood('hinting');
-        setTeacherCaption(`唔識讀唔緊要，陳老師會幫你打開圖片解釋，再逐隻字帶你讀！`);
-      }, 2200),
-      window.setTimeout(() => {
-        setMood('praising');
-        playChimeGood();
-        setTeacherCaption(`靠自己讀啱就過關！好叻呀！`);
-      }, 4100),
-      window.setTimeout(() => {
-        window.cancelAnimationFrame(frameId);
-        setMouthLevel(0);
-        setIsSpeaking(false);
-        setMood('friendly');
-        setDemoRunning(false);
-      }, 5700)
-    );
-  };
+      turnBusyRef.current = false;
+    },
+    [
+      finishAndShowSummary,
+      playVerifiedWordAudio,
+      resumeHandsFreeListening,
+      selectedDeck,
+      speakCantoneseLine,
+    ]
+  );
 
   const handleSaveApiKey = async () => {
     const trimmed = apiKeyDraft.trim();
@@ -277,7 +467,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
       if (res.ok && res.configured) {
         setKeyConfigured(true);
         setApiKeyDraft('');
-        setKeyMessage({ tone: 'ok', text: '驗證成功！API Key 已安全儲存喺你個雲端後端，隨時可以上堂。' });
+        setKeyMessage({ tone: 'ok', text: '驗證成功！API Key 已安全儲存，隨時可以上堂。' });
       } else {
         setKeyMessage({ tone: 'err', text: res.error || '驗證失敗，請檢查 API Key。' });
       }
@@ -288,179 +478,13 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
     }
   };
 
-  const playStandardWholeWord = useCallback(async (entry?: ZhWordEntry) => {
-    if (!entry) return false;
-    if (entry.audioKey && teacher3DRef.current) {
-      const url = getAudioUrl(entry.audioKey);
-      const played = await teacher3DRef.current.playStandardAudioUrl(url);
-      if (played) return true;
-    }
-    playVoiceKey(entry.audioKey, { text: entry.word, lang: 'yue' });
-    return true;
-  }, []);
-
-  const handleToolCall = useCallback(
-    async (call: LiveToolCall): Promise<Record<string, unknown>> => {
-      lastActivityRef.current = Date.now();
-      idleNudgeSentRef.current = false;
-
-      if (call.name === 'set_teacher_mood') {
-        const nextMood = String(call.arguments.mood || 'friendly') as TeacherMood;
-        if (['friendly', 'listening', 'hinting', 'praising', 'celebrating'].includes(nextMood)) {
-          setMood(nextMood);
-        }
-        return { ok: true, mood: nextMood };
-      }
-
-      if (call.name === 'perform_gesture') {
-        const g = String(call.arguments.gesture || 'handup') as TeacherGestureName;
-        const allowed: TeacherGestureName[] = ['handup', 'thumbup', 'ok', 'index', 'side', 'namaste', 'shrug'];
-        if (allowed.includes(g)) {
-          teacher3DRef.current?.playGesture(g, 2.5);
-        }
-        return { ok: true, gesture: g };
-      }
-
-      if (call.name === 'play_word_pronunciation') {
-        const reqWord = String(call.arguments.word || currentWordRef.current).trim();
-        const tracker = trackersRef.current[reqWord] || trackersRef.current[currentWordRef.current];
-        if (tracker?.entry) {
-          teacher3DRef.current?.lookAtChild();
-          await playStandardWholeWord(tracker.entry);
-          return { ok: true, playedStandardAudio: true, word: tracker.entry.word };
-        }
-        return { ok: false, word: reqWord };
-      }
-
-      if (call.name === 'show_picture_hint') {
-        setShowPicture(true);
-        setMood('hinting');
-        teacher3DRef.current?.lookAtCard();
-        return { ok: true, pictureVisible: true, word: currentWordRef.current };
-      }
-
-      if (call.name === 'highlight_character') {
-        const idx = typeof call.arguments.char_index === 'number' ? Math.round(call.arguments.char_index) : -1;
-        setHighlightedChar(idx);
-        if (idx >= 0) {
-          setMood('hinting');
-          teacher3DRef.current?.lookAtCard();
-        }
-        return { ok: true, charIndex: idx };
-      }
-
-      if (call.name === 'mark_word_result') {
-        const rawWord = String(call.arguments.word || currentWordRef.current).trim();
-        const result = call.arguments.result === 'mastered' ? 'mastered' : 'needs_practice';
-        const note = typeof call.arguments.teacher_note === 'string' ? call.arguments.teacher_note.trim() : undefined;
-
-        // Resolve target word (fallback to current word if model slightly varied punctuation)
-        const targetWord = trackersRef.current[rawWord] ? rawWord : currentWordRef.current;
-        const currentTracker = trackersRef.current[targetWord];
-
-        if (currentTracker && selectedDeck) {
-          const updated: WordTracker = {
-            ...currentTracker,
-            attempts: currentTracker.attempts + 1,
-            state: result === 'mastered' ? 'mastered' : 'reviewing',
-            neededHelp: currentTracker.neededHelp || result === 'needs_practice',
-            note: note || currentTracker.note,
-          };
-          trackersRef.current = { ...trackersRef.current, [targetWord]: updated };
-          setTrackers({ ...trackersRef.current });
-
-          // Persist into Leitner memory + D1 practice logs
-          recordPracticeAttempt({
-            mode: 'zh_live_tutor',
-            deckId: selectedDeck.id,
-            deckTitle: selectedDeck.label,
-            domain: 'chinese',
-            itemKey: `zh:${targetWord}`,
-            itemLabel: targetWord,
-            meaning: currentTracker.entry.explain,
-            correct: result === 'mastered',
-          });
-        }
-
-        if (result === 'mastered') {
-          playChimeGood();
-          setMood('praising');
-          teacher3DRef.current?.playGesture('thumbup', 2.6);
-        } else {
-          setMood('friendly');
-          teacher3DRef.current?.lookAtChild();
-        }
-
-        // Advance rolling mastery queue
-        const remainingQueue = queueRef.current.filter((w, i) => !(i === 0 && w === targetWord));
-        let nextQueue = remainingQueue.filter((w) => w !== targetWord);
-
-        if (result === 'needs_practice') {
-          // Re-insert 2-3 cards later so the child genuinely retrieves it from memory!
-          const insertPos = Math.min(nextQueue.length, 2);
-          nextQueue = [...nextQueue.slice(0, insertPos), targetWord, ...nextQueue.slice(insertPos)];
-        }
-
-        queueRef.current = nextQueue;
-        setQueue([...nextQueue]);
-
-        const nextWord = nextQueue[0] || '';
-        currentWordRef.current = nextWord;
-        setCurrentWord(nextWord);
-        setShowPicture(false);
-        setHighlightedChar(-1);
-
-        const allList = Object.values(trackersRef.current);
-        const masteredCount = allList.filter((t) => t.state === 'mastered').length;
-        const remainingCount = nextQueue.length;
-        const nextTracker = nextWord ? trackersRef.current[nextWord] : undefined;
-
-        return {
-          ok: true,
-          recordedWord: targetWord,
-          recordedResult: result,
-          masteredCount,
-          totalWords: allList.length,
-          remainingCount,
-          nextWord: nextWord || null,
-          nextWordExplain: nextTracker?.entry.explain || null,
-          nextWordHasPicture: Boolean(nextTracker?.entry.picUrl || nextTracker?.entry.swatch),
-          isReviewWord: Boolean(nextTracker && nextTracker.attempts > 0),
-        };
-      }
-
-      if (call.name === 'finish_lesson') {
-        const reason = String(call.arguments.reason || 'all_mastered');
-        const summary = typeof call.arguments.summary === 'string' ? call.arguments.summary : '';
-        setMood('celebrating');
-        teacher3DRef.current?.playGesture('handup', 3.4);
-        // Allow Miss Chan ~3.5s to finish her warm goodbye voice before closing WebRTC
-        window.setTimeout(() => {
-          void finishAndShowSummary(
-            reason === 'all_mastered' ? '全組中文字過關喇！' : '今日上堂完滿結束！',
-            summary || '小朋友今日好專心跟陳老師互動認字！'
-          );
-        }, 3600);
-        return { ok: true, closingInSeconds: 3.5 };
-      }
-
-      return { ok: true };
-    },
-    [finishAndShowSummary, playStandardWholeWord, selectedDeck]
-  );
-
   const startLiveLesson = async () => {
     if (!selectedDeck || activeWords.length === 0) return;
     playWoodTap();
-    clearDemoTimers();
-    setDemoRunning(false);
     setErrorMsg(null);
+    stoppedRef.current = false;
+    turnBusyRef.current = false;
 
-    // Unlock 3D teacher's Web Audio context right inside the user tap gesture (mandatory on iPad Safari)
-    await teacher3DRef.current?.resumeAudio();
-    const audioBridge = teacher3DRef.current?.getAudioBridge();
-
-    // Initialize rolling mastery trackers for EVERY word in the selected topic
     const initialTrackers: Record<string, WordTracker> = {};
     const initialQueue: string[] = [];
     for (const entry of activeWords) {
@@ -476,107 +500,55 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
     trackersRef.current = initialTrackers;
     queueRef.current = initialQueue;
     currentWordRef.current = initialQueue[0] || '';
+    attemptsOnCurrentRef.current = 0;
+    modeledCurrentRef.current = false;
+    historyRef.current = [];
+
     setTrackers(initialTrackers);
-    setQueue(initialQueue);
     setCurrentWord(initialQueue[0] || '');
-    setHighlightedChar(-1);
     setShowPicture(false);
     setMood('friendly');
+    setGesture('wave');
     setIsMuted(false);
     setKidCaption('');
-    setTeacherCaption('正在接通陳老師課室，請稍候 2 秒…');
+    setTeacherCaption('陳老師正準備入課室，請稍候 1 秒…');
     setPhase('connecting');
 
-    if (!audioElRef.current) {
-      setErrorMsg('音訊播放器未就緒，請重新整理頁面。');
-      setPhase('lobby');
-      return;
-    }
-
-    const client = new LiveTeacherClient();
-    clientRef.current = client;
+    const engine = new HandsFreeCantoneseEngine();
+    engineRef.current = engine;
 
     try {
-      await client.start(
-        {
-          deckTitle: selectedDeck.label,
-          words: activeWords.map((w) => ({
-            word: w.word,
-            explain: w.explain,
-            hasPicture: Boolean(w.picUrl || w.swatch),
-          })),
-          voice,
-          micDeviceId: selectedMicId,
-          transportPreference: 'ws-relay',
-          audioElement: audioElRef.current,
-          externalAudioCtx: audioBridge?.audioCtx ?? null,
-          externalSpeechTap: audioBridge?.speechTapNode ?? null,
+      const micLabel = await engine.start({
+        micDeviceId: selectedMicId,
+        onLipSync: setLipSync,
+        onMicLevel: setMicLevel,
+        onSpeakingChange: setIsSpeaking,
+        onUtteranceCaptured: (audioBase64, mimeType) => {
+          void executeTutorTurn('child_audio', { audioBase64, audioMime: mimeType });
         },
-        {
-          onConnected: (transport, micLabel) => {
-            lastActivityRef.current = Date.now();
-            idleNudgeSentRef.current = false;
-            setActiveMicLabel(micLabel);
-            setPhase('live');
-            setTeacherCaption(
-              transport === 'ws-relay'
-                ? '陳老師已接通東京專線入課室喇！'
-                : '陳老師入咗課室喇！'
-            );
-            // Refresh device labels now that mic permission is granted
-            listAudioInputDevices().then((list) => {
-              if (list.length > 0) setMicDevices(list);
-            });
-          },
-          onTeacherSpeakingChange: (speaking) => {
-            setIsSpeaking(speaking);
-            if (speaking) {
-              lastActivityRef.current = Date.now();
-              idleNudgeSentRef.current = false;
-            } else {
-              setMood((prev) => (prev === 'praising' || prev === 'hinting' ? 'listening' : prev));
-            }
-          },
-          onAudioLevels: ({ teacherLevel, micLevel: nextMic, chunksSent: sent }) => {
-            setMouthLevel(teacherLevel);
-            setMicLevel(nextMic);
-            setChunksSent(sent);
-            if (nextMic > 0.14) {
-              lastActivityRef.current = Date.now();
-              idleNudgeSentRef.current = false;
-            }
-          },
-          onTranscript: (ev) => {
-            lastActivityRef.current = Date.now();
-            idleNudgeSentRef.current = false;
-            if (ev.source === 'model') {
-              setTeacherCaption(ev.text);
-            } else {
-              setKidCaption(ev.text);
-            }
-          },
-          onToolCall: handleToolCall,
-          onError: (msg) => {
-            setErrorMsg(msg);
-            setTeacherCaption('哎呀，啱啱連線遇少少問題，請睇下面提示再試一次！');
-            void clientRef.current?.stop();
-            clientRef.current = null;
-            setPhase('lobby');
-          },
-          onEnded: () => {
-            setPhase((prev) => (prev === 'live' ? 'summary' : prev));
-          },
-        }
-      );
+        onIdleTimeout: () => {
+          void executeTutorTurn('idle_nudge');
+        },
+      });
+
+      setActiveMicLabel(micLabel);
+      setPhase('live');
+
+      listAudioInputDevices().then((list) => {
+        if (list.length > 0) setMicDevices(list);
+      });
+
+      // Kick off Miss Chan's warm Cantonese opening greeting!
+      void executeTutorTurn('start');
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       const friendly = /Permission denied|NotAllowedError/i.test(msg)
         ? '請允許 Safari / 瀏覽器使用麥克風，咁陳老師先聽到小朋友讀字呀！'
         : msg;
       setErrorMsg(friendly);
-      setTeacherCaption('哎呀，暫時未接通課室，睇下下面原因再按一次開始！');
-      await client.stop();
-      clientRef.current = null;
+      setTeacherCaption('請允許使用麥克風，再按一次開始上堂！');
+      engine.stop();
+      engineRef.current = null;
       setPhase('lobby');
     }
   };
@@ -585,29 +557,28 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
     playWoodTap();
     const next = !isMuted;
     setIsMuted(next);
-    clientRef.current?.setMuted(next);
+    engineRef.current?.setMuted(next);
   };
 
   const handleParentSkipNext = () => {
-    if (!currentWord) return;
+    if (!currentWord || turnBusyRef.current) return;
     playWoodTap();
-    void clientRef.current?.sendSystemNote(
-      `[家長操作] 家長撳咗「下一個字」，請溫柔講一句「好，我哋睇下一個字先」，並呼叫 mark_word_result("${currentWord}", "needs_practice") 切去下一張卡。`
-    );
+    void executeTutorTurn('parent_skip');
   };
 
-  const handleParentEndEarly = async () => {
+  const handleParentEndEarly = () => {
     playWoodTap();
-    const masteredCount = Object.values(trackersRef.current).filter((t) => t.state === 'mastered').length;
-    await finishAndShowSummary(
-      masteredCount > 0 ? `今堂已掌握 ${masteredCount} 個詞語！` : '已結束今次試堂',
+    const masteredCount = Object.values(trackersRef.current).filter(
+      (t) => t.state === 'mastered'
+    ).length;
+    finishAndShowSummary(
+      masteredCount > 0 ? `今堂已掌握 ${masteredCount} 個詞語！` : '已結束今次上堂',
       '你可以睇返下面邊啲字已經認得、邊啲字需要下次再重溫。'
     );
   };
 
   const currentEntry = currentWord ? activeEntryMap.get(currentWord) : undefined;
   const currentTracker = currentWord ? trackers[currentWord] : undefined;
-  const chars = currentWord ? Array.from(currentWord) : [];
   const allTrackedList = Object.values(trackers);
   const masteredCount = allTrackedList.filter((t) => t.state === 'mastered').length;
   const totalCount = allTrackedList.length || activeWords.length;
@@ -623,16 +594,15 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         } as React.CSSProperties
       }
     >
-      {/* Hidden WebRTC remote audio element (playsInline is required on iOS/iPad Safari) */}
-      <audio ref={audioElRef} autoPlay playsInline style={{ display: 'none' }} />
-
       {/* TOP BAR */}
       <header className="live-topbar">
         <button
           className="wood-btn sm"
-          onClick={async () => {
+          onClick={() => {
             playWoodTap();
-            await clientRef.current?.stop();
+            stoppedRef.current = true;
+            engineRef.current?.stop();
+            engineRef.current = null;
             onExit();
           }}
         >
@@ -640,7 +610,9 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         </button>
 
         <div className="live-topbar-center">
-          <span className="live-stage-badge">AI 陳老師模式 · 廣東話免撳掣（全組 {activeWords.length} 字）</span>
+          <span className="live-stage-badge">
+            AI 陳老師模式 · 純正香港廣東話（全組 {activeWords.length} 字）
+          </span>
           <strong className="live-stage-title">{selectedDeck?.label || '中文認讀'}</strong>
         </div>
 
@@ -659,9 +631,11 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
             selectedDeck && (
               <button
                 className="wood-btn sm soft"
-                onClick={async () => {
+                onClick={() => {
                   playWoodTap();
-                  await clientRef.current?.stop();
+                  stoppedRef.current = true;
+                  engineRef.current?.stop();
+                  engineRef.current = null;
                   onSwitchToSelfStudy(selectedDeck.id);
                 }}
               >
@@ -672,10 +646,9 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         </div>
       </header>
 
-      {/* PERSISTENT INTERACTIVE 3D CLASSROOM STAGE (Lobby -> Connecting -> Live without reloading 3D rig!) */}
+      {/* PERSISTENT REALISTIC TEACHER A CLASSROOM STAGE (Lobby -> Connecting -> Live) */}
       {phase !== 'summary' && (
         <main className={`live-classroom-main phase-${phase}`}>
-          {/* Full Topic Set Mastery Strip (shown during live class) */}
           {phase === 'live' && (
             <div className="live-word-ribbon" aria-label="全組字詞掌握進度">
               {activeWords.map((w) => {
@@ -695,20 +668,20 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
           )}
 
           <div className={`live-split-board ${phase === 'live' ? 'is-live' : 'is-lobby'}`}>
-            {/* LEFT / TOP: Real Interactive 3D WebGL Miss Chan in Sunlit Montessori Classroom */}
+            {/* LEFT / TOP: Photorealistic Hong Kong Miss Chan (Teacher A) */}
             <aside className="live-teacher-3d-pane">
-              <Teacher3DStage
-                ref={teacher3DRef}
+              <RealisticTeacherStage
                 mood={mood}
-                mouthLevel={mouthLevel}
+                gesture={gesture}
+                lipSync={lipSync}
                 micLevel={phase === 'live' && !isMuted ? micLevel : 0}
                 isSpeaking={isSpeaking}
+                isThinking={isThinking}
+                isListening={phase === 'live' && isListening && !isMuted}
                 caption={
                   phase === 'connecting'
-                    ? '正在接通東京廣東話專線，陳老師即刻入課室…'
-                    : demoRunning
-                      ? teacherCaption
-                      : teacherCaption || '陳老師聽緊你讀呀！'
+                    ? '陳老師正準備入課室，請稍候 1 秒…'
+                    : teacherCaption || '望住張字卡，試下讀俾陳老師聽呀！'
                 }
               />
               {phase === 'live' && kidCaption && (
@@ -717,14 +690,14 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                   {kidCaption}
                 </div>
               )}
-              {phase !== 'live' && errorMsg && (
+              {errorMsg && (
                 <div className="live-alert-box err" role="alert" style={{ width: '100%', textAlign: 'left' }}>
                   {errorMsg}
                 </div>
               )}
             </aside>
 
-            {/* RIGHT / BOTTOM: Setup Panel (lobby/connecting) OR Giant Montessori Word Card (live) */}
+            {/* RIGHT / BOTTOM: Setup Panel OR Montessori Full-Word Card */}
             {phase !== 'live' ? (
               <section className="live-lobby-setup-card">
                 <div className="live-setup-kicker">
@@ -732,7 +705,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                 </div>
                 <h2>{selectedDeck?.label || '跟陳老師上堂'}</h2>
                 <p className="live-setup-sub">
-                  撳一次開始就全程免撳掣！3D 互動陳老師會望住你、揮手打招呼、聽你讀字點頭，唔識會指去字卡開圖片並用標準香港粵音帶讀。
+                  全新雙引擎香港廣東話：撳一次開始就全程免撳掣！小朋友讀完自動收音識別，陳老師用標準香港粵語互動回應；遇到多音詞（例如「玩耍」「操場」）會自動播放錄音室標準發音示範。
                 </p>
 
                 <div className="live-config-row">
@@ -753,16 +726,14 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                   </label>
 
                   <label className="live-field">
-                    <span>老師聲線（粵語）</span>
+                    <span>香港廣東話聲線</span>
                     <select
                       className="wood-input"
                       value={voice}
                       onChange={(e) => {
                         const nextV = e.target.value;
                         setVoice(nextV);
-                        if (keyConfigured) {
-                          void saveLiveConfig({ voice: nextV });
-                        }
+                        if (keyConfigured) void saveLiveConfig({ voice: nextV });
                       }}
                       disabled={phase === 'connecting'}
                     >
@@ -804,14 +775,8 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                   ))}
                 </div>
 
-                {errorMsg && (
-                  <div className="live-alert-box err" role="alert">
-                    {errorMsg}
-                  </div>
-                )}
-
                 {keyChecking ? (
-                  <div className="live-key-box">正在檢查 Gemini Live 連線設定…</div>
+                  <div className="live-key-box">正在檢查廣東話語音引擎設定…</div>
                 ) : !keyConfigured ? (
                   <div className="live-key-box">
                     <div className="live-key-header">
@@ -854,11 +819,11 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                       onClick={startLiveLesson}
                     >
                       {phase === 'connecting'
-                        ? '正在叫陳老師入課室…'
+                        ? '正在請陳老師入課室…'
                         : `開始跟陳老師上堂（${activeWords.length} 字免撳掣）`}
                     </button>
                     <span className="live-ready-hint">
-                      3D 實時互動課室 + 東京粵語專線已就緒 · 輕點陳老師可以互動打招呼
+                      純正香港粵語雙引擎已就緒 · 輕點陳老師可以揮手打招呼
                     </span>
                   </div>
                 )}
@@ -878,7 +843,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                           className="pic-toggle-btn"
                           onClick={() => {
                             playWoodTap();
-                            void playStandardWholeWord(currentEntry);
+                            void playVerifiedWordAudio(currentEntry);
                           }}
                           title="播放錄音室標準香港廣東話全詞示範"
                         >
@@ -891,7 +856,7 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                               playWoodTap();
                               const next = !showPicture;
                               setShowPicture(next);
-                              if (next) teacher3DRef.current?.lookAtCard();
+                              if (next) setGesture('hint');
                             }}
                           >
                             <PictureFrameIcon size={16} />
@@ -901,26 +866,17 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                       </div>
                     </div>
 
-                    {/* Unified Whole-Word Montessori Display (strictly whole-word HK Cantonese pronunciation) */}
+                    {/* Unified Whole-Word Montessori Display */}
                     <button
                       type="button"
-                      className={`live-whole-word-btn${highlightedChar >= 0 ? ' highlighted' : ''}`}
+                      className="live-whole-word-btn"
                       onClick={() => {
                         playWoodTap();
-                        void playStandardWholeWord(currentEntry);
+                        void playVerifiedWordAudio(currentEntry);
                       }}
-                      title="點一下由陳老師用標準香港廣東話讀出成個詞語"
+                      title="點一下聽標準香港廣東話全詞讀音"
                     >
-                      <span className="live-whole-word-text">
-                        {chars.map((ch, idx) => (
-                          <span
-                            key={`${currentWord}-${idx}`}
-                            className={highlightedChar === idx ? 'live-char-accent' : undefined}
-                          >
-                            {ch}
-                          </span>
-                        ))}
-                      </span>
+                      <span className="live-whole-word-text">{currentEntry.word}</span>
                       <span className="live-whole-word-hint">點字卡聽標準香港全詞讀音</span>
                     </button>
 
@@ -938,14 +894,14 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                   </div>
                 ) : (
                   <div className="live-word-card">
-                    <div className="live-prompt-tag">全部詞語完成！聽埋陳老師總結呀…</div>
+                    <div className="live-prompt-tag">全部詞語完成！聽埋陳老師讚美呀…</div>
                   </div>
                 )}
               </section>
             )}
           </div>
 
-          {/* Minimal Bottom Live Mic Meter + Parent Controls (shown during live class) */}
+          {/* Minimal Bottom Live Mic Meter + Parent Controls */}
           {phase === 'live' && (
             <footer className="live-bottom-bar">
               <div className="live-mic-meter-box" title={`使用中麥克風：${activeMicLabel || '系統預設'}`}>
@@ -960,16 +916,22 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
                 </div>
                 {!isMuted && (
                   <span className="live-mic-pill">
-                    {micLevel > 0.12
-                      ? '聽到你把聲 ✓'
-                      : chunksSent > 5
-                        ? '收音連線正常'
-                        : '準備收音…'}
+                    {isThinking
+                      ? '陳老師諗緊…'
+                      : isSpeaking
+                        ? '陳老師講緊嘢'
+                        : micLevel > 0.11
+                          ? '聽到你讀緊 ✓'
+                          : '自動收音中'}
                   </span>
                 )}
               </div>
               <div className="live-parent-actions">
-                <button className="wood-btn sm" onClick={handleParentSkipNext}>
+                <button
+                  className="wood-btn sm"
+                  disabled={isThinking || isSpeaking}
+                  onClick={handleParentSkipNext}
+                >
                   下一個字 →
                 </button>
                 <button className="wood-btn sm primary" onClick={handleParentEndEarly}>
@@ -981,19 +943,14 @@ export const LiveChineseTutorStage: React.FC<LiveChineseTutorStageProps> = ({
         </main>
       )}
 
-      {/* PHASE 3: END-OF-LESSON PARENT SUMMARY */}
+      {/* END-OF-LESSON PARENT SUMMARY */}
       {phase === 'summary' && (
         <main className="live-summary-wrap">
           <div className="live-summary-card">
-            <AnimatedTeacherAvatar
-              mood="celebrating"
-              mouthLevel={0}
-              micLevel={0}
-              isSpeaking={false}
-              isListening={false}
-              isConnected={false}
-              compact
-              statusLabel="做得好叻！"
+            <img
+              src="/assets/teacher/chan_a_praise.webp"
+              alt="陳老師讚美"
+              className="summary-teacher-portrait"
             />
             <h2>{summaryHeadline || '今堂完結喇！'}</h2>
             <p className="live-summary-note">{summaryNote}</p>

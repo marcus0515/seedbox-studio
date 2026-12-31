@@ -3427,6 +3427,118 @@ button {
   }
 }
 
+/* =====================================================================
+   v18: Photorealistic Hong Kong Miss Chan (Teacher A) Interactive Stage
+   ===================================================================== */
+
+.real-teacher-stage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 470px;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 2px solid #decba8;
+  box-shadow: 0 10px 0 #cdb690, 0 18px 36px rgba(58, 43, 28, 0.14);
+  background: #f4ead6;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.real-teacher-stage.is-compact {
+  min-height: 280px;
+}
+
+.real-teacher-frame-stack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: realTeacherBreathe 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.real-teacher-stage.is-hearing .real-teacher-frame-stack {
+  transform: scale(1.016);
+  transition: transform 280ms ease-out;
+}
+
+@keyframes realTeacherBreathe {
+  0%, 100% { transform: scale(1.0); }
+  50% { transform: scale(1.008); }
+}
+
+.real-teacher-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.real-teacher-img.base {
+  opacity: 1;
+}
+
+.real-teacher-img.lip-layer {
+  opacity: 0;
+  transition: opacity 55ms linear;
+  will-change: opacity;
+}
+
+.real-teacher-img.lip-layer.active {
+  opacity: 1;
+}
+
+.real-teacher-img.pose-layer {
+  opacity: 0;
+  transition: opacity 220ms ease-in-out;
+  will-change: opacity;
+}
+
+.real-teacher-img.pose-layer.active {
+  opacity: 1;
+}
+
+.real-teacher-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(30, 22, 14, 0.04) 0%,
+    rgba(30, 22, 14, 0) 56%,
+    rgba(30, 22, 14, 0.42) 100%
+  );
+  pointer-events: none;
+}
+
+.summary-teacher-portrait {
+  width: 148px;
+  height: 196px;
+  object-fit: cover;
+  object-position: center 16%;
+  border-radius: 22px;
+  border: 3px solid #decba8;
+  box-shadow: 0 8px 20px rgba(60, 44, 28, 0.16);
+}
+
+@media (max-width: 900px) {
+  .real-teacher-stage {
+    min-height: 340px;
+    height: 380px;
+    flex: none;
+  }
+}
+
+
 
 
 

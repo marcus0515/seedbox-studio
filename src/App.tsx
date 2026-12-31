@@ -412,7 +412,7 @@ export const App: React.FC = () => {
             >
               <div className="week-mode-top">
                 <img
-                  src="/assets/teacher/chan_idle.webp"
+                  src="/assets/teacher/chan_a_idle.webp"
                   alt="AI 陳老師"
                   className="week-mode-avatar"
                 />
@@ -422,7 +422,7 @@ export const App: React.FC = () => {
                 </div>
               </div>
               <p>
-                3D 動畫陳老師用純正廣東話陪小朋友一次過讀晒全組 {route.items.length} 個字；先等小朋友自己試讀，唔識會開圖片解釋並自動排返去重考。
+                親切香港陳老師用純正廣東話陪小朋友免撳掣一次過讀晒全組 {route.items.length} 個字；先等小朋友自己試讀，唔識會開圖片並用標準錄音室粵音帶讀重溫。
               </p>
               <span className="week-mode-cta">進入 AI 陳老師上堂 →</span>
             </button>
