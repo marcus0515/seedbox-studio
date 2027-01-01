@@ -346,25 +346,34 @@ export async function fetchBritishTtsBlobUrl(text: string): Promise<string | nul
   if (!clean) return null;
   const hit = enAudioCache.get(clean.toLowerCase());
   if (hit) return hit;
-  try {
-    const resp = await fetchWithTimeout(
-      '/api/tutor/tts',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean, voice: 'en-gb-advisor-1', model: 'gemini-3.8-flash-tts' }),
-      },
-      10_000
-    );
-    if (!resp.ok) return null;
-    const blob = await resp.blob();
-    if (blob.size < 600) return null;
-    const url = URL.createObjectURL(blob);
-    enAudioCache.set(clean.toLowerCase(), url);
-    return url;
-  } catch {
-    return null;
+
+  const attempts = [
+    { model: 'gemini-3.8-flash-tts', voice: 'en-gb-advisor-1' },
+    { model: 'gemini-3.1-flash-tts-preview', voice: 'Aoede' },
+    { model: 'gemini-2.5-flash-preview-tts', voice: 'Aoede' },
+  ];
+  for (const cfg of attempts) {
+    try {
+      const resp = await fetchWithTimeout(
+        '/api/tutor/tts',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: clean, voice: cfg.voice, model: cfg.model }),
+        },
+        11_000
+      );
+      if (!resp.ok) continue;
+      const blob = await resp.blob();
+      if (blob.size < 600) continue;
+      const url = URL.createObjectURL(blob);
+      enAudioCache.set(clean.toLowerCase(), url);
+      return url;
+    } catch {
+      // try next female bucket
+    }
   }
+  return null;
 }
 
 export async function playBritishWord(
@@ -382,7 +391,7 @@ export async function playBritishWord(
     const ok = await playUrlWithRate(blobUrl, rate);
     if (ok) return;
   }
-  // Safe British Web Speech fallback with guaranteed timeout
+  // Safe British FEMALE Web Speech fallback (strictly blacklist Daniel / male voices!)
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     await new Promise<void>((resolve) => {
       let done = false;
@@ -397,9 +406,19 @@ export async function playBritishWord(
         const u = new SpeechSynthesisUtterance(word);
         u.lang = 'en-GB';
         u.rate = rate * 0.92;
+        u.pitch = 1.06;
         const voices = window.speechSynthesis.getVoices();
-        const gb = voices.find((v) => /en[-_]GB/i.test(v.lang));
-        if (gb) u.voice = gb;
+        const MALE_RE = /\b(daniel|arthur|oliver|malcolm|alex|fred|tom|aaron|gordon|lee|rishi|george|ryan|guy|david|mark|james|male)\b/i;
+        const femaleEn = voices.filter((v) => /^en[-_]/i.test(v.lang) && !MALE_RE.test(v.name));
+        const gbFemale =
+          femaleEn.find(
+            (v) =>
+              /en[-_]GB/i.test(v.lang) &&
+              /martha|serena|kate|stephanie|libby|sonia|amy|emma|hazel|susan|female|google uk english female/i.test(v.name)
+          ) ||
+          femaleEn.find((v) => /samantha|karen|moira|fiona|tessa|victoria|female/i.test(v.name)) ||
+          femaleEn[0];
+        if (gbFemale) u.voice = gbFemale;
         u.onend = finish;
         u.onerror = finish;
         window.speechSynthesis.speak(u);

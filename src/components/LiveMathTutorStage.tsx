@@ -187,13 +187,6 @@ export const LiveMathTutorStage: React.FC<LiveMathTutorStageProps> = ({
           : `廣東話數學題（${q.conceptLabelZh}）：可以叫小朋友直接開口答，或者撳下面數字掣！`
       );
 
-      // Prefetch NEXT question's audio while speaking current one
-      const upcoming = deckRef.current[nextIndex + 1];
-      if (upcoming) {
-        const upLang = getTurnLang(nextIndex + 1, langModeRef.current);
-        void fetchMathTtsBlobUrl(upLang === 'en' ? upcoming.promptEn : upcoming.promptZh, upLang);
-      }
-
       await speakWithTeacher(promptText, turnLang);
     },
     [getTurnLang, speakWithTeacher]

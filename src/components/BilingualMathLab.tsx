@@ -233,8 +233,8 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
       const bt = t as BondCpaTask;
       return {
         expectedAnswer: bt.missingPart,
-        equation: `${bt.knownPart} + ${bt.missingPart} = ${bt.total}`,
-        conceptLabel: 'Number Bonds',
+        equation: `${bt.knownPart} and ${bt.missingPart} makes ${bt.total}`,
+        conceptLabel: 'Number Bonds (X and Y makes Z)',
       };
     }
     if (mode === 'story_cpa') {
@@ -459,19 +459,12 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
     }
   }, [idx, sessionSeed, mode, currentTask]);
 
-  // AUTO-READ EVERY MATH QUESTION ALOUD IMMEDIATELY (English-first by default!) + prefetch next question for 0ms
+  // AUTO-READ EVERY MATH QUESTION ALOUD IMMEDIATELY (English-first by default!) — single clean TTS call, no concurrent prefetch spam
   useEffect(() => {
     if (!currentTask || finished) return;
     const activeLang: 'en' | 'zh' = lang === 'zh' ? 'zh' : 'en';
     const text = activeLang === 'en' ? currentTask.promptEn : currentTask.promptZh;
     setTeacherCaption(text);
-
-    // Prefetch next question audio in background so clicking Next speaks in 0ms!
-    const nextTask = tasks[idx + 1];
-    if (nextTask) {
-      const nextText = activeLang === 'en' ? nextTask.promptEn : nextTask.promptZh;
-      void fetchMathTtsBlobUrl(nextText, activeLang);
-    }
 
     if (!autoRead) return;
 
@@ -479,14 +472,14 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
     const timer = window.setTimeout(() => {
       if (cancelled) return;
       void speakAsTeacher(text, activeLang, { mood: 'friendly', gesture: idx === 0 ? 'wave' : 'idle' });
-    }, 120);
+    }, 140);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       stopMathSpeech();
     };
-  }, [currentTask, idx, lang, autoRead, finished, tasks, speakAsTeacher]);
+  }, [currentTask, idx, lang, autoRead, finished, speakAsTeacher]);
 
   const switchLang = (next: MathLangMode) => {
     playWoodTap();
@@ -629,8 +622,8 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
       if (leftBeads === t.knownPart && rightBeads === t.missingPart) {
         markTaskSuccess(
           t.conceptId,
-          `完全正確！${t.knownPart} 同 ${t.missingPart} 合起來就係 ${t.total}！`,
-          `Spot on! ${t.knownPart} and ${t.missingPart} make ${t.total}!`
+          `完全正確！${t.knownPart} 同 ${t.missingPart} 合起來係 ${t.total}！`,
+          `Well done! ${t.knownPart} and ${t.missingPart} makes ${t.total}!`
         );
       } else {
         const msgZh =
@@ -640,7 +633,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         const msgEn =
           leftBeads !== t.knownPart
             ? `Not quite! Check the left bowl: we need ${t.knownPart} beads there, not ${leftBeads}. Let's fix the left bowl first!`
-            : `Almost! There are still ${remainingInTray} beads left on the tray. Move all remaining beads into the right bowl to make ${t.total}!`;
+            : `Almost! There are still ${remainingInTray} beads left on the tray. Move them into the right bowl to make ${t.total}!`;
         markTaskWrongWithExplanation(t.conceptId, msgZh, msgEn);
       }
     };
@@ -651,23 +644,27 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
       if (val === t.missingPart) {
         setLeftBeads(t.missingSide === 'left' ? val : t.knownPart);
         setRightBeads(t.missingSide === 'right' ? val : t.knownPart);
+        const leftFinal = t.missingSide === 'left' ? val : t.knownPart;
+        const rightFinal = t.missingSide === 'right' ? val : t.knownPart;
         markTaskSuccess(
           t.conceptId,
-          `好棒！因為 ${t.knownPart} 加 ${t.missingPart} 等於 ${t.total}！`,
-          `Brilliant! Because ${t.knownPart} and ${t.missingPart} make ${t.total}!`
+          `好棒！${leftFinal} 同 ${rightFinal} 合起來係 ${t.total}！`,
+          `Brilliant! ${leftFinal} and ${rightFinal} makes ${t.total}!`
         );
       } else {
         setLeftBeads(t.knownPart);
         setRightBeads(0);
         const sum = t.knownPart + val;
+        const leftTry = t.missingSide === 'left' ? val : t.knownPart;
+        const rightTry = t.missingSide === 'right' ? val : t.knownPart;
         const whyEn =
           sum > t.total
-            ? `Not ${val}! Let's see why: ${t.knownPart} plus ${val} makes ${sum}, which is too big for ${t.total}! Use the beads to count on from ${t.knownPart} up to ${t.total}.`
-            : `Not ${val}! Let's see why: ${t.knownPart} plus ${val} only makes ${sum}, which is too small for ${t.total}! Add beads to the right bowl until you reach ${t.total}.`;
+            ? `Not ${val}! Listen closely: ${leftTry} and ${rightTry} makes ${sum}, which is too big! We want to make ${t.total}. Count on from ${t.knownPart} up to ${t.total}!`
+            : `Not ${val}! Listen closely: ${leftTry} and ${rightTry} only makes ${sum}, which is too small! Add beads until it makes ${t.total}!`;
         const whyZh =
           sum > t.total
-            ? `唔係 ${val} 呀！點解呢？因為 ${t.knownPart} 加 ${val} 係 ${sum}，大過 ${t.total} 喇！用木珠由 ${t.knownPart} 數上去到 ${t.total} 試下！`
-            : `唔係 ${val} 呀！點解呢？因為 ${t.knownPart} 加 ${val} 得 ${sum}，未夠 ${t.total} 呀！試下逐粒加木珠數到 ${t.total}！`;
+            ? `唔係 ${val} 呀！點解呢？因為 ${leftTry} 同 ${rightTry} 合起來係 ${sum}，大過 ${t.total} 喇！用木珠由 ${t.knownPart} 數上去到 ${t.total} 試下！`
+            : `唔係 ${val} 呀！點解呢？因為 ${leftTry} 同 ${rightTry} 合起來得 ${sum}，未夠 ${t.total} 呀！試下逐粒加木珠數到 ${t.total}！`;
         markTaskWrongWithExplanation(t.conceptId, whyZh, whyEn);
       }
     };
@@ -686,6 +683,8 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
           ? t.missingPart
           : '?'
         : t.knownPart;
+
+    const allPlacedOrSolved = solved || (!isHandsOn && solved) || (isHandsOn && leftBeads + rightBeads === t.total);
 
     return (
       <div className="cpa-dual-layout">
@@ -794,7 +793,7 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
         )}
 
         <div className="cpa-abstract-panel">
-          <div className="cpa-panel-tag">📝 Worksheet Link · 學校工作紙</div>
+          <div className="cpa-panel-tag">📝 School Chant &amp; Bond · 學校分與合口訣</div>
 
           <div className="bond-diagram">
             <div className="bond-node total">{t.total}</div>
@@ -808,22 +807,38 @@ export const BilingualMathLab: React.FC<BilingualMathLabProps> = ({
             </div>
           </div>
 
-          <div className={`cpa-equation-strip ${solved ? 'solved' : ''}`}>
+          {/* Exact Hong Kong school Number Bonds chant: "1 and 2 makes 3" */}
+          <div className={`cpa-equation-strip bond-chant ${solved ? 'solved' : ''}`}>
             <span>{displayLeft}</span>
-            <span className="eq-op">+</span>
+            <span className="eq-word">and</span>
             <span>{displayRight}</span>
-            {isHandsOn && leftBeads + rightBeads !== t.total ? (
+            {isHandsOn && !allPlacedOrSolved ? (
               <>
-                <span className="eq-op">→</span>
-                <span className="eq-goal">Goal: {t.total}</span>
+                <span className="eq-word">→</span>
+                <span className="eq-goal">makes {t.total}</span>
               </>
             ) : (
               <>
-                <span className="eq-op">=</span>
+                <span className="eq-word">makes</span>
                 <span className="eq-total">{t.total}</span>
               </>
             )}
           </div>
+
+          {solved && (
+            <button
+              type="button"
+              className="pic-toggle-btn"
+              style={{ alignSelf: 'center' }}
+              onClick={() => {
+                playWoodTap();
+                const chant = `${displayLeft} and ${displayRight} makes ${t.total}!`;
+                void speakAsTeacher(chant, 'en', { mood: 'praising', gesture: 'praise' });
+              }}
+            >
+              🔊 Chant together: &ldquo;{displayLeft} and {displayRight} makes {t.total}!&rdquo;
+            </button>
+          )}
 
           {!isHandsOn && !solved && (
             <>

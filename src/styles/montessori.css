@@ -5842,5 +5842,18 @@ button {
   text-align: center;
 }
 
+.cpa-equation-strip.bond-chant {
+  gap: 8px;
+  font-size: 1.48rem;
+  flex-wrap: wrap;
+}
+
+.eq-word {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #7d6245;
+}
+
+
 
 
