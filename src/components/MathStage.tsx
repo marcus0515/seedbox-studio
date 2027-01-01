@@ -123,14 +123,18 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 function numChoices(answer: number, lo: number, hi: number): number[] {
+  const safeLo = Math.min(lo, answer);
+  const safeHi = Math.max(hi, safeLo + 3, answer);
   const s = new Set<number>([answer]);
   let guard = 0;
-  while (s.size < 4 && guard < 40) {
+  while (s.size < 4 && guard < 60) {
     guard++;
-    const cand = Math.max(lo, Math.min(hi, answer + randInt(-3, 3)));
+    const cand = Math.max(safeLo, Math.min(safeHi, answer + randInt(-3, 3)));
     s.add(cand);
   }
-  while (s.size < 4) s.add(randInt(lo, hi));
+  for (let n = safeLo; n <= safeHi && s.size < 4; n++) {
+    s.add(n);
+  }
   return shuffle([...s]);
 }
 
@@ -230,10 +234,11 @@ function makeSingleTask(kind: AnimatedMathTask['kind'], config?: MathConfig, for
     const askMore = Math.random() < 0.55;
     let a = randInt(2, 6);
     let b = randInt(2, 6);
-    while (Math.abs(a - b) < 2) {
+    for (let guard = 0; Math.abs(a - b) < 2 && guard < 30; guard++) {
       a = randInt(1, 6);
       b = randInt(1, 6);
     }
+    if (Math.abs(a - b) < 2) { a = 2; b = 5; }
     const copy: Record<CompareSubtype, [string, string, string, string]> = {
       weight: ['邊一邊比較重（Heavy）？直接拍落搖搖板！', 'math_seesaw_heavy', '邊一邊比較輕（Light）？直接拍落搖搖板！', 'math_seesaw_light'],
       length: ['邊一支鉛筆比較長（Longest）？直接拍落去！', 'math_length_long', '邊一支鉛筆比較短（Shortest）？直接拍落去！', 'math_length_short'],

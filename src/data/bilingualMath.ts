@@ -221,16 +221,18 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 function makeChoices(answer: number, lo: number, hi: number, count = 4): number[] {
+  const safeLo = Math.min(lo, answer);
+  const safeHi = Math.max(hi, safeLo + count - 1, answer);
   const set = new Set<number>([answer]);
   let guard = 0;
-  while (set.size < count && guard < 60) {
+  while (set.size < count && guard < 80) {
     guard++;
     const delta = randInt(-3, 3);
-    const cand = Math.max(lo, Math.min(hi, answer + delta));
+    const cand = Math.max(safeLo, Math.min(safeHi, answer + delta));
     set.add(cand);
   }
-  while (set.size < count) {
-    set.add(randInt(lo, hi));
+  for (let n = safeLo; n <= safeHi && set.size < count; n++) {
+    set.add(n);
   }
   return shuffle([...set]);
 }
